@@ -32,7 +32,7 @@ function card(k, o = {}) {
   const d = C[k], pw = o.pw ?? d.pow, g = o.tag || 'button';
   return `<${g} class="${['card', d.spe && 'spe', d.hero && 'hero', o.cls].filter(Boolean).join(' ')}" style="${tyc(d)}${o.st || ''}" data-k="${k}" ${o.at || ''} aria-label="${d.nom}${d.spe ? '' : ', puissance ' + pw}"><img src="${src(d)}" alt="" draggable="false">${d.spe ? '' : `<span class="pw ${pw > d.pow ? 'up' : pw < d.pow ? 'dn' : ''}">${pw}</span>`}<span class="ics">${d.spe ? '' : `<i class="ic r">${IC[d.row]}</i>`}${d.ab ? `<i class="ic a">${IC[d.ab]}</i>` : ''}${d.evo ? `<i class="ic e">${IC.evo}</i>` : ''}</span>${o.qt ? `<span class="qt">${o.qt}</span>` : ''}<span class="nm">${d.nom}</span></${g}>`;
 }
-const eff = (ic, t, x) => `<div class="eff"><i class="ri">${IC[ic]}</i><div><b>${t}.</b> ${x}</div></div>`;
+const eff = (ic, t, x) => `<div class="eff"><i class="ri ${ic.length === 1 ? 'r' : ic === 'evo' ? 'e' : 'a'}">${IC[ic]}</i><div><b>${t}.</b> ${x}</div></div>`;
 function desc(k, c) {
   const d = C[k]; if (d.spe) return `<p>${d.txt}</p>`;
   const nx = Object.values(C).filter(x => x.evo === k).map(x => x.nom);
@@ -130,8 +130,8 @@ function rules() {
   app.innerHTML = `<div class="page">${head('Règles')}<div class="sheet"><div><h3>Le but</h3><p>Avoir plus de puissance que l’adversaire à la fin de la manche. Il faut gagner 2 manches. Tu commences avec 10 cartes, et tu n’en pioches presque plus ensuite : ne dépense pas tout dès la première manche !</p></div>
   <div><h3>Ton tour</h3><ol><li>Joue une carte : glisse-la sur le plateau, ou clique-la deux fois.</li><li>Ou utilise ton leader, une seule fois par duel.</li><li>Ou passe : tu ne joues plus jusqu’à la fin de la manche, et l’adversaire peut continuer.</li></ol></div>
   <div><h3>L’évolution</h3><p>Pose Salamèche, puis Reptincel : Salamèche évolue. Reptincel garde sa puissance, ajoute celle de Salamèche et gagne +${EVO_BONUS}. C’est très fort, mais tout est sur une seule carte : gare à la météo et à Explosion.</p></div>
-  <div><h3>Les rangées</h3><ul style="list-style:none;padding:0">${RS.map(r => `<li><i class="ri">${IC[r]}</i>${ROW[r]}</li>`).join('')}</ul><p>Chaque Pokémon va dans la rangée dessinée sur sa carte.</p></div>
-  <div><h3>Les capacités</h3><ul style="list-style:none;padding:0">${Object.keys(AB).map(a => `<li><i class="ri">${IC[a]}</i><strong>${AB[a][0]}.</strong> ${AB[a][1]}</li>`).join('')}</ul></div>
+  <div><h3>Les rangées</h3><ul style="list-style:none;padding:0">${RS.map(r => `<li><i class="ri r">${IC[r]}</i>${ROW[r]}</li>`).join('')}</ul><p>Chaque Pokémon va dans la rangée dessinée sur sa carte.</p></div>
+  <div><h3>Les capacités</h3><ul style="list-style:none;padding:0">${Object.keys(AB).map(a => `<li><i class="ri a">${IC[a]}</i><strong>${AB[a][0]}.</strong> ${AB[a][1]}</li>`).join('')}</ul></div>
   <div><h3>Les cartes spéciales</h3><ul>${Object.keys(SPE).map(k => `<li><strong>${SPE[k].nom}.</strong> ${SPE[k].txt}</li>`).join('')}</ul></div>
   <div><h3>Les types</h3><ul>${Object.values(T).map(t => `<li><strong>${t.nom}.</strong> ${t.pas}</li>`).join('')}</ul></div>
   <div><h3>L’aventure</h3><p>Chaque victoire rapporte 5 cartes : 3 du type de ton deck et 2 autres (un autre type, une neutre ou une spéciale). Battre un champion d’un nouveau type débloque son deck de départ. Trois puis six victoires avec un type débloquent ses autres leaders.</p></div></div></div>`;
