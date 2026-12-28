@@ -1,0 +1,8 @@
+const {C,T,leadsOf}=require('../cards.js');const rl=t=>{const L=leadsOf(t);return L[Math.random()*L.length|0]};const {E,autoDeck,flat,pool,aiMove,aiMull}=require('../engine.js');
+for(const t in T){const P=pool(t,1);console.log(t,'depart unites',Object.entries(P).filter(([k])=>!C[k].spe).reduce((a,[,n])=>a+n,0),'pool',Object.entries(pool(t,3)).filter(([k])=>!C[k].spe).reduce((a,[,n])=>a+n,0))}
+function game(a,la,b,lb,A){const G=E.create([{type:a,lead:A||rl(a),cards:flat(autoDeck(a,pool(a,la)))},{type:b,lead:rl(b),cards:flat(autoDeck(b,pool(b,lb)))}],Math.random()*1e9|0);aiMull(G,0);aiMull(G,1);let n=0;while(!G.over){if(G.fin){E.endRound(G);continue}const m=aiMove(G,[la,lb][G.turn]);if(!E.act(G,m))throw Error('illegal '+JSON.stringify(m));if(++n>300)throw Error('loop')}
+const ids=G.p.flatMap(p=>[...p.hand,...p.deck,...p.disc,...Object.values(p.rows).flat()].flatMap(c=>[c.u,...c.st.map(s=>s.u)]));if(new Set(ids).size!==ids.length||ids.length!==G.uid-1)throw Error('cartes '+ids.length+'/'+(G.uid-1));return G}
+for(const lv of [1,3]){console.log('niveau',lv);for(const a in T){let r=a.padEnd(8),tot=0;for(const b in T){let w=0;for(let i=0;i<70;i++){const g=game(a,lv,b,lv);w+=g.over.w===0?1:g.over.w<0?.5:0}r+=(' '+b+':'+Math.round(w/.7)).padEnd(12);tot+=w}console.log(r,Math.round(tot/3.5))}}
+let w=0,h=0,s=0,R=0;for(let i=0;i<300;i++){const g=game('feu',1,'eau',3);w+=g.over.w===0;R+=g.hist.length;s+=g.hist[0].s[0]}console.log('depart vs niv3 %',w/3,'manches',R/300,'score m1',s/300);
+
+for(const t in T)for(const l of leadsOf(t)){let w=0;for(let i=0;i<60;i++){const b=Object.keys(T)[i%5];const g=game(t,3,b,3,l);w+=g.over.w===0}console.log(l,Math.round(w/.6))}

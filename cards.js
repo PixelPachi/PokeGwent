@@ -1,0 +1,223 @@
+// Données : cartes, types, dresseurs. Format d'une ligne :
+// numéro|nom|puissance|rangée (c contact, d distance, s soutien)|types de deck (n = neutre)|évolue de|capacité|exemplaires|exemplaires au départ
+const RAW = `
+4|Salamèche|4|c|feu||||1
+5|Reptincel|5|c|feu|4|||1
+6|Dracaufeu|8|d|feu|5|||1
+155|Héricendre|4|d|feu||||1
+156|Feurisson|5|d|feu|155|||1
+157|Typhlosion|6|d|feu|156|vengeur||0
+37|Goupix|3|s|feu||||1
+38|Feunard|6|s|feu|37|soin||0
+58|Caninos|4|c|feu||lien|2|2
+59|Arcanin|8|c|feu|58|||0
+77|Ponyta|4|c|feu||||1
+78|Galopa|6|c|feu|77|duel||1
+126|Magmar|5|d|feu||tir||1
+218|Limagma|2|s|feu||horde|3|3
+219|Volcaropod|6|s|feu|218|rempart||0
+228|Malosse|3|c|feu||horde|3|0
+229|Démolosse|6|c|feu|228|poison||0
+136|Pyroli|6|c|feu|133|||1
+324|Chartor|5|s|feu||moral||1
+513|Flamajou|4|d|feu||espion||1
+776|Boumata|5|c|feu dragon||explose||0
+146|Sulfura|10|d|feu||heros||0
+244|Entei|10|c|feu||heros||0
+643|Reshiram|10|d|feu dragon||heros||0
+7|Carapuce|4|c|eau||||1
+8|Carabaffe|5|c|eau|7|||1
+9|Tortank|6|s|eau|8|tir||1
+158|Kaiminus|4|c|eau||pillage||1
+159|Crocrodil|5|c|eau|158|||1
+160|Aligatueur|8|c|eau|159|duel||0
+129|Magicarpe|1|c|eau||horde|3|3
+130|Léviator|8|c|eau|129|orage||0
+72|Tentacool|2|d|eau||horde|3|0
+73|Tentacruel|5|d|eau|72|poison||0
+54|Psykokwak|3|d|eau||||1
+55|Akwakwak|6|d|eau|54|||1
+120|Stari|3|d|eau||tresor||1
+121|Staross|7|d|eau|120|explose||0
+131|Lokhlass|7|s|eau||moral||0
+134|Aquali|6|s|eau|133|soin||0
+183|Marill|3|s|eau||lien|3|2
+223|Rémoraid|4|d|eau||espion||1
+116|Hypotrempe|3|d|eau||||1
+117|Hypocéan|5|d|eau|116|||1
+230|Hyporoi|8|d|eau dragon|117|||0
+171|Lanturn|5|s|eau elek||soin||1
+245|Suicune|10|s|eau||heros||0
+484|Palkia|10|d|eau dragon||heros||0
+1|Bulbizarre|4|s|plante||||1
+2|Herbizarre|5|s|plante|1|||1
+3|Florizarre|8|s|plante|2|rempart||1
+152|Germignon|4|d|plante||||1
+153|Macronium|5|d|plante|152|||1
+154|Méganium|8|d|plante|153|||0
+43|Mystherbe|2|c|plante||horde|3|3
+44|Ortide|5|c|plante|43|poison||1
+45|Rafflesia|8|c|plante|44|||0
+182|Joliflor|6|s|plante|44|soin||0
+69|Chétiflor|3|d|plante||||1
+70|Boustiflor|4|d|plante|69|appetit||1
+71|Empiflor|8|d|plante|70|||0
+102|Noeunoeuf|3|d|plante||lien|3|2
+103|Noadkoko|7|s|plante|102|||0
+114|Saquedeneu|5|c|plante||||1
+189|Cotovol|4|d|plante||espion||1
+286|Chapignon|6|c|plante||duel||1
+315|Rosélia|4|d|plante||soin||0
+357|Tropius|5|s|plante||moral||1
+470|Phyllali|6|c|plante|133|||0
+841|Pomdrapi|5|c|plante dragon||explose||0
+492|Shaymin|10|s|plante||heros||0
+640|Viridium|10|c|plante||heros||0
+172|Pichu|2|c|elek|||2|2
+25|Pikachu|4|c|elek|172|tir|2|2
+26|Raichu|7|c|elek|25|||1
+81|Magnéti|2|s|elek||horde|3|3
+82|Magnéton|6|s|elek|81|||1
+462|Magnézone|8|s|elek|82|rempart||0
+100|Voltorbe|3|d|elek||tir||1
+101|Électrode|5|d|elek|100|explose||0
+125|Élektek|7|c|elek||duel||1
+466|Élekable|8|c|elek|125|||0
+135|Voltali|6|d|elek|133|orage||1
+179|Wattouat|3|s|elek||||1
+180|Lainergie|5|s|elek|179|||1
+181|Pharamp|7|s|elek|180|moral||0
+311|Posipi|3|d|elek||lien||1
+312|Négapi|3|d|elek||lien||1
+417|Pachirisu|4|c|elek||espion||1
+587|Emolga|5|d|elek||espion||0
+403|Lixy|4|c|elek||||0
+404|Luxio|5|c|elek|403|||0
+405|Luxray|8|c|elek|404|pillage||0
+243|Raikou|10|c|elek||heros||0
+644|Zekrom|10|d|elek dragon||heros||0
+147|Minidraco|3|d|dragon||||1
+148|Draco|5|d|dragon|147|||1
+149|Dracolosse|9|d|dragon|148|||1
+371|Draby|3|c|dragon||||1
+372|Drackhaus|5|s|dragon|371|rempart||1
+373|Drattak|8|c|dragon|372|tir||0
+443|Griknot|3|c|dragon||||1
+444|Carmache|5|c|dragon|443|||1
+445|Carchacrok|9|c|dragon|444|duel||0
+329|Vibraninf|5|d|dragon||||1
+330|Libégon|6|d|dragon|329|orage||0
+334|Altaria|6|s|dragon||soin||1
+704|Mucuscule|2|s|dragon||tresor||1
+705|Colimucus|5|s|dragon|704|||1
+706|Muplodocus|8|s|dragon|705|rempart||0
+714|Sonistrelle|3|d|dragon||espion||1
+715|Bruyverne|7|d|dragon|714|||0
+885|Fantyrm|2|d|dragon||horde|3|3
+621|Drakkarmin|6|c|dragon||||1
+780|Draïeul|6|s|dragon||moral||0
+381|Latios|10|d|dragon||heros||0
+19|Rattata|2|c|n||horde|4|3
+20|Rattatac|5|c|n|19|pillage||1
+113|Leveinard|2|s|n||soin||1
+132|Métamorph|3|c|n||copie||1
+133|Évoli|3|d|n||||1
+128|Tauros|4|c|n||lien|3|2
+446|Goinfrex|2|c|n||appetit||1
+143|Ronflex|2|c|n|446|sommeil||0
+39|Rondoudou|3|s|n||berceuse||1
+115|Kangourex|7|c|n||duel||0
+137|Porygon|3|d|n||automate||1
+151|Mew|7|s|n||heros||0
+150|Mewtwo|15|d|n||heros||0`;
+
+const C = {};                       // toutes les cartes, par clé
+for (const l of RAW.trim().split('\n')) {
+  const [id, nom, pow, row, t, evo, ab, n, s] = l.split('|');
+  C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
+            hero: ab === 'heros', grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
+}
+const SPE = {
+  grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },
+  brume:   { nom: 'Brouillard', n: 2, s: 1, meteo: 'd', txt: 'Tous les Pokémon en rangée Distance, des deux côtés, tombent à 1.' },
+  sable:   { nom: 'Tempête de sable', n: 2, s: 0, meteo: 's', txt: 'Tous les Pokémon en rangée Soutien, des deux côtés, tombent à 1.' },
+  zenith:  { nom: 'Zénith', n: 2, s: 1, txt: 'Dissipe toutes les météos.' },
+  danse:   { nom: 'Danse-Lames', n: 3, s: 1, txt: 'Double la puissance d’une de tes rangées. Une seule par rangée.' },
+  explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
+  rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
+};
+for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
+
+const ROW = { c: 'Contact', d: 'Distance', s: 'Soutien' };
+const AB = {
+  espion: ['Espion', 'Se pose chez l’adversaire et compte pour lui, mais tu pioches 2 cartes.'],
+  soin:   ['Soin', 'Ranime un Pokémon de ta défausse (sauf un Légendaire).'],
+  horde:  ['Horde', 'Appelle tous ses semblables depuis ta main et ton deck.'],
+  lien:   ['Lien', 'Sa puissance est multipliée par le nombre de semblables dans la rangée.'],
+  moral:  ['Moral', '+1 à tous les autres Pokémon de sa rangée.'],
+  explose:['Déflagration', 'Détruit le Pokémon adverse le plus puissant de la rangée Contact, si elle totalise 10 ou plus.'],
+  tir:    ['Tir', 'Inflige 3 dégâts au Pokémon adverse le plus puissant. À 0, il est K.O.'],
+  duel:   ['Duel', 'Affronte le Pokémon adverse le plus puissant de la rangée d’en face : le plus faible des deux est K.O. En cas d’égalité, les deux tombent.'],
+  poison: ['Poison', 'Empoisonne le plus puissant de la rangée d’en face : il perd 1 à chaque carte que tu joues ensuite, jusqu’à 1.'],
+  rempart:['Rempart', 'Tant qu’il est là, sa rangée ignore la météo de ton côté.'],
+  appetit:['Appétit', 'Gagne +1 chaque fois que tu joues une autre carte.'],
+  sommeil:['Gros dodo', 'Vaut 2 tant que tu joues. Dès que tu passes, il se réveille et vaut 14.'],
+  copie:  ['Morphing', 'Prend la puissance du Pokémon le plus fort du terrain (sauf un Légendaire).'],
+  berceuse:['Berceuse', 'Endort le plus puissant de la rangée d’en face : sa puissance est divisée par deux.'],
+  automate:['Automate', 'À la fin de la manche, il revient dans ta main au lieu d’être défaussé.'],
+  tresor: ['Trésor', 'S’il est sur le terrain quand tu gagnes la manche, tu pioches 1 carte.'],
+  orage:  ['Enfant de l’orage', 'Ignore la météo, et gagne +4 dès qu’une météo est active.'],
+  pillage:['Pillage', 'Vole 2 de puissance au plus fort de la rangée d’en face.'],
+  vengeur:['Vengeur', 'Gagne +1 par Pokémon dans ta défausse, 6 au maximum.'],
+  heros:  ['Légendaire', 'Insensible à la météo, aux bonus et aux destructions.']
+};
+const T = {
+  feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
+  eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
+  plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
+  elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5.' },
+  dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
+};
+// Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
+// le 2e s'obtient après 3 victoires avec le type, le 3e après 6.
+const LEAD = {
+  hooh:     { id: 250, t: 'feu', nom: 'Ho-Oh', pw: 'Feu Sacré', fx: 'brule', txt: 'Détruit le Pokémon adverse le plus puissant.' },
+  heatran:  { id: 485, t: 'feu', nom: 'Heatran', pw: 'Vortex Magma', fx: 'double', row: 'c', txt: 'Double ta rangée Contact.' },
+  victini:  { id: 494, t: 'feu', nom: 'Victini', pw: 'Victoire', fx: 'boost', txt: 'Tous tes Pokémon sur le terrain gagnent +2.' },
+  kyogre:   { id: 382, t: 'eau', nom: 'Kyogre', pw: 'Onde Originelle', fx: 'pioche', txt: 'Pioche 1 carte.' },
+  manaphy:  { id: 490, t: 'eau', nom: 'Manaphy', pw: 'Lumiqueue', fx: 'boost', txt: 'Tous tes Pokémon sur le terrain gagnent +2.' },
+  keldeo:   { id: 647, t: 'eau', nom: 'Keldeo', pw: 'Lame Ointe', fx: 'double', row: 'c', txt: 'Double ta rangée Contact.' },
+  celebi:   { id: 251, t: 'plante', nom: 'Celebi', pw: 'Voyage Temporel', fx: 'reprise', txt: 'Reprends en main un Pokémon de ta défausse (sauf un Légendaire).' },
+  ogerpon:  { id: 1017, t: 'plante', nom: 'Ogerpon', pw: 'Gourdin Lierre', fx: 'double', row: 's', txt: 'Double ta rangée Soutien.' },
+  zarude:   { id: 893, t: 'plante', nom: 'Zarude', pw: 'Soin de la Jungle', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
+  electhor: { id: 145, t: 'elek', nom: 'Électhor', pw: 'Fatal-Foudre', fx: 'double', row: 'd', txt: 'Double ta rangée Distance.' },
+  zeraora:  { id: 807, t: 'elek', nom: 'Zeraora', pw: 'Poing Plasma', fx: 'brule', txt: 'Détruit le Pokémon adverse le plus puissant.' },
+  fulguris: { id: 642, t: 'elek', nom: 'Fulguris', pw: 'Chargeur', fx: 'boost', txt: 'Tous tes Pokémon sur le terrain gagnent +2.' },
+  rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'double', row: 'c', clear: 1, txt: 'Dissipe les météos et double ta rangée Contact.' },
+  giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
+  kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
+};
+const leadsOf = t => Object.keys(LEAD).filter(k => LEAD[k].t === t);
+// lv = habileté (1 à 3), dk = richesse du deck (0 à 3)
+const FOES = [
+  { nom: 'Gamin Léo', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 19, dit: 'Mes Rattata sont les meilleurs du monde !' },
+  { nom: 'Pêcheur Paul', t: 'eau', lead: 'kyogre', lv: 1, dk: 0, img: 129, dit: 'Un jour, il deviendra énorme. Tu verras.' },
+  { nom: 'Ondine', t: 'eau', lead: 'manaphy', lv: 1, dk: 0, img: 121, boss: 1, dit: 'Prépare-toi à prendre l’eau !' },
+  { nom: 'Cracheuse de feu Inès', t: 'feu', lead: 'hooh', lv: 1, dk: 0, img: 126, dit: 'Recule un peu, ça chauffe.' },
+  { nom: 'Technicien Hugo', t: 'elek', lead: 'electhor', lv: 1, dk: 1, img: 81, dit: 'Un Magnéti, ça va. Trois, bonjour les dégâts.' },
+  { nom: 'Major Bob', t: 'elek', lead: 'electhor', lv: 2, dk: 1, img: 26, boss: 1, dit: 'Garde-à-vous ! Tu vas prendre le jus !' },
+  { nom: 'Jardinière Rose', t: 'plante', lead: 'celebi', lv: 2, dk: 1, img: 45, dit: 'Ce qui est planté ici reste ici.' },
+  { nom: 'Erika', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 71, boss: 1, dit: 'Oh, je m’étais assoupie. On commence ?' },
+  { nom: 'Volcanologue Théo', t: 'feu', lead: 'heatran', lv: 2, dk: 1, img: 219, dit: 'La lave prend son temps, mais elle arrive.' },
+  { nom: 'Auguste', t: 'feu', lead: 'hooh', lv: 2, dk: 1, img: 59, boss: 1, dit: 'Une question : aimes-tu la chaleur ?' },
+  { nom: 'Montagnarde Zoé', t: 'elek', lead: 'fulguris', lv: 2, dk: 1, img: 405, dit: 'L’orage monte. Moi, j’adore ça.' },
+  { nom: 'Adriane', t: 'feu', lead: 'victini', lv: 3, dk: 2, img: 324, boss: 1, dit: 'Je débute, mais je brûle d’envie de gagner !' },
+  { nom: 'Flo', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 470, boss: 1, dit: 'La forêt est de mon côté.' },
+  { nom: 'Tanguy', t: 'elek', lead: 'zeraora', lv: 3, dk: 2, img: 466, boss: 1, dit: 'Réveille-moi avec un vrai duel.' },
+  { nom: 'Dragonnière Lina', t: 'dragon', lead: 'rayquaza', lv: 2, dk: 2, img: 148, dit: 'Un dragon ne se dresse pas, il te choisit.' },
+  { nom: 'Sandra', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 230, boss: 1, dit: 'Tu oses te mesurer à mes dragons ?' },
+  { nom: 'Marc', t: 'eau', lead: 'keldeo', lv: 3, dk: 2, img: 130, boss: 1, dit: 'Un duel doit être beau, même quand on le perd.' },
+  { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 3, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
+  { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' }
+];
+if (typeof module !== 'undefined') module.exports = { C, T, FOES, AB, ROW, LEAD, leadsOf };
