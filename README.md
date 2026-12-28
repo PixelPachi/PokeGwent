@@ -15,6 +15,7 @@ Jouer : https://pixelpachi.github.io/PokeGwent/
 | `net.js` | Duel à deux (PeerJS) |
 | `style.css` | Apparence |
 | `img1.js` à `img7.js` | Illustrations |
+| `polices/` | Polices du jeu (licence SIL OFL, voir `licences/`) |
 | `outils/` | Simulations d'équilibrage : `node outils/simuler-types.js` et `node outils/simuler-aventure.js` |
 
 Pour essayer sur son PC : `python -m http.server`, puis ouvrir http://localhost:8000.
