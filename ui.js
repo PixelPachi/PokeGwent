@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app'), modal = $('#modal');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-// images : regroupées dans img1.js à img6.js, transformées en adresses locales au chargement
+// images : regroupées dans img1.js à img7.js, transformées en adresses locales au chargement
 const IMGS = {}; for (const n in window.IMG) { const b = atob(IMG[n]); IMGS[n] = URL.createObjectURL(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))], { type: 'image/webp' })); } window.IMG = null;
 const im = (n, x) => IMGS[n + '.' + x];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -11,6 +11,7 @@ const IC = {
   c: sv('<path d="M5 19 18 6M18 6h-5M18 6v5M4 14l6 6"/>'), d: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/>'), s: sv('<path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6z"/>'),
   espion: sv('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'), soin: sv('<path d="M12 4v16M4 12h16"/>'), horde: sv('<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><circle cx="12" cy="17" r="3"/>'),
   lien: sv('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'), moral: sv('<path d="M12 20V5M5 11l7-7 7 7"/>'), explose: sv('<path d="m12 2 2.5 6L21 6l-3 6 4 4-6 .5L14 22l-3-5-6 2 2-6-5-3 6-1z"/>'), heros: sv('<path d="m4 18-1-11 5 4 4-7 4 7 5-4-1 11z"/>'), tir: sv('<path d="M4 20 19 5M19 5h-6M19 5v6M4 20v-5M4 20h5"/>'), duel: sv('<path d="M4 4l13 13M20 4 7 17M14 20l6-6M4 14l6 6M18 18l3 3M6 18l-3 3"/>'), poison: sv('<path d="M12 3s7 8 7 12a7 7 0 0 1-14 0c0-4 7-12 7-12z"/><path d="M9 15h.1M15 15h.1M11 18h2"/>'), rempart: sv('<path d="M4 21V5h3v3h3V5h4v3h3V5h3v16zM10 21v-5h4v5"/>'), appetit: sv('<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 2-3 5-3 9h3m0-9v18"/>'), sommeil: sv('<path d="M4 6h8l-8 9h8M15 11h6l-6 7h6"/>'), copie: sv('<rect x="3" y="3" width="12" height="12" rx="2"/><path d="M9 19v0a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2"/>'), berceuse: sv('<circle cx="7" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M10 18V5l11-2v13"/>'), automate: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>'), tresor: sv('<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 10l3 11 3-11"/>'), orage: sv('<path d="M13 2 5 14h6l-1 8 9-13h-6z"/>'), pillage: sv('<path d="M9 4h6l-2 4c5 2 7 6 7 9 0 3-3 4-8 4s-8-1-8-4c0-3 2-7 7-9z"/>'), vengeur: sv('<path d="M5 12a7 7 0 1 1 14 0v4l-3 1v3H8v-3l-3-1zM9 12h.1M15 12h.1"/>'),
+  royal: sv('<path d="M5 20h14M6 16 4 7l5 4 3-7 3 7 5-4-2 9z"/><path d="M12 13h.1"/>'), triple: sv('<path d="M12 21V9M12 21c-5 0-7-4-7-9M12 21c5 0 7-4 7-9"/><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="8" r="2.5"/><circle cx="19" cy="8" r="2.5"/>'),
   evo: sv('<path d="M4 20h5v-6h6V8h5M16 4l4 4-4 4"/>')
 };
 // ---- sauvegarde (dans ce navigateur) ----
@@ -104,15 +105,25 @@ function libres() {
 }
 const neuf = () => popup(`<h3>Quel type pour ce deck ?</h3><div class="tabs" style="justify-content:center">${Object.keys(T).map(t => `<button class="tab on" style="--c:var(--${t})" data-x="cree:${t}">${T[t].nom}</button>`).join('')}</div><button class="btn lite" data-x="shut">Annuler</button>`);
 let B = {};
+// toutes les cartes du deck à la suite, rangée par rangée
+function bande(z, c) {
+  const dk = z.cards, L = Object.keys(dk), g = [...RS.map(r => [r, ROW[r], L.filter(k => C[k].row === r)]), ['spe', 'Spéciales', L.filter(k => C[k].spe)]];
+  return `<section class="bande" style="--c:var(--${z.t})" aria-label="Cartes du deck"><div class="tete"><h3>Ton deck</h3><span class="${c.u < MIN_U ? 'non' : ''}">${c.u} Pokémon (${MIN_U} min)</span><span class="${c.s > MAX_S ? 'non' : ''}">${c.s} spéciales (${MAX_S} max)</span><span class="pt">Puissance ${c.p}</span><button class="tab" data-x="auto">Composer pour moi</button></div><div class="suite">${g.map(([r, n, ks]) => ks.length ? `<div class="grp"><span class="gt" title="${n}">${r === 'spe' ? IC.explose : IC[r]}<b>${ks.reduce((a, k) => a + dk[k], 0)}</b></span>${ks.sort((a, b) => C[b].pow - C[a].pow || C[a].id - C[b].id).map(k => card(k, { cls: k === B.neuve ? 'pop' : '', at: `data-rm="${k}" title="Retirer ${C[k].nom}"`, qt: dk[k] > 1 ? '×' + dk[k] : '' })).join('')}</div>` : '').join('') || '<p>Ton deck est vide : touche une carte pour l’ajouter.</p>'}</div></section>`;
+}
+// panneau de lecture à droite (ordinateur)
+const lire = k => k ? `${card(k, { tag: 'div' })}<h3 style="margin:12px 0 4px">${C[k].nom}</h3>${desc(k)}` : '<h3>Lire une carte</h3><p style="margin-top:8px">Survole une carte pour voir son effet. Clique dans la collection pour l’ajouter, et dans la bande du haut pour la retirer.</p>';
 function decks() {
   const libre = B.i != null; if (!libre) { if (!S.types.length) return adv(); if (!S.types.includes(B.t)) B.t = S.last || S.types[0]; }
   const z = cur(), t = z.t, dk = z.cards, c = cnt(dk), ks = Object.keys(C).filter(k => inType(k, t));
   const f = { type: k => !C[k].t.includes('n'), n: k => C[k].t.includes('n') && !C[k].spe, spe: k => C[k].spe }[B.f || 'type'];
-  const y = $('.build') ? scrollY : 0;
+  const y = $('.build') ? scrollY : 0, bx = $('.bande .suite')?.scrollLeft || 0;
   app.innerHTML = `<div class="page">${libre ? head('Deck libre', '<button class="btn" data-go="libres">Terminé</button>') + `<label class="nomd">Nom du deck <input id="nomd" maxlength="24" value="${esc(z.nom)}" autocomplete="off"></label>` : head('Mes decks', `<button class="btn" data-go="libres">Decks libres</button><button class="btn" data-go="adv">Aventure</button>`)}<div class="tabs">${libre ? '' : Object.keys(T).map(x => `<button class="tab ${x === t ? 'on' : ''}" style="--c:var(--${x})" ${S.types.includes(x) ? '' : 'disabled title="Bats un champion de ce type"'} data-bt="${x}">${T[x].nom}</button>`).join('')}</div>
   <div class="leads">${leadsOf(t).map((k, i) => leadBtn(k, z.lead === k, `data-ld="${k}"`, libre || leadOpen(k) ? '' : `Gagne ${i * 3} duels d’aventure en ${T[t].nom} (${S.wins[t] || 0} pour l’instant).`)).join('')}</div>
+  ${bande(z, c)}
   <div class="build"><div><div class="tabs" style="margin-bottom:14px">${[['type', T[t].nom], ['n', 'Neutres'], ['spe', 'Spéciales']].map(([a, b]) => `<button class="tab ${(B.f || 'type') === a ? 'on' : ''}" data-bf="${a}">${b}</button>`).join('')}</div><div class="grid">${ks.filter(f).sort((a, b) => C[a].id - C[b].id).map(k => { const h = have(k), d = dk[k] || 0; return card(k, { cls: h ? d ? 'sel' : '' : 'off', at: `data-add="${k}" ${h ? '' : 'aria-disabled="true"'}`, qt: h ? `${d}/${h}` : 'à gagner' }); }).join('')}</div></div>
-  <div class="list"><h3>Deck ${T[t].nom}</h3><p class="${c.u < MIN_U ? 'bad' : ''}">${c.u} Pokémon (${MIN_U} minimum)</p><p class="${c.s > MAX_S ? 'bad' : ''}">${c.s} spéciales (${MAX_S} maximum)</p><p>Puissance totale : ${c.p}</p><button class="btn lite" style="margin-top:10px;width:100%" data-x="auto">Composer pour moi</button><ul>${Object.keys(dk).sort((a, b) => C[b].pow - C[a].pow).map(k => `<li><button data-rm="${k}" aria-label="Retirer ${C[k].nom}"><i>${C[k].spe ? '' : C[k].pow}</i><span>${C[k].nom}</span>${dk[k] > 1 ? '×' + dk[k] : ''}</button></li>`).join('')}</ul><p id="bi" style="font-size:14px">Clique une carte pour l’ajouter, une ligne pour la retirer.</p></div></div></div>`;
+  <div class="list" id="bi">${lire()}</div></div></div>`;
+  const b = $('.bande .suite'); b.scrollLeft = bx; if (B.neuve) $(`.bande [data-rm="${B.neuve}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); B.neuve = null;
+  document.documentElement.style.setProperty('--bh', $('.bande').offsetHeight + 'px');
   scrollTo(0, y);
 }
 function rules() {
@@ -152,7 +163,7 @@ function say(ev) {
     const n = e.k && C[e.k].nom;
     if (e.t === 'play') D.log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
     if (e.t === 'pass') out.push(e.vide ? vb(e.i, 'n’as plus de cartes', 'n’a plus de cartes') : vb(e.i, 'passes', 'passe'));
-    if (e.t === 'tir') out.push(`${n} touche ${C[e.k2].nom} : −3`);
+    if (e.t === 'tir') out.push(`${n} touche ${C[e.k2].nom} : −${e.n}`);
     if (e.t === 'duel') out.push(`Duel : ${n} contre ${C[e.k2].nom} !`);
     if (e.t === 'poison') out.push(`${C[e.k2].nom} est empoisonné`);
     if (e.t === 'berceuse') out.push(`${C[e.k2].nom} s’endort…`);
@@ -267,12 +278,17 @@ function connect(host) {
   const code = host ? Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('') : $('#code').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
   const z = monDeck(); N = { host, d: { type: z.t, lead: z.lead, cards: z.cards } };
   popup(host ? `<h3>Envoie ce code à ton ami</h3><p class="gros" style="letter-spacing:4px">${code}</p><p>Le duel démarre dès qu’il l’a entré. Garde cette page ouverte.</p><button class="btn lite" data-go="online">Annuler</button>` : `<h3>Connexion…</h3><button class="btn lite" data-go="online">Annuler</button>`);
-  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d }); }, msg: netMsg, fail: m => setTimeout(() => { if (D ? D.G.over : !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
+  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d, v: VERSION }); }, msg: netMsg, fail: m => setTimeout(() => { if (D ? D.G.over : !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
+// à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
+const VERSION = 5;
+const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
-  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed }); netGo([N.d, m.d], seed, 0); }
+  if ((m.t === 'deck' || m.t === 'start') && !D && m.v !== VERSION) { if (m.t === 'deck') Net.send({ t: 'vieux' }); return setTimeout(() => { N = {}; shut(); online(vieux); }, 300); }
+  if (m.t === 'vieux' && !D) { shut(); return online(vieux); }
+  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); netGo([N.d, m.d], seed, 0); }
   if (m.t === 'start' && !N.host && !D && okDeck(m.d)) netGo([m.d, N.d], m.seed, 1);
   if (m.t === 'mull' && D && Array.isArray(m.us)) { D.theirs = m.us; mullNet(); }
   if (m.t === 'act' && D) { if (D.mull) (D.wait ||= []).push(m); else netAct(m); }
@@ -293,8 +309,9 @@ addEventListener('click', e => {
   if (d.pt) { pre.t = d.pt; return pre.again(); }
   if (d.q) { const [k, v] = d.q.split(':'); if (k === 'lv') Q.lv = +v; else if (k === 'd') Q.d = +v; else { if (k === 'a') Q.d = null; Q[k] = v; if (k.length === 1) Q['l' + k] = leadsOf(v)[0]; } return $('#code') ? online() : quick(); }
   if (d.bt) { B.t = d.bt; return decks(); } if (d.bf) { B.f = d.bf; return decks(); } if (d.ld) { cur().lead = d.ld; save(); return decks(); }
+  if (d.rm && small()) d.add = d.rm;                 // au doigt : la même fiche, avec Ajouter et Retirer
   if (d.add && small()) { const h = have(d.add), n = cur().cards[d.add] || 0; return fiche(d.add, h ? `<p style="flex-basis:100%">${n} dans le deck, ${h} ${B.i != null ? 'au maximum' : h > 1 ? 'possédés' : 'possédé'}</p><button class="btn red" data-x="dk:${d.add}:1" ${n < h ? '' : 'disabled'}>Ajouter</button><button class="btn" data-x="dk:${d.add}:-1" ${n ? '' : 'disabled'}>Retirer</button>` : '<p style="flex-basis:100%">Pas encore dans ta collection.</p>'); }
-  if (d.add) { const dk = cur().cards, k = d.add; if ((dk[k] || 0) < have(k)) { dk[k] = (dk[k] || 0) + 1; save(); decks(); } $('#bi').innerHTML = `<strong>${C[k].nom}</strong>${desc(k)}`; return; }
+  if (d.add) { const dk = cur().cards, k = d.add; if ((dk[k] || 0) < have(k)) { dk[k] = (dk[k] || 0) + 1; B.neuve = k; save(); decks(); } $('#bi').innerHTML = lire(k); return; }
   if (d.rm) { const dk = cur().cards; if (!--dk[d.rm]) delete dk[d.rm]; save(); return decks(); }
   if (d.rw) { $$('[data-rw]').forEach(x => x.classList.toggle('sel', x === b)); $('#rwi').innerHTML = `<strong>${C[d.rw].nom}</strong>${desc(d.rw)}`; return; }
   if (d.mu) { const u = +d.mu, s = D.ms; return mull(s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); }
@@ -312,7 +329,7 @@ addEventListener('click', e => {
     if (a === 'copie') { S.free.splice(+x + 1, 0, { ...S.free[x], cards: { ...S.free[x].cards }, nom: (S.free[x].nom + ' bis').slice(0, 24) }); Q.d = null; save(); return libres(); }
     if (a === 'suppr') return popup(`<h3>Supprimer « ${esc(S.free[x].nom)} » ?</h3><div class="acts"><button class="btn red" data-x="efface:${x}">Supprimer</button><button class="btn lite" data-x="shut">Annuler</button></div>`);
     if (a === 'efface') { S.free.splice(+x, 1); Q.d = null; save(); shut(); return libres(); }
-    if (a === 'dk') { const dk = cur().cards; dk[x] = (dk[x] || 0) + +y; if (!dk[x]) delete dk[x]; save(); shut(); return decks(); }
+    if (a === 'dk') { const dk = cur().cards; dk[x] = (dk[x] || 0) + +y; if (+y > 0) B.neuve = x; if (!dk[x]) delete dk[x]; save(); shut(); return decks(); }
   }
   if (d.x) ({ menu: () => popup(`<h3>Menu</h3><p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><div class="acts"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter le duel</button><button class="btn red" data-x="shut">Continuer</button></div>`),
     shut, mull: mullOk, go: () => { shut(); pre.go(); }, lead: useLead,
@@ -342,7 +359,7 @@ addEventListener('pointerup', e => {
 });
 addEventListener('pointercancel', () => { dr?.g?.remove(); dr = null; });
 addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' && e.key !== ' ') return; if (t.dataset?.h && D) { if (small()) return; e.preventDefault(); const u = +t.dataset.h; if (D.sel === u) tryPlay(u); else { D.sel = u; mark(); } } else if (t.matches?.('.row.ok')) { e.preventDefault(); t.click(); } });
-addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && !dr && D && e.target.closest('.hand .card,.board .card'); if (b && !small()) { const c = b.dataset.u && D.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info(b.dataset.k, null, c); } });
+addEventListener('pointerover', e => { const l = e.pointerType === 'mouse' && !small() && e.target.closest('.build .grid .card,.bande .card'); if (l && $('#bi')) $('#bi').innerHTML = lire(l.dataset.k); const b = e.pointerType === 'mouse' && !dr && D && e.target.closest('.hand .card,.board .card'); if (b && !small()) { const c = b.dataset.u && D.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info(b.dataset.k, null, c); } });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && !dr && !D.busy && draw(), 150); });
 // images de décor pour la feuille de style
 for (const [v, n] of Object.entries({ bois: 'bois', taverne: 'taverne', dos: 'dos', cadre: 'cadre', tige: 'tige', barre: 'barre', r0: 'r0', r1: 'r1', r2: 'r2', r3: 'r3', r4: 'r4', r5: 'r5' })) document.documentElement.style.setProperty('--' + v, `url("${im(n, 'webp')}")`);

@@ -25,6 +25,7 @@ const E = {
       let v = Math.max(0, d.pow + c.b);
       if (d.ab === 'sommeil' && p.passed) v += 12;
       if (d.ab === 'vengeur') v += Math.min(6, p.disc.filter(o => !C[o.k].spe).length);
+      if (d.ab === 'royal') v += L.length - 1;
       if (d.ab === 'orage' && orage) v += 4;
       if (c.slp) v = Math.ceil(v / 2);
       if (G.weather[r] && !abri && d.ab !== 'orage') v = Math.min(1, v);
@@ -47,9 +48,14 @@ const E = {
   hit(G, i, t, n) { t.c.b -= n; if (C[t.c.k].pow + t.c.b <= 0) E.kill(G, i, t.r, t.c.u); },
   // capacités qui visent l'adversaire dès la pose
   strike(G, i, c) {
+    if (C[c.k].ab === 'triple') {
+      const all = RS.flatMap(r => { const P = E.rowPow(G, 1 - i, r); return G.p[1 - i].rows[r].filter(x => !C[x.k].hero).map(x => ({ c: x, r, v: P[x.u] })); }).sort((a, b) => b.v - a.v || a.c.u - b.c.u).slice(0, 3);
+      for (const t of all) { G.ev.push({ t: 'tir', i, from: c.u, to: t.c.u, k: c.k, k2: t.c.k, n: 2 }); E.hit(G, 1 - i, t, 2); }
+      return;
+    }
     const d = C[c.k], o = 1 - i, t = E.best(G, o, d.ab === 'tir' ? RS : [d.row]); if (!t) return;
     const ev = { t: d.ab, i, from: c.u, to: t.c.u, k: c.k, k2: t.c.k };
-    if (d.ab === 'tir') { G.ev.push(ev); E.hit(G, o, t, 3); }
+    if (d.ab === 'tir') { G.ev.push({ ...ev, n: 3 }); E.hit(G, o, t, 3); }
     if (d.ab === 'poison') { G.ev.push(ev); t.c.psn = 1; }
     if (d.ab === 'berceuse') { G.ev.push(ev); t.c.slp = 1; }
     if (d.ab === 'pillage') { G.ev.push(ev); c.b += 2; E.hit(G, o, t, 2); }
@@ -66,7 +72,7 @@ const E = {
     p.first = false;
     if (d.ab === 'copie') { let m = 0; for (const z of G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, C[x.k].pow + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
     q.rows[d.row].push(c);
-    if (['tir', 'duel', 'poison', 'berceuse', 'pillage'].includes(d.ab)) E.strike(G, i, c);
+    if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage'].includes(d.ab)) E.strike(G, i, c);
     if (d.ab === 'espion') { E.draw(G, i, 2); G.ev.push({ t: 'espion', i, k: c.k }); }
     if (d.ab === 'horde' && !quiet) {
       let n = 0;
@@ -182,7 +188,7 @@ const MIN_U = 22, MAX_S = 10;
 const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.s : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
-  const val = k => { const c = C[k]; let v = c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 9, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1 }[c.ab] || 0; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; return v; };
+  const val = k => { const c = C[k]; let v = c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 9, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5 }[c.ab] || 0; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; return v; };
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
   for (const k of force) { D[k] = C[k].n; n += C[k].n; }
   for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; D[k] = P[k]; n += P[k]; }
@@ -226,7 +232,7 @@ function aiMove(G, lv) {
     if (d) {
       if (d.ab === 'espion') v = 12 + gain * .5;
       if (d.ab === 'soin' && !E.revivable(p).length) v -= 6;
-      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 9, rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, berceuse: gain > d.pow ? 0 : -3 }[d.ab] || 0;
+      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 9, rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3 }[d.ab] || 0;
       if (d.ab === 'duel' && gain <= 0) v = -9;
       if (d.hero && !must) v -= 5;
       if (d.spe) v -= 5;

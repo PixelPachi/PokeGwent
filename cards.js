@@ -22,6 +22,13 @@ const RAW = `
 324|Chartor|5|s|feu||moral||1
 513|Flamajou|4|d|feu||espion||1
 776|Boumata|5|c|feu dragon||explose||0
+255|Poussifeu|3|c|feu|||2|0
+256|Galifeu|5|c|feu|255|||0
+257|Braségali|7|c|feu|256|duel||0
+607|Funécire|2|s|feu|||2|0
+608|Mélancolux|4|s|feu|607|poison||0
+609|Lugulabre|6|s|feu|608|vengeur||0
+936|Carmadura|6|d|feu||tir||0
 146|Sulfura|10|d|feu||heros||0
 244|Entei|10|c|feu||heros||0
 643|Reshiram|10|d|feu dragon||heros||0
@@ -47,6 +54,13 @@ const RAW = `
 117|Hypocéan|5|d|eau|116|||1
 230|Hyporoi|8|d|eau dragon|117|||0
 171|Lanturn|5|s|eau elek||soin||1
+393|Tiplouf|4|d|eau||||0
+394|Prinplouf|5|d|eau|393|||0
+395|Pingoléon|6|d|eau|394|royal||0
+656|Grenousse|3|c|eau||||0
+657|Croâporal|5|c|eau|656|||0
+658|Amphinobi|7|c|eau|657|pillage||0
+186|Tarpaud|4|c|eau||berceuse||0
 245|Suicune|10|s|eau||heros||0
 484|Palkia|10|d|eau dragon||heros||0
 1|Bulbizarre|4|s|plante||||1
@@ -71,6 +85,13 @@ const RAW = `
 357|Tropius|5|s|plante||moral||1
 470|Phyllali|6|c|plante|133|||0
 841|Pomdrapi|5|c|plante dragon||explose||0
+387|Tortipouss|4|c|plante||||0
+388|Boskara|5|c|plante|387|||0
+389|Torterra|8|c|plante|388|rempart||0
+252|Arcko|3|d|plante||||0
+253|Massko|5|d|plante|252|||0
+254|Jungko|7|d|plante|253|tir||0
+275|Tengalice|5|s|plante||pillage||0
 492|Shaymin|10|s|plante||heros||0
 640|Viridium|10|c|plante||heros||0
 172|Pichu|2|c|elek|||2|2
@@ -81,7 +102,7 @@ const RAW = `
 462|Magnézone|8|s|elek|82|rempart||0
 100|Voltorbe|3|d|elek||tir||1
 101|Électrode|5|d|elek|100|explose||0
-125|Élektek|7|c|elek||duel||1
+125|Élektek|7|c|elek|239|duel||1
 466|Élekable|8|c|elek|125|||0
 135|Voltali|6|d|elek|133|orage||1
 179|Wattouat|3|s|elek||||1
@@ -94,6 +115,13 @@ const RAW = `
 403|Lixy|4|c|elek||||0
 404|Luxio|5|c|elek|403|||0
 405|Luxray|8|c|elek|404|pillage||0
+921|Pohm|2|c|elek||horde|3|0
+922|Pohmotte|5|c|elek|921|||0
+923|Pohmarmotte|7|c|elek|922|soin||0
+309|Dynavolt|4|d|elek||||0
+310|Élecsprint|6|d|elek|309|orage||0
+239|Élekid|3|c|elek||||0
+777|Togedemaru|3|s|elek||rempart||0
 243|Raikou|10|c|elek||heros||0
 644|Zekrom|10|d|elek dragon||heros||0
 147|Minidraco|3|d|dragon||||1
@@ -116,6 +144,13 @@ const RAW = `
 885|Fantyrm|2|d|dragon||horde|3|3
 621|Drakkarmin|6|c|dragon||||1
 780|Draïeul|6|s|dragon||moral||0
+610|Coupenotte|3|c|dragon||||0
+611|Incisache|5|c|dragon|610|||0
+612|Tranchodon|8|c|dragon|611|duel||0
+633|Solochi|3|d|dragon||||0
+634|Diamat|5|d|dragon|633|||0
+635|Trioxhydre|7|d|dragon|634|triple||0
+380|Latias|10|s|dragon||heros||0
 381|Latios|10|d|dragon||heros||0
 19|Rattata|2|c|n||horde|4|3
 20|Rattatac|5|c|n|19|pillage||1
@@ -127,6 +162,7 @@ const RAW = `
 143|Ronflex|2|c|n|446|sommeil||0
 39|Rondoudou|3|s|n||berceuse||1
 115|Kangourex|7|c|n||duel||0
+241|Écrémeuh|3|s|n||soin||0
 137|Porygon|3|d|n||automate||1
 151|Mew|7|s|n||heros||0
 150|Mewtwo|15|d|n||heros||0`;
@@ -169,6 +205,8 @@ const AB = {
   orage:  ['Enfant de l’orage', 'Ignore la météo, et gagne +4 dès qu’une météo est active.'],
   pillage:['Pillage', 'Vole 2 de puissance au plus fort de la rangée d’en face.'],
   vengeur:['Vengeur', 'Gagne +1 par Pokémon dans ta défausse, 6 au maximum.'],
+  royal:  ['Souverain', 'Gagne +1 par autre Pokémon dans sa rangée.'],
+  triple: ['Trois têtes', 'Chaque tête mord : 2 dégâts à trois Pokémon adverses différents, en commençant par le plus puissant.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus et aux destructions.']
 };
 const T = {
