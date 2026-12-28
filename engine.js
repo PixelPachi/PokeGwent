@@ -30,10 +30,11 @@ const E = {
       if (d.ab === 'royal') v += L.length - 1;
       if (d.ab === 'orage' && orage) v += 4;
       if (c.slp) v = Math.ceil(v / 2);
-      if (G.weather[r] && !abri && d.ab !== 'orage') v = Math.min(1, v);
+      const gele = G.weather[r] && !abri && d.ab !== 'orage'; if (gele) v = Math.min(1, v);
       if (d.ab === 'lien') v *= L.filter(o => C[o.k].ab === 'lien' && C[o.k].grp === d.grp).length;
       v += L.filter(o => o !== c && C[o.k].ab === 'moral').length;
       if (p.horn[r]) v *= 2;
+      if (c.e && !gele) v += Math.max(0, c.e + Math.min(0, d.pow + c.b));   // passif Électrik : ajouté à la fin, jamais multiplié
       out[c.u] = v;
     }
     return out;
@@ -47,7 +48,7 @@ const E = {
   // le plus puissant (hors Légendaire) dans ces rangées du joueur i : {c, r, v} ou null
   best(G, i, rows = RS) { let o = null; for (const r of rows) { const P = E.rowPow(G, i, r); for (const c of G.p[i].rows[r]) if (!C[c.k].hero && (!o || P[c.u] > o.v)) o = { c, r, v: P[c.u] }; } return o; },
   // inflige n dégâts ; K.O. à 0
-  hit(G, i, t, n) { t.c.b -= n; if (C[t.c.k].pow + t.c.b <= 0) E.kill(G, i, t.r, t.c.u); },
+  hit(G, i, t, n) { t.c.b -= n; if (C[t.c.k].pow + t.c.b + (t.c.e || 0) <= 0) E.kill(G, i, t.r, t.c.u); },
   // capacités qui visent l'adversaire dès la pose
   strike(G, i, c) {
     if (C[c.k].ab === 'triple') {
@@ -69,9 +70,9 @@ const E = {
     if (side === i && d.evo) {
       // s'il y a plusieurs pré-évolutions sur le terrain, c'est la plus forte qui évolue
       let r = null, x = -1; for (const z of RS) p.rows[z].forEach((o, y) => { if (o.k === d.evo && (x < 0 || o.b > p.rows[r][x].b)) { r = z; x = y; } });
-      if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : C[o.k].pow + o.b + EVO_BONUS; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); }
+      if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : C[o.k].pow + o.b + EVO_BONUS; c.e = o.e || 0; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); }
     }
-    if (p.type === 'elek' && p.first && !d.hero && side === i) { c.b += 5; G.ev.push({ t: 'statik', i, k: c.k }); }
+    if (p.type === 'elek' && p.first && !d.hero && side === i) { c.e = (c.e || 0) + 5; G.ev.push({ t: 'statik', i, k: c.k }); }
     p.first = false;
     if (d.ab === 'copie') { let m = 0; for (const z of G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, C[x.k].pow + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
     q.rows[d.row].push(c);
@@ -123,7 +124,7 @@ const E = {
     if (a.t === 'pass') { p.passed = true; G.ev.push({ t: 'pass', i }); }
     else {
       // effets qui durent : le poison ronge, l'appétit grandit
-      for (const r of RS) { for (const c of G.p[1 - i].rows[r]) if (c.psn && C[c.k].pow + c.b > 1) c.b--; if (a.t === 'play') for (const c of p.rows[r]) if (C[c.k].ab === 'appetit') c.b++; }
+      for (const r of RS) { for (const c of G.p[1 - i].rows[r]) if (c.psn && C[c.k].pow + c.b + (c.e || 0) > 1) c.b--; if (a.t === 'play') for (const c of p.rows[r]) if (C[c.k].ab === 'appetit') c.b++; }
     }
     if (a.t === 'leader') {
       p.used = true; G.ev.push({ t: 'leader', i });
@@ -168,7 +169,7 @@ const E = {
       let keep = null; const all = RS.flatMap(r => p.rows[r]);
       if (p.type === 'plante' && all.length) { keep = all[Math.floor(E.rnd(G) * all.length)]; e.pas.push({ i, k: keep.k, t: 'plante' }); }
       for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && w === i) tr[i]++; E.toDisc(p, c); } } p.rows[r] = []; }
-      if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && w === i) tr[i]++; keep.st = []; keep.b = 0; keep.psn = keep.slp = 0; p.rows[C[keep.k].row].push(keep); }
+      if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && w === i) tr[i]++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = 0; p.rows[C[keep.k].row].push(keep); }
       p.horn = {}; p.passed = false; p.first = true;
     });
     G.p.forEach((p, i) => {
