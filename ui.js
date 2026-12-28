@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app'), modal = $('#modal');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-// images : regroupées dans img1.js à img7.js, transformées en adresses locales au chargement
+// images : regroupées dans img1.js à img8.js, transformées en adresses locales au chargement
 const IMGS = {}; for (const n in window.IMG) { const b = atob(IMG[n]); IMGS[n] = URL.createObjectURL(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))], { type: 'image/webp' })); } window.IMG = null;
 const im = (n, x) => IMGS[n + '.' + x];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -17,6 +17,14 @@ const IC = {
 // ---- sauvegarde (dans ce navigateur) ----
 const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, ...j }; } catch {}
+// anciennes parties : les Danse-Lames en trop deviennent les nouveaux boosts, sans rien perdre
+function migre(o) {
+  const n = o.own?.danse || 0; if (n > 1) { o.own.danse = 1; o.own.verrou = 1; if (n > 2) o.own.main = 1; }
+  for (const d of [...Object.values(o.decks || {}), ...(o.free || []).map(z => z.cards)]) { const x = d.danse || 0; if (x > 1) { d.danse = 1; d.verrou = 1; if (x > 2) d.main = 1; } }
+  if (o.duel && JSON.stringify(o.duel).split('"danse"').length > 3) o.duel = null;   // duel commencé avec l'ancienne règle
+  return o;
+}
+migre(S);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 // ---- sons ----
 let ac; function snd(k) {
@@ -80,7 +88,7 @@ function pageExploits() {
 const enCode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
 // ne garde d'un code reçu que ce qui existe vraiment dans le jeu
 function lireCode(t) {
-  const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)))); if (!j || j.v !== 1) throw 0;
+  const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)))); if (!j || j.v !== 1) throw 0; migre(j);
   const o = (a, k) => Object.hasOwn(a, k), nb = (x, m) => Math.max(0, Math.min(m, Math.floor(+x) || 0)), cartes = (d, t) => Object.fromEntries(Object.entries(d || {}).filter(([k]) => o(C, k) && (!t || inType(k, t))).map(([k, n]) => [k, nb(n, C[k].n)]).filter(e => e[1]));
   const types = (Array.isArray(j.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], own = cartes(j.own), n = {};
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
@@ -329,9 +337,9 @@ const selCard = () => mine() && D.sel != null ? D.G.p[D.me].hand.find(c => c.u =
 function mark() {
   const c = selCard(), d = c && C[c.k], me = D.me;
   $$('.hand .card').forEach(e => e.classList.toggle('sel', !!c && +e.dataset.h === c.u));
-  $$('.row').forEach(e => { const i = +e.dataset.side, r = e.dataset.row, ok = !!c && c.k !== 'rappel' && (c.k === 'danse' ? i === me && !D.G.p[me].horn[r] : d.meteo ? d.meteo === r : d.spe ? true : r === d.row && i === (d.ab === 'espion' ? 1 - me : me)); e.classList.toggle('ok', ok); if (ok) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else e.removeAttribute('tabindex'); });
+  $$('.row').forEach(e => { const i = +e.dataset.side, r = e.dataset.row, ok = !!c && c.k !== 'rappel' && (d.boost ? i === me && r === d.boost && !D.G.p[me].horn[r] : d.meteo ? d.meteo === r : d.spe ? true : r === d.row && i === (d.ab === 'espion' ? 1 - me : me)); e.classList.toggle('ok', ok); if (ok) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else e.removeAttribute('tabindex'); });
   $$('.gt-p').forEach(e => e.remove());
-  if (c && c.k !== 'rappel') { const vu = new Set(); $$('.row.ok').forEach(e => { if (d.meteo || d.spe && c.k !== 'danse') { if (vu.size) return; vu.add(1); } const p = coup(c, e.dataset.row); if (p) e.insertAdjacentHTML('beforeend', `<em class="gt-p ${gain(p) < 0 ? 'm' : ''}">${signe(gain(p))}</em>`); }); }
+  if (c && c.k !== 'rappel') { const vu = new Set(); $$('.row.ok').forEach(e => { if (d.meteo || d.spe && !d.boost) { if (vu.size) return; vu.add(1); } const p = coup(c, e.dataset.row); if (p) e.insertAdjacentHTML('beforeend', `<em class="gt-p ${gain(p) < 0 ? 'm' : ''}">${signe(gain(p))}</em>`); }); }
   info(c ? c.k : null, c);
 }
 function fit() { for (const z of $$('.cards,.hand')) { const k = [...z.children], n = k.length; if (n < 2 || (z.className === 'hand' && innerWidth <= 760)) continue; const w = k[0].offsetWidth, s = getComputedStyle(z), W = z.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), g = Math.min(z.className === 'hand' ? 8 : 5, (W - n * w) / (n - 1)); k.forEach((e, i) => { if (i) e.style.marginLeft = g + 'px'; }); } }
@@ -343,7 +351,7 @@ const mine = () => D && !D.mull && !D.busy && D.G.turn === D.me && !D.G.fin && !
 // joue la carte u ; row / target viennent de l'endroit où elle est déposée
 function tryPlay(u, row, target) {
   if (!mine()) return; const p = D.G.p[D.me], c = p.hand.find(c => c.u === u), d = C[c.k];
-  if (c.k === 'danse' && !row) { D.sel = u; mark(); return toast('Choisis une de tes rangées'); }
+  if (d.boost && p.horn[d.boost]) { D.sel = u; mark(); return toast(`Ta rangée ${ROW[d.boost]} est déjà doublée`); }
   if (c.k === 'rappel' && target == null) { const L = RS.flatMap(r => p.rows[r]).filter(o => !C[o.k].hero); return L.length ? choose('Qui reprends-tu en main ?', L, t => doAct({ t: 'play', u, target: t })) : toast('Aucun Pokémon à rappeler'); }
   if (d.ab === 'soin' && target == null) { const L = E.revivable(p); if (L.length > 1) return choose('Qui veux-tu ranimer ?', L, t => doAct({ t: 'play', u, target: t })); }
   const a = { t: 'play', u, row, target }; if (E.legal(D.G, a)) doAct(a); else { D.sel = null; mark(); toast('Impossible ici'); }
@@ -362,10 +370,10 @@ function previ(a) {
 const signe = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0';
 const gain = p => p.moi[1] - p.moi[0] - (p.lui[1] - p.lui[0]);
 const previHtml = p => p ? `<div class="previ"><span>Toi <b>${p.moi[0]} → ${p.moi[1]}</b></span><span>${esc(D.G.p[1 - D.me].nom)} <b>${p.lui[0]} → ${p.lui[1]}</b></span>${p.ko.length ? `<span class="pko">K.O. : ${p.ko.join(', ')}</span>` : ''}</div>` : '';
-const coup = (c, row) => c.k === 'danse' && !row || c.k === 'rappel' ? null : previ({ t: 'play', u: c.u, row });
+const coup = (c, row) => c.k === 'rappel' ? null : previ({ t: 'play', u: c.u, row });
 function ficheMain(u) {
   const c = D.G.p[D.me].hand.find(c => c.u === u); if (!c) return shut(); D.sel = u; mark();
-  const go = !mine() ? '' : c.k === 'danse' ? RS.filter(r => !D.G.p[D.me].horn[r]).map(r => `<button class="btn red" data-x="play:${u}:${r}">Doubler ${ROW[r]} (${signe(gain(coup(c, r)))})</button>`).join('') : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
+  const go = !mine() ? '' : C[c.k].boost && D.G.p[D.me].horn[C[c.k].boost] ? `<button class="btn red" disabled>Rangée déjà doublée</button>` : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
   fiche(c.k, go, { pages: handSorted().length > 1, prev: previHtml(coup(c)) });
 }
 // ---- duel à deux ----
@@ -382,7 +390,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 7;
+const VERSION = 8;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -476,7 +484,6 @@ addEventListener('pointerup', e => {
   if (!z.g) { if (Math.hypot(e.clientX - z.x, e.clientY - z.y) > 12) return; if (small()) return; if (D.sel === z.u && mine()) tryPlay(z.u); else { D.sel = z.u; mine() ? mark() : info(z.k); } return; }
   z.g.remove(); const el = document.elementFromPoint(e.clientX, e.clientY), r = el?.closest('.row'), c = el?.closest('.board .card');
   if (!r) { D.sel = null; return mark(); }
-  if (z.k === 'danse' && +r.dataset.side !== D.me) { D.sel = null; mark(); return toast('Choisis une de tes rangées'); }
   tryPlay(z.u, r.dataset.row, z.k === 'rappel' && c && +r.dataset.side === D.me && !C[c.dataset.k].hero ? +c.dataset.u : undefined);
 });
 addEventListener('contextmenu', e => { const c = e.target.closest('.cel'); if (c && !small()) { e.preventDefault(); change(c.dataset.c, -1); } });

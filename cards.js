@@ -178,7 +178,9 @@ const SPE = {
   brume:   { nom: 'Brouillard', n: 2, s: 1, meteo: 'd', txt: 'Tous les Pokémon en rangée Distance, des deux côtés, tombent à 1.' },
   sable:   { nom: 'Tempête de sable', n: 2, s: 0, meteo: 's', txt: 'Tous les Pokémon en rangée Soutien, des deux côtés, tombent à 1.' },
   zenith:  { nom: 'Zénith', n: 2, s: 1, txt: 'Dissipe toutes les météos.' },
-  danse:   { nom: 'Danse-Lames', n: 3, s: 1, txt: 'Double la puissance d’une de tes rangées. Une seule par rangée.' },
+  danse:   { nom: 'Danse-Lames', n: 1, s: 1, boost: 'c', txt: 'Double ta rangée Contact. Sans effet si elle est déjà doublée.' },
+  verrou:  { nom: 'Verrouillage', n: 1, s: 0, boost: 'd', txt: 'Double ta rangée Distance. Sans effet si elle est déjà doublée.' },
+  main:    { nom: 'Coup d’Main', n: 1, s: 0, boost: 's', txt: 'Double ta rangée Soutien. Sans effet si elle est déjà doublée.' },
   explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };

@@ -112,7 +112,7 @@ const E = {
     if (a.t === 'pass') return true;
     if (a.t === 'leader') return E.canLeader(G, G.turn) && (!E.leadPick(G, G.turn) || E.leadPick(G, G.turn).some(c => c.u === a.target));
     const c = p.hand.find(c => c.u === a.u); if (!c) return false;
-    if (c.k === 'danse') return RS.includes(a.row) && !p.horn[a.row];
+    if (C[c.k].boost) return !p.horn[C[c.k].boost];
     if (c.k === 'rappel') return RS.some(r => p.rows[r].some(o => o.u === a.target && !C[o.k].hero));
     return true;
   },
@@ -142,7 +142,7 @@ const E = {
       else {
         if (d.meteo) G.weather[d.meteo] = 1;
         if (c.k === 'zenith') G.weather = {};
-        if (c.k === 'danse') p.horn[a.row] = 1;
+        if (d.boost) p.horn[d.boost] = 1;
         if (c.k === 'explo') E.burn(G, [0, 1].flatMap(j => RS.map(r => [j, r])));
         if (c.k === 'rappel') for (const r of RS) { const x = p.rows[r].findIndex(o => o.u === a.target); if (x >= 0) { const [o] = p.rows[r].splice(x, 1); for (const s of o.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); p.hand.push({ u: o.u, k: o.k, b: 0, st: [] }); break; } }
         p.disc.push(c);
@@ -194,7 +194,10 @@ function autoDeck(t, P, force = []) {
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
   for (const k of force) { D[k] = C[k].n; n += C[k].n; }
   for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; D[k] = P[k]; n += P[k]; }
-  let s = 0; for (const k of ['rappel', 'danse', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'danse' ? 2 : 1); s += D[k]; }
+  // les deux boosts des rangées les plus fournies du deck
+  const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
+  const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
+  let s = 0; for (const k of [...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' ? 2 : 1, 6 - s); s += D[k]; }
   return D;
 }
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
@@ -219,8 +222,7 @@ function aiMove(G, lv) {
   if (o.passed && lead + dodo >= tie) return { t: 'pass' };
   const acts = [];
   for (const c of p.hand) {
-    if (c.k === 'danse') RS.forEach(row => acts.push({ t: 'play', u: c.u, row }));
-    else if (c.k === 'rappel') RS.forEach(r => p.rows[r].forEach(x => acts.push({ t: 'play', u: c.u, target: x.u })));
+    if (c.k === 'rappel') RS.forEach(r => p.rows[r].forEach(x => acts.push({ t: 'play', u: c.u, target: x.u })));
     else acts.push({ t: 'play', u: c.u });
   }
   if (E.canLeader(G, i)) { const L = E.leadPick(G, i); acts.push({ t: 'leader', target: L ? L.reduce((a, b) => C[b.k].pow > C[a.k].pow ? b : a).u : undefined }); }
