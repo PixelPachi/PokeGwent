@@ -6,7 +6,7 @@
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(polices/texte-800.woff2)}
 @font-face{font-family:"Alegreya Sans";font-weight:900;font-display:swap;src:url(polices/texte-900.woff2)}
 /* Taverne médiévale : bois sombre, cuir, laiton et parchemin. Les images arrivent par des variables posées par ui.js. */
-:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
+:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--combat:#a02846;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body,#app{height:100%}
 body{margin:0;background:var(--nuit) var(--bois) center/520px;color:var(--creme);font:500 18px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -237,3 +237,9 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .emos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.emos button{border-radius:10px;overflow:hidden;background:#1c120b;color:#fff;border:2px solid var(--laiton);padding-bottom:6px}.emos img{width:100%;height:92px;object-fit:cover;object-position:50% 25%;display:block}
 .emo{left:20px;top:16px;display:flex;align-items:center;gap:12px;background:#fbeed3;color:var(--encre);border:3px solid var(--laiton);border-radius:14px;padding:6px 20px 6px 6px;font-size:23px;animation:pop .3s;box-shadow:0 6px 20px #000c}.emo.moi{top:auto;bottom:190px}.emo img{width:64px;height:64px;object-fit:cover;object-position:50% 25%;border-radius:9px}
 @media(max-width:760px){.gt-p{font-size:21px;right:6px;padding:0 7px}.pl .tools .st{line-height:1.12;font-size:16px}.jauges{grid-template-columns:1fr}.home small{flex:none}.home{gap:2vh}.croix{right:6px;top:6px}.fiche{padding:12px}.fiche .eff{font-size:17px}.previ{font-size:16px;padding:4px 10px}.previ b{font-size:18px}}
+
+/* ---- type Combat : rangée et carte en rage ---- */
+.row.rage{box-shadow:inset 0 0 0 3px #ff3b28}.row.rage.ok{box-shadow:inset 0 0 0 4px #ffd45e}.row.rage .cards::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 110%,#ff3b2899,#0000 70%);animation:braise 1.6s ease-in-out infinite alternate;pointer-events:none}.row.rage .cards{position:relative}.row.rage .cards .card{z-index:1}.row.rage:not(.horn) .rh{background:linear-gradient(90deg,#c0201399,#0000)}
+@keyframes braise{to{opacity:.45}}
+.card.enr{background:linear-gradient(135deg,#ff7a5c,#b3140c 40%,#ff4a30 60%,#7a0a08);box-shadow:0 0 12px #ff3b28cc,0 3px 8px #000a}.card.enr .pw{border-color:#ff4a30;color:#ffd0c4}
+.formes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.formes figure{margin:0;width:112px;border-radius:9px;overflow:hidden;border:3px solid #b3140c;background:#2a0b08;color:#fff;text-align:center}.formes img{width:100%;height:92px;object-fit:cover;object-position:50% 25%;display:block}.formes figcaption{font-size:15px;line-height:1.15;padding:4px 3px 6px;font-weight:700}.formes b,.info .formes b,.box .formes b{color:#ffb199;font-weight:900;font-size:19px}.formes .on{border-color:#ffd45e;box-shadow:0 0 10px #ff3b28}

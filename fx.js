@@ -31,7 +31,7 @@ const FX = {
   COIN: '<svg viewBox="0 0 20 20" style="display:block"><circle cx="10" cy="10" r="9" fill="#ffd45e" stroke="#9a6810" stroke-width="2"/><circle cx="10" cy="10" r="4" fill="none" stroke="#9a6810" stroke-width="2"/></svg>',
   num(r, n) { const [x, y] = this.mid(r), e = this.add((n > 0 ? '+' : '−') + Math.abs(n), 'num' + (n < 0 ? ' m' : ''), `left:${x}px;top:${y}px`); this.go(e, [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-70%) scale(1.25)', opacity: 1, offset: .25 }, { transform: 'translate(-50%,-150%)', opacity: 0 }], 1250); },
   async run(ev, old) {
-    let ms = 260; const at = u => document.querySelector(`.board [data-u="${u}"]`)?.getBoundingClientRect() || old.m.get(u)?.r, bd = document.querySelector('.rows')?.getBoundingClientRect(); if (!bd) return;
+    let ms = 260, nr = 0; const at = u => document.querySelector(`.board [data-u="${u}"]`)?.getBoundingClientRect() || old.m.get(u)?.r, bd = document.querySelector('.rows')?.getBoundingClientRect(); if (!bd) return;
     const strike = ev.find(e => ['tir', 'duel'].includes(e.t)), hit = strike ? 480 : 60, big = ev.some(e => e.t === 'play' && e.k === 'explo') || ev.some(e => e.t === 'leader') && ev.some(e => e.t === 'ko');
     for (const e of ev) {
       const a = e.from != null && at(e.from), b = e.to != null && at(e.to);
@@ -47,6 +47,7 @@ const FX = {
       if (e.t === 'copie' && a) { for (const c of ['#d58bff', '#a35cff']) this.ring(a, c); ms = 500; }
       if (e.t === 'evo' && a) { this.rays(a, '#ffe48a'); this.ring(a, '#fff'); ms = 900; }
       if (e.t === 'soin' && a) { this.rays(a, '#ffd0ec'); const g = this.add('', '', `left:${a.left}px;top:0;width:${a.width}px;height:${a.bottom}px;background:linear-gradient(#fff0,#ffe9b3cc)`); this.go(g, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], 900); ms = 800; }
+      if (e.t === 'rage') { const r = at(e.u), el = document.querySelector(`.board [data-u="${e.u}"]`), dl = 120 + nr++ * 130; if (r) { setTimeout(() => { this.rays(r, '#ff4a3a'); this.ring(r, '#ff2a1a'); const [x, y] = this.mid(r); this.burst(x, y, '#ff6a4a', 14, 80); this.shake(6); snd('ko'); }, dl + 260); el?.animate([0, 1, -1, 1, -1, 1, 0].map((x, i) => ({ transform: `translateX(${x * 5}px) scale(${1 + i * .03}) rotate(${x * 3}deg)`, filter: `brightness(${1 + i * .15}) sepia(${i * .15}) hue-rotate(-30deg)` })), { duration: 420, delay: dl }); } ms = Math.max(ms, 760 + nr * 130); }
       if (e.t === 'horde') { this.shake(5); ms = Math.max(ms, 420); }
       if (e.t === 'play' && C[e.k].meteo) { const c = { c: '#cfeeff', d: '#e6ebee', s: '#e3b25a' }[C[e.k].meteo], g = this.add('', '', `left:${bd.left}px;top:${bd.top}px;width:${bd.width}px;height:${bd.height}px;background:linear-gradient(100deg,#0000,${c},#0000)`); this.go(g, [{ transform: 'translateX(-90%)', opacity: .95 }, { transform: 'translateX(90%)', opacity: .95 }], 800, 0, 'linear'); ms = 760; }
       if (e.t === 'play' && e.k === 'zenith') { this.rays({ left: bd.left, top: bd.top, width: bd.width, height: bd.height / 2 }, '#fff3b0'); ms = 700; }

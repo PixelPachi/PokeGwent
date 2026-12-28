@@ -23,8 +23,8 @@ const RAW = `
 513|Flamajou|4|d|feu||espion||1
 776|Boumata|5|c|feu dragon||explose||0
 255|Poussifeu|3|c|feu||||0
-256|Galifeu|5|c|feu|255|||0
-257|Braségali|7|c|feu|256|duel||0
+256|Galifeu|5|c|feu combat|255|||0
+257|Braségali|7|c|feu combat|256|duel||0
 607|Funécire|2|s|feu||||0
 608|Mélancolux|4|s|feu|607|poison||0
 609|Lugulabre|6|s|feu|608|vengeur||0
@@ -80,7 +80,7 @@ const RAW = `
 103|Noadkoko|7|s|plante|102|||0
 114|Saquedeneu|5|c|plante||||1
 189|Cotovol|4|d|plante||espion||1
-286|Chapignon|6|c|plante||duel||1
+286|Chapignon|6|c|plante combat||duel||1
 315|Rosélia|4|d|plante||soin||0
 357|Tropius|5|s|plante||moral||1
 470|Phyllali|6|c|plante|133|||0
@@ -93,7 +93,7 @@ const RAW = `
 254|Jungko|7|d|plante|253|tir||0
 275|Tengalice|5|s|plante||pillage||0
 492|Shaymin|10|s|plante||heros||0
-640|Viridium|10|c|plante||heros||0
+640|Viridium|10|c|plante combat||heros||0
 172|Pichu|2|c|elek|||2|2
 25|Pikachu|4|c|elek|172|tir|2|2
 26|Raichu|7|c|elek|25|||1
@@ -116,8 +116,8 @@ const RAW = `
 404|Luxio|5|c|elek|403|||0
 405|Luxray|8|c|elek|404|pillage||0
 921|Pohm|2|c|elek||horde|3|0
-922|Pohmotte|5|c|elek|921|||0
-923|Pohmarmotte|7|c|elek|922|soin||0
+922|Pohmotte|5|c|elek combat|921|||0
+923|Pohmarmotte|7|c|elek combat|922|soin||0
 309|Dynavolt|4|d|elek||||0
 310|Élecsprint|6|d|elek|309|orage||0
 239|Élekid|3|c|elek||||0
@@ -152,6 +152,37 @@ const RAW = `
 635|Trioxhydre|7|d|dragon|634|triple||0
 380|Latias|10|s|dragon||heros||0
 381|Latios|10|d|dragon||heros||0
+56|Férosinge|5|c|combat||berserk|3|3
+447|Riolu|5|c|combat||berserk|2|2
+759|Nounourson|6|c|combat||berserk|2|2
+739|Crabagarre|5|c|combat||berserk|2|1
+674|Pandespiègle|5|c|combat||berserk|2|2
+453|Cradopaud|5|d|combat||berserk|2|2
+296|Makuhita|5|s|combat||berserk|2|2
+214|Scarhino|5|c|combat||cri||1
+66|Machoc|3|c|combat||||1
+67|Machopeur|5|c|combat|66|||1
+68|Mackogneur|8|c|combat|67|rempart||0
+236|Debugant|2|c|combat||||1
+106|Kicklee|6|c|combat|236|duel||1
+107|Tygnon|6|c|combat|236|tir||0
+237|Kapoera|5|c|combat|236|moral||0
+307|Méditikka|3|d|combat||||1
+308|Charmina|6|d|combat|307|soin||0
+532|Charpenti|4|s|combat||||1
+533|Ouvrifier|5|s|combat|532|||1
+534|Bétochef|7|s|combat|533|rempart||0
+619|Kungfouine|3|d|combat||||1
+620|Shaofouine|7|d|combat|619|tir||0
+538|Judokrak|6|s|combat||moral||1
+539|Karaclée|6|c|combat||duel||0
+559|Baggiguane|4|c|combat||espion||1
+560|Baggaïd|7|c|combat|559|pillage||0
+701|Brutalibré|7|d|combat||pillage||0
+865|Palarticho|7|c|combat||duel||0
+870|Hexadron|2|c|combat||horde|3|3
+638|Cobaltium|10|d|combat||heros||0
+889|Zamazenta|10|s|combat||heros||0
 19|Rattata|2|c|n||horde|4|3
 20|Rattatac|5|c|n|19|pillage||1
 113|Leveinard|2|s|n||soin||1
@@ -173,6 +204,12 @@ for (const l of RAW.trim().split('\n')) {
   C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
             hero: ab === 'heros', grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
 }
+// Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
+const RAGE = {
+  56: [[57, 'Colossinge', 10], [979, 'Courrousinge', 16]], 447: [[448, 'Lucario', 12]], 759: [[760, 'Chelours', 13]], 739: [[740, 'Crabominable', 11]],
+  674: [[675, 'Pandarbare', 12]], 453: [[454, 'Coatox', 11]], 296: [[297, 'Hariyama', 11]]
+};
+for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
 // Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
 // (2 si elle a une capacité, 1 si c'est un espion), 2 pour une forme du milieu sans capacité, 1 pour tout le reste.
 {
@@ -188,6 +225,7 @@ const SPE = {
   verrou:  { nom: 'Verrouillage', n: 1, s: 0, boost: 'd', txt: 'Double ta rangée Distance. Sans effet si elle est déjà doublée.' },
   main:    { nom: 'Coup d’Main', n: 1, s: 0, boost: 's', txt: 'Double ta rangée Soutien. Sans effet si elle est déjà doublée.' },
   explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
+  hydromel:{ nom: 'Hydromel', t: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
@@ -215,6 +253,8 @@ const AB = {
   vengeur:['Vengeur', 'Gagne +1 par Pokémon dans ta défausse, 6 au maximum.'],
   royal:  ['Souverain', 'Gagne +1 par autre Pokémon dans sa rangée.'],
   triple: ['Trois têtes', 'Chaque tête mord : 2 dégâts à trois Pokémon adverses différents, en commençant par le plus puissant.'],
+  berserk:['Berserk', 'Quand il entre en rage, il se transforme et devient bien plus fort.'],
+  cri:    ['Cri de guerre', 'Fait entrer en rage tous les berserkers de sa rangée.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus et aux destructions.']
 };
 const T = {
@@ -222,6 +262,7 @@ const T = {
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
   plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
+  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. Quand tu perds une manche, ta rangée Contact commence la suivante en rage.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
@@ -239,6 +280,9 @@ const LEAD = {
   electhor: { id: 145, t: 'elek', nom: 'Électhor', pw: 'Fatal-Foudre', fx: 'double', row: 'd', txt: 'Double ta rangée Distance.' },
   zeraora:  { id: 807, t: 'elek', nom: 'Zeraora', pw: 'Poing Plasma', fx: 'brule', txt: 'Détruit le Pokémon adverse le plus puissant.' },
   fulguris: { id: 642, t: 'elek', nom: 'Fulguris', pw: 'Chargeur', fx: 'boost', txt: 'Tous tes Pokémon sur le terrain gagnent +2.' },
+  shifours: { id: 892, t: 'combat', nom: 'Shifours', pw: 'Poing de Colère', fx: 'rage', txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche.' },
+  koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +4.' },
+  marshadow:{ id: 802, t: 'combat', nom: 'Marshadow', pw: 'Vol de Rage', fx: 'reviens', txt: 'Ranime un Pokémon de ta défausse (sauf un Légendaire). Si c’est un berserker, il revient enragé.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'double', row: 'c', clear: 1, txt: 'Dissipe les météos et double ta rangée Contact.' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
   kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
@@ -264,6 +308,9 @@ const FOES = [
   { nom: 'Sandra', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 230, boss: 1, dit: 'Tu oses te mesurer à mes dragons ?' },
   { nom: 'Marc', t: 'eau', lead: 'keldeo', lv: 3, dk: 2, img: 130, boss: 1, dit: 'Un duel doit être beau, même quand on le perd.' },
   { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 3, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
-  { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' }
+  { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' },
+  { nom: 'Karatéka Ryo', t: 'combat', lead: 'shifours', lv: 3, dk: 2, img: 68, dit: 'Mon dojo ne sert que de l’hydromel. Méfie-toi.' },
+  { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 297, boss: 1, dit: 'Je vais te montrer la vraie force brute !' },
+  { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' }
 ];
 if (typeof module !== 'undefined') module.exports = { C, T, FOES, AB, ROW, LEAD, leadsOf };
