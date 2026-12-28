@@ -197,7 +197,7 @@ const AB = {
   poison: ['Poison', 'Empoisonne le plus puissant de la rangée d’en face : il perd 1 à chaque carte que tu joues ensuite, jusqu’à 1.'],
   rempart:['Rempart', 'Tant qu’il est là, sa rangée ignore la météo de ton côté.'],
   appetit:['Appétit', 'Gagne +1 chaque fois que tu joues une autre carte.'],
-  sommeil:['Gros dodo', 'Vaut 2 tant que tu joues. Dès que tu passes, il se réveille et vaut 14.'],
+  sommeil:['Gros dodo', 'Vaut 2 tant que tu joues. Dès que tu passes, il se réveille et vaut 8, ou 12 s’il a évolué depuis Goinfrex.'],
   copie:  ['Morphing', 'Prend la puissance du Pokémon le plus fort du terrain (sauf un Légendaire).'],
   berceuse:['Berceuse', 'Endort le plus puissant de la rangée d’en face : sa puissance est divisée par deux.'],
   automate:['Automate', 'À la fin de la manche, il revient dans ta main au lieu d’être défaussé.'],

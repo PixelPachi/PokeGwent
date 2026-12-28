@@ -36,7 +36,7 @@ const eff = (ic, t, x) => `<div class="eff"><i class="ri ${ic.length === 1 ? 'r'
 function desc(k, c) {
   const d = C[k]; if (d.spe) return `<p>${d.txt}</p>`;
   const nx = Object.values(C).filter(x => x.evo === k).map(x => x.nom);
-  return eff(d.row, ROW[d.row], d.t[0] === 'n' ? 'Va dans tous les decks.' : 'Type ' + d.t.map(t => T[t].nom).join(' et ') + '.') + (d.ab ? eff(d.ab, ...AB[d.ab]) : '') + (d.evo ? eff('evo', 'Évolution', `Si ${C[d.evo].nom} est sur ton terrain, il évolue : sa puissance s’ajoute, avec +${EVO_BONUS} en prime.`) : '') + (nx.length ? `<p>Évolue en ${nx.join(', ')}.</p>` : '') + (c?.psn ? eff('poison', 'Empoisonné', 'Il perd 1 à chaque carte adverse, jusqu’à 1.') : '') + (c?.slp ? eff('sommeil', 'Endormi', 'Sa puissance est divisée par deux.') : '');
+  return eff(d.row, ROW[d.row], d.t[0] === 'n' ? 'Va dans tous les decks.' : 'Type ' + d.t.map(t => T[t].nom).join(' et ') + '.') + (d.ab ? eff(d.ab, ...AB[d.ab]) : '') + (d.evo ? eff('evo', 'Évolution', d.ab === 'sommeil' ? `Si ${C[d.evo].nom} est sur ton terrain, il évolue : au réveil, il vaut 12 au lieu de 8.` : `Si ${C[d.evo].nom} est sur ton terrain, il évolue : sa puissance s’ajoute, avec +${EVO_BONUS} en prime.`) : '') + (nx.length ? `<p>Évolue en ${nx.join(', ')}.</p>` : '') + (c?.psn ? eff('poison', 'Empoisonné', 'Il perd 1 à chaque carte adverse, jusqu’à 1.') : '') + (c?.slp ? eff('sommeil', 'Endormi', 'Sa puissance est divisée par deux.') : '');
 }
 const small = () => innerWidth <= 1080;
 const popup = (h, cls = '') => { $('#toast').innerHTML = ''; modal.innerHTML = `<div class="box ${cls}" role="dialog" aria-modal="true">${h}</div>`; modal.querySelector('.btn')?.focus({ preventScroll: true }); };
@@ -382,7 +382,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 6;
+const VERSION = 7;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
