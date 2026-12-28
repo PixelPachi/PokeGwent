@@ -390,7 +390,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 8;
+const VERSION = 9;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -430,7 +430,7 @@ addEventListener('click', e => {
   if ((d.add || d.rm) && $('#grille')) {
     const k = d.add || d.rm; if (!small()) { $('#bi').innerHTML = lire(k); return change(k, d.add ? 1 : -1); }
     const h = have(k), n = cur().cards[k] || 0;          // au doigt : on lit la carte, puis on ajoute ou on retire
-    return fiche(k, h ? `<p style="flex-basis:100%">${n} dans le deck, ${h} ${B.i != null ? 'au maximum' : h > 1 ? 'possédés' : 'possédé'}</p><button class="btn red" data-x="dk:${k}:1" ${n < h ? '' : 'disabled'}>Ajouter</button><button class="btn" data-x="dk:${k}:-1" ${n ? '' : 'disabled'}>Retirer</button>` : '<p style="flex-basis:100%">Pas encore dans ta collection.</p>');
+    return fiche(k, h ? `<p style="flex-basis:100%">${n} dans le deck${B.i != null ? '' : `, ${h} possédé${h > 1 ? 's' : ''}`}, ${C[k].n} au maximum</p><button class="btn red" data-x="dk:${k}:1" ${n < h ? '' : 'disabled'}>Ajouter</button><button class="btn" data-x="dk:${k}:-1" ${n ? '' : 'disabled'}>Retirer</button>` : '<p style="flex-basis:100%">Pas encore dans ta collection.</p>');
   }
   if (d.rw) { $$('[data-rw]').forEach(x => x.classList.toggle('sel', x === b)); $('#rwi').innerHTML = `<strong>${C[d.rw].nom}</strong>${desc(d.rw)}`; return; }
   if (d.mu) { const u = +d.mu, s = D.ms; return mull(s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); }

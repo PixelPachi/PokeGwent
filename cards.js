@@ -22,10 +22,10 @@ const RAW = `
 324|Chartor|5|s|feu||moral||1
 513|Flamajou|4|d|feu||espion||1
 776|Boumata|5|c|feu dragon||explose||0
-255|Poussifeu|3|c|feu|||2|0
+255|Poussifeu|3|c|feu||||0
 256|Galifeu|5|c|feu|255|||0
 257|Braségali|7|c|feu|256|duel||0
-607|Funécire|2|s|feu|||2|0
+607|Funécire|2|s|feu||||0
 608|Mélancolux|4|s|feu|607|poison||0
 609|Lugulabre|6|s|feu|608|vengeur||0
 936|Carmadura|6|d|feu||tir||0
@@ -172,6 +172,12 @@ for (const l of RAW.trim().split('\n')) {
   const [id, nom, pow, row, t, evo, ab, n, s] = l.split('|');
   C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
             hero: ab === 'heros', grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
+}
+// Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
+// (2 si elle a une capacité, 1 si c'est un espion), 2 pour une forme du milieu sans capacité, 1 pour tout le reste.
+{
+  const aSuite = new Set(Object.values(C).map(c => c.evo).filter(Boolean));
+  for (const l of RAW.trim().split('\n')) { const p = l.split('|'), c = C[p[0]]; if (p[7] && c.k !== '172') continue; c.n = !aSuite.has(c.k) || c.ab === 'espion' ? 1 : c.evo ? c.ab ? 1 : 2 : c.ab ? 2 : 3; }
 }
 const SPE = {
   grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },

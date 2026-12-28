@@ -66,9 +66,10 @@ const E = {
   // pose un Pokémon sur le terrain et applique sa capacité
   put(G, i, c, target, quiet) {
     const d = C[c.k], p = G.p[i], side = d.ab === 'espion' ? 1 - i : i, q = G.p[side];
-    if (side === i && d.evo) for (const r of RS) {
-      const x = p.rows[r].findIndex(o => o.k === d.evo);
-      if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : C[o.k].pow + o.b + EVO_BONUS; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); break; }
+    if (side === i && d.evo) {
+      // s'il y a plusieurs pré-évolutions sur le terrain, c'est la plus forte qui évolue
+      let r = null, x = -1; for (const z of RS) p.rows[z].forEach((o, y) => { if (o.k === d.evo && (x < 0 || o.b > p.rows[r][x].b)) { r = z; x = y; } });
+      if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : C[o.k].pow + o.b + EVO_BONUS; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); }
     }
     if (p.type === 'elek' && p.first && !d.hero && side === i) { c.b += 5; G.ev.push({ t: 'statik', i, k: c.k }); }
     p.first = false;
@@ -191,9 +192,13 @@ const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.s : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
   const val = k => { const c = C[k]; let v = c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5 }[c.ab] || 0; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; return v; };
+  // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
+  const utile = k => { const s = Object.keys(P).filter(z => C[z].evo === k); return C[k].ab || !s.length ? P[k] : Math.min(P[k], Math.max(1, s.reduce((a, z) => a + P[z], 0))); };
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
   for (const k of force) { D[k] = C[k].n; n += C[k].n; }
-  for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; D[k] = P[k]; n += P[k]; }
+  for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; D[k] = utile(k); n += D[k]; }
+  // il manque du monde : on complète avec les exemplaires laissés de côté
+  for (const k of U) while (n < MIN_U && (D[k] || 0) < P[k]) { D[k] = (D[k] || 0) + 1; n++; }
   // les deux boosts des rangées les plus fournies du deck
   const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
   const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
