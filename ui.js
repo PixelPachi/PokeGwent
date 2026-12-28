@@ -128,8 +128,8 @@ const somme = o => Object.values(o).reduce((a, b) => a + b, 0);
 const collec = () => { const tot = Object.values(C).reduce((a, c) => a + c.n, 0), l = Object.entries(S.own).reduce((a, [k, n]) => a + (C[k] ? n : 0), 0); return [l, tot]; };
 function home() {
   D = null; shut(); const f = FOES[S.step], neuf = !S.types.length;
-  const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}"><b>${t}</b><span>${d}</span></button>`;
-  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Toutes les cartes, contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button></div><small>Jeu de fan non officiel.</small></div>`;
+  const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}">${(NAVI.find(n => n[0] === go) || NAVI[1])[2]}<b>${t}</b><span>${d}</span></button>`;
+  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button></div><small>Jeu de fan non officiel.</small></div>`;
 }
 // barre de navigation (en haut sur ordinateur, en bas sur téléphone) et titre de la page
 const head = (t, x = '', k = '') => `<nav class="navi" aria-label="Menu">${NAVI.map(([g, n, i]) => `<button data-go="${g}" ${g === k ? 'class="on" aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><div class="top"><h2>${t}</h2>${x}</div>`;
@@ -201,33 +201,60 @@ let B = {};
 function bande(z, c) {
   const dk = z.cards, L = Object.keys(dk), g = [...RS.map(r => [r, ROW[r], L.filter(k => C[k].row === r)]), ['spe', 'Spéciales', L.filter(k => C[k].spe)]];
   const etat = c.u < MIN_U ? `Encore ${MIN_U - c.u} Pokémon` : c.s > MAX_S ? `${c.s - MAX_S} spéciale${c.s - MAX_S > 1 ? 's' : ''} en trop` : 'Deck prêt';
-  return `<div class="tete"><strong class="etat ${c.ok ? 'ok' : ''}">${etat}</strong><span>${c.u} Pokémon</span><span>${c.s} / ${MAX_S} spéciales</span><span class="pt">Puissance ${c.p}</span><span class="outils"><button class="btn ico" data-x="defaire" ${B.undo?.length ? '' : 'disabled'} aria-label="Annuler le dernier changement" title="Annuler">${sv('<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/>')}</button><button class="btn" data-x="auto">Composer</button><button class="btn" data-x="vider" ${L.length ? '' : 'disabled'}>Vider</button></span></div><div class="suite">${g.map(([r, n, ks]) => ks.length ? `<div class="grp"><span class="gt" title="${n}">${r === 'spe' ? IC.explose : IC[r]}<b>${ks.reduce((a, k) => a + dk[k], 0)}</b></span>${ks.sort((a, b) => C[b].pow - C[a].pow || C[a].id - C[b].id).map(k => card(k, { cls: k === B.neuve ? 'pop' : '', at: `data-rm="${k}" title="Retirer ${C[k].nom}"`, qt: dk[k] > 1 ? '×' + dk[k] : '' })).join('')}</div>` : '').join('') || '<p>Ton deck est vide. Ajoute des cartes avec le bouton +.</p>'}</div>`;
+  const bt = (x, n, ic, off) => `<button class="btn" data-x="${x}" ${off ? 'disabled' : ''} aria-label="${n}" title="${n}">${sv(ic)}<span>${n}</span></button>`;
+  return `<div class="tete"><strong class="etat ${c.ok ? 'ok' : ''}">${etat}</strong><span class="nbs"><span><b>${c.u}</b> Pokémon</span><span><b>${c.s}</b> / ${MAX_S} spéciales</span></span><span class="pt">Puissance <b>${c.p}</b></span><span class="outils">${bt('defaire', 'Annuler', '<path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/>', !B.undo?.length)}${bt('auto', 'Composer', '<path d="M4 20 15 9M17 3v5M14.5 5.5h5M20 11v4M18 13h4M9 3v3M7.5 4.5h3"/>')}${bt('vider', 'Vider', '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>', !L.length)}</span></div><div class="suite">${g.map(([r, n, ks]) => ks.length ? `<div class="grp"><span class="gt" title="${n}">${r === 'spe' ? IC.explose : IC[r]}<b>${ks.reduce((a, k) => a + dk[k], 0)}</b></span>${ks.sort((a, b) => C[b].pow - C[a].pow || C[a].id - C[b].id).map(k => card(k, { cls: k === B.neuve ? 'pop' : '', at: `data-rm="${k}" title="Retirer ${C[k].nom}"`, qt: dk[k] > 1 ? '×' + dk[k] : '' })).join('')}</div>` : '').join('') || '<p>Ton deck est vide. Ajoute des cartes avec le bouton +.</p>'}</div>`;
 }
+// ordinateur : la bande est grande en haut de page, puis se resserre sur une ligne quand on défile.
+// La marge compense la différence de hauteur, pour que la page ne saute pas.
+const collee = () => innerWidth > 760 && $('#seuil')?.getBoundingClientRect().bottom < 0;
+function poser() {
+  const b = $('#bande'); if (!b) return; b.classList.remove('mini'); b.style.marginBottom = '';
+  if (collee()) {
+    const H = b.offsetHeight, m = parseFloat(getComputedStyle(b).marginBottom); b.classList.add('mini');
+    const z = b.querySelector('.suite'), g = z.querySelectorAll('.grp').length, n = z.querySelectorAll('.card').length;
+    if (n) for (const h of [104, 92, 80]) { const w = h * .75, pas = Math.min(w + 7, (z.clientWidth - 10 - g * (w + 52)) / Math.max(1, n - g)); z.style.setProperty('--hb', h + 'px'); z.style.setProperty('--pas', pas - w + 'px'); if (pas >= 42) break; }
+    b.style.marginBottom = m + H - b.offsetHeight + 'px';
+  }
+  document.documentElement.style.setProperty('--bh', b.offsetHeight + 'px');
+}
+addEventListener('scroll', () => { const b = $('#bande'); if (b && b.classList.contains('mini') !== !!collee()) poser(); }, { passive: true });
+addEventListener('resize', poser);
 // panneau de lecture à droite (ordinateur)
-const lire = k => k ? `${card(k, { tag: 'div' })}<h3 style="margin:12px 0 4px">${C[k].nom}</h3>${desc(k)}` : '<h3>Lire une carte</h3><p style="margin-top:8px">Survole une carte pour voir son effet.</p><p style="margin-top:8px">Clique dans la collection pour l’ajouter, et dans ton deck, en haut, pour la retirer.</p>';
+const lire = k => k ? `${card(k, { tag: 'div' })}<h3 style="margin:12px 0 4px">${C[k].nom}</h3>${desc(k)}` : bilan();
+function bilan() {
+  const dk = cur().cards, U = Object.keys(dk).filter(k => !C[k].spe), tot = r => U.filter(k => C[k].row === r).reduce((a, k) => [a[0] + dk[k], a[1] + dk[k] * C[k].pow], [0, 0]), max = Math.max(1, ...RS.map(r => tot(r)[1])), ab = {};
+  for (const k of U) if (C[k].ab) ab[C[k].ab] = (ab[C[k].ab] || 0) + dk[k];
+  return `<h3>Ton deck</h3><div class="bil">${RS.map(r => { const [n, p] = tot(r); return `<div><i class="ri r">${IC[r]}</i><span>${ROW[r]}<small>${n} carte${n > 1 ? 's' : ''}</small></span><b>${p}</b><em><i style="width:${p / max * 100}%"></i></em></div>`; }).join('')}</div><h4>Capacités</h4><div class="bab">${Object.entries(ab).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<span><i class="ri a">${IC[a]}</i>${AB[a][0]}${n > 1 ? ` ×${n}` : ''}</span>`).join('') || 'Aucune pour l’instant.'}</div><p class="aide">Survole une carte pour la lire. Clique dans la collection pour l’ajouter, ou dans la bande du haut pour la retirer.</p>`;
+}
 const cle = () => B.i != null ? 'f' + B.i : B.t;
 function decks() {
   const libre = B.i != null; if (!libre) { if (!S.types.length) return libres(); if (!S.types.includes(B.t)) B.t = S.last && S.types.includes(S.last) ? S.last : S.types[0]; }
-  const z = cur(), t = z.t; if (B.cle !== cle()) { B.cle = cle(); B.undo = []; B.q = ''; B.r = ''; }
-  app.innerHTML = `<div class="page edit">${libre ? head('Deck libre', '<button class="btn red" data-go="libres">Terminé</button>', 'decks') + `<label class="nomd">Nom <input id="nomd" maxlength="24" value="${esc(z.nom)}" autocomplete="off"></label>` : head('Decks', sousmenu('decks'), 'decks') + `<div class="tuiles">${Object.keys(T).map(x => { const o = S.types.includes(x); return tuile({ t: x, on: x === t, img: o ? LEAD[S.leads[x]].id : 'dos', nom: T[x].nom, sous: o ? cnt(S.decks[x]).ok ? 'Prêt' : 'À compléter' : 'À débloquer', at: `data-bt="${x}" ${o ? '' : 'disabled'}` }); }).join('')}</div>`}
-  <details class="chef" ${B.chef ?? !small() ? 'open' : ''}><summary><b>Leader : ${LEAD[z.lead].nom}</b></summary>${leadRow(t, z.lead, k => `data-ld="${k}"`, k => libre || leadOpen(k))}</details>
-  <section class="bande" id="bande" style="--c:var(--${t})" aria-label="Cartes du deck"></section>
-  <div class="build"><div><div class="filtres"><div class="seg" role="group" aria-label="Famille">${[['tout', 'Tout'], ['type', T[t].nom], ['n', 'Neutres'], ['spe', 'Spéciales']].map(([a, b]) => `<button data-bf="${a}">${b}</button>`).join('')}</div><div class="seg icos" role="group" aria-label="Rangée">${RS.map(r => `<button data-br="${r}" aria-label="${ROW[r]}" title="${ROW[r]}">${IC[r]}</button>`).join('')}</div><select id="btri" aria-label="Trier"><option value="num">Par famille</option><option value="force">Par force</option><option value="cap">Par capacité</option></select><input id="bq" type="search" placeholder="Chercher un nom ou un effet" aria-label="Chercher" autocomplete="off"></div><div class="grid" id="grille"></div></div><div class="list" id="bi">${lire()}</div></div></div>`;
+  const z = cur(), t = z.t; if (B.cle !== cle()) { B.cle = cle(); B.undo = []; B.q = ''; B.r = ''; B.seul = B.loin = false; }
+  const ordre = Object.keys(T).sort((a, b) => S.types.includes(b) - S.types.includes(a));
+  app.innerHTML = `<div class="page edit">${libre ? head(`<label class="nomd"><input id="nomd" maxlength="24" value="${esc(z.nom)}" autocomplete="off" aria-label="Nom du deck">${sv('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>')}</label>`, '<button class="btn red" data-go="libres">Terminé</button>', 'decks') : head('Decks', sousmenu('decks'), 'decks') + `<div class="tuiles types">${ordre.map(x => { const o = S.types.includes(x); return tuile({ t: x, on: x === t, img: o ? LEAD[S.leads[x]].id : 'dos', nom: T[x].nom, sous: o ? cnt(S.decks[x]).ok ? 'Prêt' : 'À compléter' : 'À débloquer', at: `data-bt="${x}" ${o ? '' : 'disabled'}` }); }).join('')}</div>`}
+  <details class="chef" ${B.chef ? 'open' : ''}><summary><img src="${im(LEAD[z.lead].id, 'webp')}" alt=""><span><b>${LEAD[z.lead].nom}, ${LEAD[z.lead].pw}</b><small>${LEAD[z.lead].txt}</small></span><em>Leader</em></summary>${leadRow(t, z.lead, k => `data-ld="${k}"`, k => libre || leadOpen(k))}</details>
+  <div id="seuil"></div><section class="bande" id="bande" style="--c:var(--${t})" aria-label="Cartes du deck"></section>
+  <div class="build"><div><div class="filtres"><div class="seg" role="group" aria-label="Famille">${[['tout', 'Tout'], ['type', T[t].nom], ['n', 'Neutres'], ['spe', 'Spéciales']].map(([a, b]) => `<button data-bf="${a}">${b}</button>`).join('')}</div><div class="seg icos" role="group" aria-label="Rangée">${RS.map(r => `<button data-br="${r}" aria-label="${ROW[r]}" title="${ROW[r]}">${IC[r]}</button>`).join('')}</div><input id="bq" type="search" placeholder="Chercher" aria-label="Chercher un nom ou un effet" autocomplete="off"></div>
+  <div class="opts"><span id="nbc"></span><button data-bo="seul">Dans mon deck</button>${libre ? '' : '<button data-bo="loin">À gagner</button>'}<select id="btri" aria-label="Trier"><option value="num">Par famille</option><option value="force">Par force</option><option value="cap">Par capacité</option></select></div><div class="grid" id="grille"></div></div><div class="list" id="bi">${lire()}</div></div></div>`;
   $('#bq').value = B.q || ''; $('#btri').value = B.tri || 'num'; majBande(); majGrille();
 }
 function majBande() {
   const z = cur(), b = $('#bande'), x = b.querySelector('.suite')?.scrollLeft || 0; b.innerHTML = bande(z, cnt(z.cards));
   const s = b.querySelector('.suite'); s.scrollLeft = x; if (B.neuve) b.querySelector(`[data-rm="${B.neuve}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' }); B.neuve = null;
-  document.documentElement.style.setProperty('--bh', b.offsetHeight + 'px');
+  poser(); if ($('#bi .bil')) $('#bi').innerHTML = lire();
 }
 const sansAcc = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function majGrille() {
   const z = cur(), f = B.f || 'tout', q = sansAcc((B.q || '').trim()), texte = d => sansAcc(d.nom + ' ' + (d.spe ? d.txt : d.ab ? AB[d.ab][0] : '') + ' ' + (d.row ? ROW[d.row] : ''));
-  const L = Object.keys(C).filter(k => { const d = C[k]; return inType(k, z.t) && (f === 'tout' || (f === 'spe' ? d.spe : f === 'n' ? d.t.includes('n') && !d.spe : !d.t.includes('n'))) && (!B.r || d.row === B.r) && (!q || texte(d).includes(q)); });
+  const L = Object.keys(C).filter(k => { const d = C[k]; return inType(k, z.t) && (f === 'tout' || (f === 'spe' ? d.spe : f === 'n' ? d.t.includes('n') && !d.spe : !d.t.includes('n'))) && (!B.r || d.row === B.r) && (!B.seul || z.cards[k]) && (B.i != null || B.loin || have(k)) && (!q || texte(d).includes(q)); });
   // par famille : les évolutions se suivent, dans l'ordre de la première forme
   const rac = k => { while (C[k].evo) k = C[k].evo; return k; }, grp = k => C[k].spe ? 2 : C[k].t.includes('n') ? 1 : 0;
-  L.sort((a, b) => B.tri === 'force' ? C[b].pow - C[a].pow || C[a].id - C[b].id : B.tri === 'cap' ? (C[a].ab ? 0 : 1) - (C[b].ab ? 0 : 1) || (C[a].ab < C[b].ab ? -1 : C[a].ab > C[b].ab ? 1 : C[b].pow - C[a].pow) : grp(a) - grp(b) || C[rac(a)].id - C[rac(b)].id || C[a].pow - C[b].pow || 0);
-  $('#grille').innerHTML = L.map(k => `<div class="cel" data-c="${k}">${card(k, { at: `data-add="${k}"` })}<div class="pas"><button data-x="chg:${k}:-1" aria-label="Retirer ${C[k].nom}">−</button><b></b><button data-x="chg:${k}:1" aria-label="Ajouter ${C[k].nom}">+</button></div></div>`).join('') || '<p>Aucune carte ne correspond. Change les filtres ou la recherche.</p>';
+  L.sort((a, b) => B.tri === 'force' ? !!C[a].spe - !!C[b].spe || C[b].pow - C[a].pow || C[a].id - C[b].id : B.tri === 'cap' ? (C[a].ab ? 0 : C[a].spe ? 2 : 1) - (C[b].ab ? 0 : C[b].spe ? 2 : 1) || (C[a].ab < C[b].ab ? -1 : C[a].ab > C[b].ab ? 1 : C[b].pow - C[a].pow) : grp(a) - grp(b) || C[rac(a)].id - C[rac(b)].id || C[a].pow - C[b].pow || 0);
+  // un titre à chaque changement de groupe
+  const nomG = k => B.tri === 'force' ? C[k].spe ? 'Spéciales' : 'Force ' + C[k].pow : B.tri === 'cap' ? C[k].ab ? C[k].ab : C[k].spe ? 'Spéciales' : 'Sans capacité' : ['Type ' + T[z.t].nom, 'Neutres', 'Spéciales'][grp(k)];
+  const nomC = d => d.spe ? d.meteo ? 'Météo' : d.boost ? 'Boost' : 'Spéciale' : d.ab ? AB[d.ab][0] : 'Sans capacité';
+  let av = ''; $('#grille').innerHTML = L.map(k => { const g = nomG(k), t = g === av ? '' : `<h3 class="sep">${AB[g] ? `<i class="ri a">${IC[g]}</i><span>${AB[g][0]}<small>${AB[g][1]}</small></span>` : g}</h3>`; av = g; return t + `<div class="cel" data-c="${k}">${card(k, { at: `data-add="${k}"` })}<span class="cap ${C[k].ab || C[k].spe ? '' : 'non-cap'}">${nomC(C[k])}</span><div class="pas"><button data-x="chg:${k}:-1" aria-label="Retirer ${C[k].nom}">−</button><b></b><button data-x="chg:${k}:1" aria-label="Ajouter ${C[k].nom}">+</button></div></div>`; }).join('') || `<p class="sep">${B.seul ? 'Aucune carte de ton deck ne correspond.' : 'Aucune carte ne correspond. Change les filtres ou la recherche.'}</p>`;
+  $('#nbc').textContent = `${L.length} carte${L.length > 1 ? 's' : ''}`; $$('[data-bo]').forEach(b => { b.classList.toggle('on', !!B[b.dataset.bo]); b.setAttribute('aria-pressed', !!B[b.dataset.bo]); });
   $$('[data-bf]').forEach(b => b.classList.toggle('on', b.dataset.bf === f)); $$('[data-br]').forEach(b => b.classList.toggle('on', b.dataset.br === B.r)); majNb();
 }
 function majNb() { const dk = cur().cards; $$('.cel').forEach(e => { const k = e.dataset.c, h = have(k), n = dk[k] || 0, [m, p] = e.querySelectorAll('.pas button'); e.classList.toggle('dans', n > 0); e.classList.toggle('loin', !h); e.querySelector('.pas b').textContent = h ? `${n} / ${h}` : 'À gagner'; m.disabled = !n; p.disabled = n >= h; }); }
@@ -237,17 +264,24 @@ function change(k, d) {
   memo(); if (n) dk[k] = n; else delete dk[k]; if (d > 0) B.neuve = k; save(); snd('play'); majBande(); majNb();
 }
 function remplace(c) { memo(); cur().cards = c; save(); majBande(); majNb(); }
+let ongl = 'bases';
+const MECA = {
+  combat: () => `<b>La rage :</b> une rangée mise en rage le reste jusqu’à la fin de la manche. Tous ses berserkers, déjà posés ou à venir, changent de forme : Riolu à ${C[447].pow} devient Lucario à ${C[447].rage[0].pow}. Férosinge peut même enrager deux fois.`,
+  fee: () => '<b>Le charme :</b> certaines cartes donnent un cœur à un Pokémon adverse. Au 2e cœur, il rejoint ton camp avec toute sa puissance. Pour protéger le tien, fais-le évoluer ou reprends-le avec Rappel. Les Légendaires résistent.'
+};
 function rules() {
-  app.innerHTML = `<div class="page">${head('Règles', '', 'rules')}<div class="sheet"><div><h3>Le but</h3><p>Avoir plus de puissance que l’adversaire à la fin de la manche. Il faut gagner 2 manches. Tu commences avec 10 cartes, et tu n’en pioches presque plus ensuite : ne dépense pas tout dès la première manche !</p></div>
+  const ex = a => Object.values(C).filter(d => d.ab === a).sort((x, y) => y.pow - x.pow).slice(0, 3);
+  const P = {
+    bases: () => `<div class="sheet"><div><h3>Le but</h3><p>Avoir plus de puissance que l’adversaire à la fin de la manche. Il faut gagner 2 manches. Tu commences avec 10 cartes, et tu n’en pioches presque plus ensuite : ne dépense pas tout dès la première manche !</p></div>
   <div><h3>Ton tour</h3><ol><li>Joue une carte : glisse-la sur le plateau, ou clique-la deux fois.</li><li>Ou utilise ton leader, une seule fois par duel.</li><li>Ou passe : tu ne joues plus jusqu’à la fin de la manche, et l’adversaire peut continuer.</li></ol></div>
+  <div><h3>Lire une carte</h3><ul class="leg">${RS.map(r => `<li><i class="ri r">${IC[r]}</i>Icône dorée : il se pose en rangée ${ROW[r]}.</li>`).join('')}<li><i class="ri a">${IC.tir}</i>Icône claire : sa capacité.</li><li><i class="ri e">${IC.evo}</i>Icône verte : il évolue depuis un autre Pokémon.</li></ul></div>
   <div><h3>L’évolution</h3><p>Pose Salamèche, puis Reptincel : Salamèche évolue. Reptincel garde sa puissance, ajoute celle de Salamèche et gagne +${EVO_BONUS}. C’est très fort, mais tout est sur une seule carte : gare à la météo et à Explosion.</p></div>
-  <div><h3>La rage</h3><p>C’est la mécanique du type Combat. Une rangée mise en rage le reste jusqu’à la fin de la manche : tous ses berserkers, déjà posés ou à venir, changent de forme. Riolu à ${C[447].pow} devient Lucario à ${C[447].rage[0].pow}. Férosinge peut même enrager deux fois.</p></div>
-  <div><h3>Le charme</h3><p>C’est la mécanique du type Fée. Certaines cartes donnent un cœur à un Pokémon adverse. Au 2e cœur, il rejoint ton camp, dans la même rangée et avec toute sa puissance. Pour protéger un Pokémon charmé, fais-le évoluer ou reprends-le en main avec Rappel : le cœur disparaît. Les Légendaires résistent au charme.</p></div>
-  <div><h3>Les rangées</h3><ul style="list-style:none;padding:0">${RS.map(r => `<li><i class="ri r">${IC[r]}</i>${ROW[r]}</li>`).join('')}</ul><p>Chaque Pokémon va dans la rangée dessinée sur sa carte.</p></div>
-  <div class="large"><h3>Les capacités</h3><ul class="caps">${Object.keys(AB).map(a => `<li><i class="ri a">${IC[a]}</i><strong>${AB[a][0]}.</strong> ${AB[a][1]}</li>`).join('')}</ul></div>
-  <div><h3>Les cartes spéciales</h3><ul>${Object.keys(SPE).map(k => `<li><strong>${SPE[k].nom}.</strong> ${SPE[k].txt}</li>`).join('')}</ul></div>
-  <div><h3>Les types</h3><ul>${Object.values(T).map(t => `<li><strong>${t.nom}.</strong> ${t.pas}</li>`).join('')}</ul></div>
-  <div><h3>L’aventure</h3><p>Chaque victoire rapporte 5 cartes : 3 du type de ton deck et 2 autres (un autre type, une neutre ou une spéciale). Battre un champion d’un nouveau type débloque son deck de départ. Trois puis six victoires avec un type débloquent ses autres leaders.</p></div></div></div>`;
+  <div><h3>L’aventure</h3><p>Chaque victoire rapporte 5 cartes : 3 du type de ton deck et 2 autres. Battre un champion d’un nouveau type débloque son deck de départ. Trois puis six victoires avec un type débloquent ses autres leaders.</p></div></div>`,
+    capa: () => `<div class="regs">${Object.keys(AB).map(a => `<article><i class="ri a">${IC[a]}</i><div><h3>${AB[a][0]}</h3><p>${AB[a][1]}</p></div><div class="ex">${ex(a).map(d => `<img src="${src(d)}" alt="${d.nom}" title="${d.nom}">`).join('')}</div></article>`).join('')}</div>`,
+    types: () => `<div class="rty">${Object.keys(T).map(t => `<article style="--c:var(--${t})"><h3>${T[t].nom}</h3><p><b>Passif :</b> ${T[t].pas}</p>${MECA[t] ? `<p>${MECA[t]()}</p>` : ''}<ul>${leadsOf(t).map(k => `<li><img src="${im(LEAD[k].id, 'webp')}" alt=""><div><b>${LEAD[k].nom}, ${LEAD[k].pw}</b><br>${LEAD[k].txt}</div></li>`).join('')}</ul></article>`).join('')}</div>`,
+    spe: () => `<div class="regs sp">${Object.keys(SPE).map(k => `<article><img src="${im(k, 'webp')}" alt=""><div><h3>${SPE[k].nom}</h3>${SPE[k].t ? `<small>Type ${T[SPE[k].t[0]].nom} seulement</small>` : ''}<p>${SPE[k].txt}</p></div></article>`).join('')}</div>`
+  };
+  app.innerHTML = `<div class="page">${head('Règles', `<div class="seg large" role="group" aria-label="Chapitres">${[['bases', 'Bases'], ['capa', 'Capacités'], ['types', 'Types'], ['spe', 'Spéciales']].map(([a, n]) => `<button class="${a === ongl ? 'on' : ''}" data-rg="${a}">${n}</button>`).join('')}</div>`, 'rules')}${P[ongl]()}</div>`;
 }
 
 // ---- duel ----
@@ -463,6 +497,7 @@ addEventListener('click', e => {
   if (d.foe) { D = null; adv(); return foePick(+d.foe); }
   if (d.pt) { pre.t = d.pt; return pre.again(); }
   if (d.q) { const [k, v] = d.q.split(':'); if (k === 'lv') Q.lv = +v; else if (k === 'd') Q.d = +v; else { if (k === 'a') Q.d = null; Q[k] = v; if (k.length === 1 && v !== '?') Q['l' + k] = leadsOf(v)[0]; } return $('#code') ? online() : quick(); }
+  if (d.rg) { ongl = d.rg; rules(); return scrollTo(0, 0); } if (d.bo) { B[d.bo] = !B[d.bo]; return majGrille(); }
   if (d.bt) { B.t = d.bt; return decks(); } if (d.bf) { B.f = d.bf; return majGrille(); } if (d.br) { B.r = B.r === d.br ? '' : d.br; if (B.f === 'spe') B.f = 'tout'; return majGrille(); } if (d.ld) { cur().lead = d.ld; save(); return decks(); }
   if ((d.add || d.rm) && $('#grille')) {
     const k = d.add || d.rm; if (!small()) { $('#bi').innerHTML = lire(k); return change(k, d.add ? 1 : -1); }
@@ -529,7 +564,7 @@ addEventListener('contextmenu', e => { const c = e.target.closest('.cel'); if (c
 addEventListener('toggle', e => { if (e.target.className === 'chef') B.chef = e.target.open; }, true);
 addEventListener('pointercancel', () => { dr?.g?.remove(); dr = null; });
 addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' && e.key !== ' ') return; if (t.dataset?.h && D) { if (small()) return; e.preventDefault(); const u = +t.dataset.h; if (D.sel === u) tryPlay(u); else { D.sel = u; mark(); } } else if (t.matches?.('.row.ok')) { e.preventDefault(); t.click(); } });
-addEventListener('pointerover', e => { const l = e.pointerType === 'mouse' && !small() && e.target.closest('.cel .card,.bande .card'); if (l && $('#bi')) $('#bi').innerHTML = lire(l.dataset.k); const b = e.pointerType === 'mouse' && !dr && D && e.target.closest('.hand .card,.board .card'); if (b && !small()) { const c = b.dataset.u && D.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info(b.dataset.k, null, c); } });
+addEventListener('pointerover', e => { const l = e.pointerType === 'mouse' && !small() && e.target.closest('.cel .card,.bande .card'); if (l && $('#bi')) $('#bi').innerHTML = lire(l.dataset.k); else if (e.pointerType === 'mouse' && $('#bi') && !$('#bi .bil') && e.target.closest('.filtres,.opts,.chef,.navi,.top,.tete')) $('#bi').innerHTML = lire(); const b = e.pointerType === 'mouse' && !dr && D && e.target.closest('.hand .card,.board .card'); if (b && !small()) { const c = b.dataset.u && D.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info(b.dataset.k, null, c); } });
 let gl; addEventListener('touchstart', e => { gl = e.target.closest('.fiche.pages') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 addEventListener('touchend', e => { if (!gl) return; const x = e.changedTouches[0].clientX - gl[0], y = e.changedTouches[0].clientY - gl[1]; gl = null; if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y) * 1.6) { const h = handSorted(), i = h.indexOf(D?.sel); if (i >= 0) ficheMain(h[(i + (x < 0 ? 1 : -1) + h.length) % h.length]); } });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && !dr && !D.busy && draw(), 150); });
