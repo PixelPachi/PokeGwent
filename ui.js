@@ -159,7 +159,7 @@ function deckPick(title, go, extra = '') {           // choix du deck avant un d
   popup(`${extra}<div class="tuiles">${S.types.map(t => { const c = cnt(S.decks[t]); return tuile({ t, on: t === pre.t, img: LEAD[S.leads[t]].id, nom: T[t].nom, sous: c.ok ? `Puissance ${c.p}` : 'À compléter', at: `data-pt="${t}"` }); }).join('')}</div>${c.ok ? '' : `<p class="bad">Ce deck n’est pas valable : il faut au moins ${MIN_U} Pokémon et ${MAX_S} spéciales au plus.</p>`}<div class="acts"><button class="btn red" data-x="go" ${c.ok ? '' : 'disabled'}>Combattre</button><button class="btn lite" data-x="modif">Modifier ce deck</button><button class="btn lite" data-x="shut">Annuler</button></div>`, 'duelbox');
   pre.again = () => deckPick(title, go, extra); pre.go = () => { S.last = pre.t; go({ type: pre.t, lead: S.leads[pre.t], cards: flat(S.decks[pre.t]), nom: 'Toi' }); };
 }
-const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, cards: flat(autoDeck(f.t, pool(f.t, f.dk), inType(f.img, f.t) ? [String(f.img)] : [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
+const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
 
 // ---- duel rapide ----
 let Q = { a: 'feu', b: 'eau', la: 'hooh', lb: 'kyogre', lv: 2 };
@@ -367,7 +367,7 @@ function mark() {
 function fit() { for (const z of $$('.cards,.hand')) { const k = [...z.children], n = k.length; if (n < 2 || (z.className === 'hand' && innerWidth <= 760)) continue; const w = k[0].offsetWidth, s = getComputedStyle(z), W = z.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), g = Math.min(z.className === 'hand' ? 8 : 5, (W - n * w) / (n - 1)); k.forEach((e, i) => { if (i) e.style.marginLeft = g + 'px'; }); } }
 function info(k, sel, onBoard) {
   const z = $('.right .info'); if (!z) return;
-  z.innerHTML = k ? (sel ? previHtml(coup(sel)) + '<p style="font-size:15px"><b>${C[k].choix ? 'Choisis la rangée à mettre en rage.' : 'Reclique la carte pour la jouer.'}</b></p>' : '') + card(k, { tag: 'div', rg: onBoard?.rg }) + desc(k, onBoard) + '' : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
+  z.innerHTML = k ? (sel ? previHtml(coup(sel)) + `<p style="font-size:15px"><b>${C[k].choix ? 'Choisis la rangée à mettre en rage.' : 'Reclique la carte pour la jouer.'}</b></p>` : '') + card(k, { tag: 'div', rg: onBoard?.rg }) + desc(k, onBoard) + '' : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
 }
 const mine = () => D && !D.mull && !D.busy && D.G.turn === D.me && !D.G.fin && !D.G.over;
 // joue la carte u ; row / target viennent de l'endroit où elle est déposée
@@ -414,7 +414,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 12;
+const VERSION = 13;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {

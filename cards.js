@@ -310,7 +310,7 @@ const FOES = [
   { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 3, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
   { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' },
   { nom: 'Karatéka Ryo', t: 'combat', lead: 'shifours', lv: 3, dk: 2, img: 68, dit: 'Mon dojo ne sert que de l’hydromel. Méfie-toi.' },
-  { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 297, boss: 1, dit: 'Je vais te montrer la vraie force brute !' },
+  { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 297, boss: 1, dit: 'Je vais te montrer la vraie force brute !', fort: ['296'] },
   { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' }
 ];
 if (typeof module !== 'undefined') module.exports = { C, T, FOES, AB, ROW, LEAD, leadsOf };
