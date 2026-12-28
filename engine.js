@@ -89,6 +89,10 @@ const E = {
       // s'il y a plusieurs pré-évolutions sur le terrain, c'est la plus forte qui évolue
       let r = null, x = -1; for (const z of RS) p.rows[z].forEach((o, y) => { if (o.k === d.evo && (x < 0 || o.b > p.rows[r][x].b)) { r = z; x = y; } });
       if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : E.base(o) + o.b + EVO_BONUS; c.e = o.e || 0; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); }
+      // pré-évolution espionne partie chez l'adversaire : elle quitte son camp, et l'évolution gagne seulement le bonus
+      else if (C[d.evo].ab === 'espion') {
+        const w = G.p[1 - i]; for (const z of RS) { const y = w.rows[z].findIndex(o => o.k === d.evo); if (y >= 0) { const [o] = w.rows[z].splice(y, 1); c.b = EVO_BONUS; c.st = [{ u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u, esp: o.u }); break; } }
+      }
     }
     if (p.type === 'elek' && p.first && !d.hero && side === i) { c.e = (c.e || 0) + 5; G.ev.push({ t: 'statik', i, k: c.k }); }
     p.first = false;
