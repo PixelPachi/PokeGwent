@@ -27,8 +27,21 @@ function migre(o) {
 migre(S);
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 // ---- sons ----
-let ac; function snd(k) {
-  if (!S.snd) return; try { ac ||= new AudioContext(); const t = ac.currentTime;
+let ac; const audio = () => ac ||= new (window.AudioContext || window.webkitAudioContext)();
+// le navigateur coupe le son tant qu'on n'a rien touché : on le réveille à chaque appui
+for (const t of ['pointerup', 'keydown']) addEventListener(t, () => { if (S.snd && ac && ac.state !== 'running') ac.resume().catch(() => {}); }, true);
+// ---- cris : un petit fichier par Pokémon (cris/numéro.mp3), chargé une seule fois ----
+const cris = new Map();
+function charge(id) {
+  if (!cris.has(id)) cris.set(id, fetch(`cris/${id}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => audio().decodeAudioData(b)).catch(() => { cris.delete(id); return null; }));
+  return cris.get(id);
+}
+async function cri(id, vol = .55) {
+  if (!S.snd || !id) return;
+  try { const b = await charge(id); if (!b || !S.snd) return; const a = audio(); if (a.state !== 'running') a.resume().catch(() => {}); const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(a.destination); s.start(); FX.dernier = id; } catch {}
+}
+function snd(k) {
+  if (!S.snd) return; try { const ac = audio(), t = ac.currentTime;
     for (const [f, d, l] of { play: [[330, 0, .09]], ko: [[180, 0, .2], [110, .08, .25]], evo: [[440, 0, .1], [554, .09, .1], [740, .18, .22]], win: [[523, 0, .12], [659, .12, .12], [784, .24, .3]], lose: [[330, 0, .18], [262, .18, .35]], lead: [[262, 0, .3], [392, 0, .3], [523, .1, .35]] }[k] || []) {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + l); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + l); }
   } catch {}
@@ -275,7 +288,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function doAct(a, remote) {
   const G = D.G; if (D.busy || !E.legal(G, a)) return false;
   if (D.ctx.net && !remote) Net.send({ t: 'act', a });
-  const who = G.turn, id = D.id, old = FX.snap(); E.act(G, a); D.sel = null; D.busy = true; keep(); snd('play');
+  const who = G.turn, id = D.id, old = FX.snap(); E.act(G, a); D.sel = null; D.busy = true; keep();
+  const pk = G.ev.find(e => e.t === 'play')?.k, ran = G.ev.find(e => e.t === 'soin')?.k;
+  if (a.t === 'leader') setTimeout(cri, 300, LEAD[G.p[who].lead].id); else if (pk && !C[pk].spe) { cri(C[pk].id); if (ran) setTimeout(cri, FX.on && who !== D.me ? 2300 : 900, C[ran].id); } else snd('play');
   const ok = () => D?.id === id;
   if (FX.on && a.t === 'leader') await FX.splash(G.p[who]);
   else if (FX.on && a.t === 'play' && who !== D.me) await FX.reveal(G.ev.find(e => e.t === 'play').k);
@@ -331,6 +346,8 @@ function draw() {
   for (const p of G.p) for (const r of RS) for (const c of p.rows[r]) seen.add(c.u);
   if (small()) $('.pl.me').insertAdjacentHTML('beforeend', `<div class="tools"><span class="st">${my ? 'À toi de jouer' : G.p[me].passed ? 'Tu as passé' : 'L’adversaire joue…'}</span><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-x="menu">Menu</button></div>`);
   $('.hand').scrollLeft = sx; fit(); mark();
+  // les cris de la main et des leaders sont prêts à l'avance, pour partir sans retard
+  if (S.snd) for (const id of [...G.p[me].hand, ...(D.ctx.net ? [] : G.p[op].hand)].map(c => C[c.k].id).concat(G.p.map(p => LEAD[p.lead].id))) if (id) charge(id);
 }
 // met en avant la carte choisie et les rangées où elle peut aller, sans tout redessiner
 const selCard = () => mine() && D.sel != null ? D.G.p[D.me].hand.find(c => c.u === D.sel) : null;
@@ -390,7 +407,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 10;
+const VERSION = 11;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -436,7 +453,7 @@ addEventListener('click', e => {
   if (d.mu) { const u = +d.mu, s = D.ms; return mull(s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); }
   if (d.ch) { shut(); return chCb(+d.ch); }
   if (d.disc) { const L = D.G.p[d.disc].disc; return popup(`<h3>Défausse</h3><div class="grid">${L.map(c => card(c.k, { tag: 'div', st: '--h:120px' })).join('') || 'Vide pour l’instant.'}</div><button class="btn lite" data-x="shut">Fermer</button>`); }
-  if (d.lead) { const i = +d.lead, L = LEAD[D.G.p[i].lead], ok = i === D.me && mine() && E.canLeader(D.G, i); return popup(`<img src="${im(L.id, 'webp')}" alt="" class="gleader"><h2>${L.nom}</h2><p><strong>${L.pw} :</strong> ${L.txt} Utilisable une fois par duel, à la place d’une carte.</p>${ok && !E.leadPick(D.G, i) ? previHtml(previ({ t: 'leader' })) : ''}<div class="acts">${ok ? '<button class="btn red" data-x="lead">Utiliser</button>' : ''}<button class="btn lite" data-x="shut">Fermer</button></div>`); }
+  if (d.lead) { const i = +d.lead, L = LEAD[D.G.p[i].lead], ok = i === D.me && mine() && E.canLeader(D.G, i); return popup(`<img src="${im(L.id, 'webp')}" alt="" class="gleader" data-id="${L.id}"><h2>${L.nom}</h2><p><strong>${L.pw} :</strong> ${L.txt} Utilisable une fois par duel, à la place d’une carte.</p>${ok && !E.leadPick(D.G, i) ? previHtml(previ({ t: 'leader' })) : ''}<div class="acts">${ok ? '<button class="btn red" data-x="lead">Utiliser</button>' : ''}<button class="btn lite" data-x="shut">Fermer</button></div>`); }
   if (d.h) { if (small() && D && !D.mull) ficheMain(+d.h); return; }                                   // main : gérée par le glisser ci-dessous
   if (b.closest('.board') && D) { const sel = D.sel, r = b.closest('.row'); if (sel != null) { const k = D.G.p[D.me].hand.find(c => c.u === sel)?.k; if (r.classList.contains('ok')) return tryPlay(sel, r.dataset.row); } if (d.u) { const i = +r.dataset.side, c = D.G.p[i].rows[r.dataset.row].find(c => c.u === +d.u); if (small()) fiche(d.k, '', { c, pw: E.rowPow(D.G, i, r.dataset.row)[c.u] }); else info(d.k, null, c); } return; }
   if (d.x?.includes(':')) {
@@ -486,6 +503,7 @@ addEventListener('pointerup', e => {
   if (!r) { D.sel = null; return mark(); }
   tryPlay(z.u, r.dataset.row, z.k === 'rappel' && c && +r.dataset.side === D.me && !C[c.dataset.k].hero ? +c.dataset.u : undefined);
 });
+addEventListener('click', e => { const c = e.target.closest('.fiche .card,.gleader'); if (c) cri(c.dataset.k ? C[c.dataset.k].id : +c.dataset.id); });
 addEventListener('contextmenu', e => { const c = e.target.closest('.cel'); if (c && !small()) { e.preventDefault(); change(c.dataset.c, -1); } });
 addEventListener('toggle', e => { if (e.target.className === 'chef') B.chef = e.target.open; }, true);
 addEventListener('pointercancel', () => { dr?.g?.remove(); dr = null; });

@@ -34,7 +34,7 @@ const E = {
       if (d.ab === 'lien') v *= L.filter(o => C[o.k].ab === 'lien' && C[o.k].grp === d.grp).length;
       v += L.filter(o => o !== c && C[o.k].ab === 'moral').length;
       if (p.horn[r]) v *= 2;
-      if (c.e && !gele) v += Math.max(0, c.e + Math.min(0, d.pow + c.b));   // passif Électrik : ajouté à la fin, jamais multiplié
+      if (c.e && !gele) { const e = Math.max(0, c.e + Math.min(0, d.pow + c.b)); v += c.slp ? Math.floor(e / 2) : e; }   // passif Électrik : ajouté à la fin, jamais multiplié, mais affaibli comme le reste
       out[c.u] = v;
     }
     return out;
