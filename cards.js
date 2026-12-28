@@ -378,4 +378,20 @@ const FOES = [
   { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
   { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' }
 ];
-if (typeof module !== 'undefined') module.exports = { C, T, FOES, AB, ROW, LEAD, leadsOf };
+// histoire en coop : à chaque étape, deux dresseurs (numéros dans FOES) contre deux joueurs
+const DUOS = [
+  { nom: 'Le marché du village', f: [0, 1], dit: 'Léo et Paul défendent la place du marché.' },
+  { nom: 'La fête du port', f: [2, 3], dit: 'L’eau et le feu font spectacle commun.' },
+  { nom: 'La tour de garde', f: [4, 5], dit: 'Hugo a branché toute la garnison de Major Bob.' },
+  { nom: 'Les jardins clos', f: [6, 7], dit: 'Ici, tout ce qui pousse obéit à Erika.' },
+  { nom: 'Le laboratoire ardent', f: [8, 9], dit: 'Théo apporte la lave, Auguste pose les questions.' },
+  { nom: 'La forge des cimes', f: [10, 11], dit: 'L’orage de Zoé attise le feu d’Adriane.' },
+  { nom: 'La lisière foudroyée', f: [12, 13], dit: 'Flo et Tanguy ne perdent jamais ensemble.' },
+  { nom: 'Le nid des dragons', f: [14, 15], dit: 'Lina ouvre la voie, Sandra ferme la marche.' },
+  { nom: 'Le conseil des maîtres', f: [16, 17], dit: 'Marc et Peter jugent votre alliance.' },
+  { nom: 'Le grand dojo', f: [19, 20], dit: 'L’hydromel coule, la rage monte.' },
+  { nom: 'La cour des épreuves', f: [21, 22], dit: 'La force de Faïza, le charme de Lila.' },
+  { nom: 'Le bal des fées', f: [23, 24], dk: 2, dit: 'Gardez vos Pokémon près de vous.' },
+  { nom: 'Le sommet', f: [18, 17], dit: 'Red vous attend. Peter est revenu l’aider.' }
+];
+if (typeof module !== 'undefined') module.exports = { C, T, DUOS, FOES, AB, ROW, LEAD, leadsOf };

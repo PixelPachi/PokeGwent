@@ -10,6 +10,7 @@ let quatreDuo = false;
 function quitter4() { if (X?.net) Net.close(); clearTimeout(X?.tm); X = null; surDeck = null; }
 
 // ---- accueil de la table ----
+const retour4 = (m = '') => Co ? coop(m) : quatre(m);
 function quatre(msg = '') {
   quitter4(); D = null; surDeck = quatre;
   app.innerHTML = `<div class="page">${head('Table à quatre', sousEnLigne(4), 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
@@ -19,32 +20,32 @@ function quatre(msg = '') {
 }
 const avBot = n => { const i = FOES.findIndex(f => f.nom === n); return im('dr' + i, 'webp') ? 'dr' + i : String(FOES[i].img); };
 const vide4 = () => ({ nom: '', bot: true, d: null });
-function creer(net) {
-  X = { hote: true, net, duo: quatreDuo, lv: 3, pl: [{ ...monProf(), d: monD4(), bot: false, moi: true }, vide4(), vide4(), vide4()], moi: 0, q: [], pret: !net };
+function creer(net, co) {
+  X = { hote: true, net, duo: co != null || quatreDuo, lv: 3, co, pl: [{ ...monProf(), d: Co ? monDco() : monD4(), bot: false, moi: true, et: S.coop.step }, vide4(), vide4(), vide4()], moi: 0, q: [], pret: !net }; if (co != null) poserDresseurs();
   if (!net) return lancer4();
   X.code = Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('');
-  Net.salle(X.code, true, {
+  Net.salle((Co ? 'co' : '') + X.code, true, {
     pret: () => { if (X) { X.pret = true; salon(); } }, arrive: () => {},
     part: id => { const i = X?.pl.findIndex(p => p.id === id); if (!(i >= 0)) return; const nom = X.pl[i].nom; if (X.G && !X.G.over) { X.pl[i] = { ...X.pl[i], bot: true, id: null }; file4({ t: 'bot', i }); } else { X.pl[i] = vide4(); infoSalon(); } toast(`${nom} a quitté la table`); },
     muet: id => { const i = X?.pl.findIndex(p => p.id === id); if (i >= 0 && X.G && !X.G.over && !X.pl[i].bot) { if (X.mull) { if (!X.mus[i]) recuMull(i, []); } file4({ t: 'bot', i }); } },
     revient: id => { const i = X?.pl.findIndex(p => p.id === id); if (i >= 0 && X.G && !X.G.over && X.pl[i].bot) file4({ t: 'retour', i }); },
-    msg: msgHote, fail: m => quatre(m)
+    msg: msgHote, fail: m => retour4(m)
   });
   salon();
 }
 function rejoindre() {
   const code = $('#code4').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
   X = { hote: false, net: true, code, q: [], pl: [], moi: -1 }; popup('<h3>Connexion…</h3><button class="btn lite" data-t4="fuir">Annuler</button>');
-  Net.salle(code, false, { pret: () => Net.send({ t: 'entre', v: VERSION, p: monProf(), d: monD4() }), msg: msgInvite, fail: m => {
-    if (!X) return; if (X.G && !X.G.over) { popup('<h3>L’hôte a quitté la table</h3><p>Tu peux finir la partie contre l’ordinateur.</p><div class="acts"><button class="btn red" data-t4="finirseul">Finir la partie</button><button class="btn lite" data-t4="fuir">Quitter</button></div>'); return; } shut(); quatre(m); } });
+  Net.salle((Co ? 'co' : '') + code, false, { pret: () => Net.send({ t: 'entre', v: VERSION, p: monProf(), d: Co ? monDco() : monD4(), et: S.coop.step }), msg: msgInvite, fail: m => {
+    if (!X) return; if (X.G && !X.G.over) { popup('<h3>L’hôte a quitté la table</h3><p>Tu peux finir la partie contre l’ordinateur.</p><div class="acts"><button class="btn red" data-t4="finirseul">Finir la partie</button><button class="btn lite" data-t4="fuir">Quitter</button></div>'); return; } shut(); retour4(m); } });
 }
 // ---- messages ----
 function msgHote(m, id) {
   if (!X) return; const i = X.pl.findIndex(p => p.id === id);
   if (m.t === 'entre') {
     if (m.v !== VERSION) return Net.a(id, { t: 'non', m: vieux }); if (X.G) return Net.a(id, { t: 'non', m: 'La partie a déjà commencé. Attends la prochaine.' });
-    const k = X.pl.findIndex(p => p.bot); if (k < 0) return Net.a(id, { t: 'non', m: 'La table est complète.' }); if (!okDeck(m.d)) return Net.a(id, { t: 'non', m: 'Ce deck n’est pas valable.' });
-    X.pl[k] = { ...okProf(m.p), d: m.d, bot: false, id }; snd('evo'); return infoSalon();
+    const k = X.pl.findIndex(p => p.bot && p.foe == null); if (k < 0) return Net.a(id, { t: 'non', m: 'La table est complète.' }); if (!okDeck(m.d)) return Net.a(id, { t: 'non', m: 'Ce deck n’est pas valable.' });
+    X.pl[k] = { ...okProf(m.p), d: m.d, bot: false, id, et: Math.max(0, Math.min(DUOS.length, m.et | 0)) }; snd('evo'); return infoSalon();
   }
   if (i < 0) return;
   if (m.t === 'deck' && !X.G && okDeck(m.d)) { X.pl[i].d = m.d; return infoSalon(); }
@@ -55,20 +56,20 @@ function msgHote(m, id) {
 }
 function msgInvite(m) {
   if (!X) return;
-  if (m.t === 'non') { quitter4(); shut(); return quatre(m.m); }
-  if (m.t === 'salon') { const S4 = () => { Object.assign(X, { duo: m.duo, pl: m.pl, moi: m.moi, G: null, q: [], busy: false }); shut(); salon(); }; return X.G && !X.G.over ? null : S4(); }
-  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.pl = m.js.map(j => ({ ...j, ...okProf(j) })); return debut4(m.seed); }
+  if (m.t === 'non') { quitter4(); shut(); return retour4(m.m); }
+  if (m.t === 'salon') { const S4 = () => { Object.assign(X, { duo: m.duo, co: m.co, pl: m.pl, moi: m.moi, G: null, q: [], busy: false }); shut(); salon(); }; return X.G && !X.G.over ? null : S4(); }
+  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.co = m.co; X.pl = m.js.map(j => ({ ...j, ...okProf(j), ...(FOES[j.foe] ? { nom: FOES[j.foe].nom } : {}) })); return debut4(m.seed); }
   if (m.t === 'mulls') return finMull(m.all);
   if (m.t === 'attente') return attente4(m.noms);
   if (m.t === 'act' || m.t === 'bot' || m.t === 'retour') { X.q.push(m); return tourne(); }
   if (m.t === 'emo' && Object.hasOwn(EMO, m.n) && m.i !== X.me) emo4(m.i, m.n);
 }
-const resume4 = () => X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, bot: p.bot, d: p.d && { type: p.d.type, lead: p.d.lead } }));
-function infoSalon() { X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'salon', duo: X.duo, pl: resume4(), moi: i })); if (!X.G) salon(); }
-function placer(i, k) { if (!(k >= 0 && k < 4) || !X.pl[k].bot) return; [X.pl[i], X.pl[k]] = [X.pl[k], X.pl[i]]; X.moi = X.pl.findIndex(p => p.moi); infoSalon(); }
+const resume4 = () => X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, bot: p.bot, foe: p.foe, et: p.et, d: p.d && { type: p.d.type, lead: p.d.lead } }));
+function infoSalon() { X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'salon', duo: X.duo, co: X.co, pl: resume4(), moi: i })); if (!X.G) salon(); }
+function placer(i, k) { if (X.co != null || !(k >= 0 && k < 4) || !X.pl[k].bot) return; [X.pl[i], X.pl[k]] = [X.pl[k], X.pl[i]]; X.moi = X.pl.findIndex(p => p.moi); infoSalon(); }
 // ---- salon ----
 function salon() {
-  if (!X || X.G) return; surDeck = () => { if (X.hote) { X.pl[X.moi].d = monD4(); infoSalon(); } else { Net.send({ t: 'deck', d: monD4() }); salon(); } };
+  if (!X || X.G) return; if (X.co != null) return salonCo(); surDeck = () => { if (X.hote) { X.pl[X.moi].d = monD4(); infoSalon(); } else { Net.send({ t: 'deck', d: monD4() }); salon(); } };
   const siege = i => { const p = X.pl[i], moi = i === X.moi; return `<button class="siege ${p.bot ? 'libre' : ''} ${moi ? 'moi' : ''}" style="--c:var(--${p.d?.type || 'n'})" ${p.bot ? `data-t4="place:${i}"` : 'disabled'}>${p.d && !p.bot ? `<img src="${avatar(p.av)}" alt="">` : '<i>+</i>'}<span><b>${p.bot ? 'Place libre' : esc(p.nom)}${moi ? ' (toi)' : ''}</b>${p.bot ? 'Ordinateur. Touche pour t’asseoir ici.' : `<small>${titreDe(p.ti)}</small>${T[p.d.type].nom}, ${LEAD[p.d.lead].nom}`}</span></button>`; };
   const n = X.pl.filter(p => !p.bot).length;
   app.innerHTML = `<div class="page avecbarre">${head('Salon', '<button class="btn" data-t4="fuir">Quitter</button>', 'online')}
@@ -78,11 +79,44 @@ function salon() {
   ${choixDeck()}
   <div class="barre">${X.hote ? `<button class="btn red" data-t4="lancer">Lancer la partie${n < 4 ? ` avec ${4 - n} ordinateur${4 - n > 1 ? 's' : ''}` : ''}</button>` : '<strong class="attend">En attente de l’hôte…</strong>'}</div></div>`;
 }
+// ---- histoire en coop ----
+let coEt = null;
+const monDco = () => { const V = S.coop, t = V.types.includes(V.last) ? V.last : V.types[0], d = V.decks[t]; return { type: t, lead: V.leads[t], cards: cnt(d).ok ? d : autoDeck(t, Object.fromEntries(Object.entries(V.own).filter(([k, n]) => n && inType(k, t)))) }; };
+const allieCo = () => { const t = pick(['feu', 'eau', 'plante', 'elek']); return { type: t, lead: leadsOf(t)[0], cards: autoDeck(t, pool(t, Math.min(...DUOS[X.co].f.map(i => FOES[i].dk)))) }; };
+function poserDresseurs() { DUOS[X.co].f.forEach((i, n) => { const f = FOES[i]; X.pl[1 + 2 * n] = { nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), ti: '', bot: true, foe: i, lv: f.lv, d: { type: f.t, lead: f.lead, cards: autoDeck(f.t, pool(f.t, DUOS[X.co].dk ?? f.dk), C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []) } }; }); }
+const decksCo = () => { const V = S.coop, cur = monDco().type; return `<div class="panneau"><h3>Ton deck coop</h3><div class="tuiles">${V.types.map(t => { const c = cnt(V.decks[t]); return `<button class="tu ${t === cur ? 'on' : ''}" style="--c:var(--${t})" data-t4="codk:${t}"><img src="${im(LEAD[V.leads[t]].id, 'webp')}" alt=""><b>${T[t].nom}</b><small>${c.ok ? `Puissance ${c.p}` : 'Composé pour toi'}</small></button>`; }).join('')}</div><p class="ldt"><b>${LEAD[V.leads[cur]].nom}, ${LEAD[V.leads[cur]].pw} :</b> ${LEAD[V.leads[cur]].txt}</p></div>`; };
+const duoHtml = (k, c = '') => `<div class="duoco ${c}">${DUOS[k].f.map(i => `<img src="${portrait(i)}" alt="${FOES[i].nom}">`).join('')}</div>`;
+const nomsDuo = k => DUOS[k].f.map(i => FOES[i].nom).join(' et ');
+function coop(msg = '') {
+  Co = true; quitter4(); D = null; const V = S.coop;
+  if (!V.types.length) { app.innerHTML = `<div class="page">${head('Histoire en coop', sousAv(1), 'adv')}<p class="intro">Avec un ami, affronte les dresseurs deux par deux. Tes cartes et tes decks coop sont à part de ton aventure en solo. Choisis ton premier type : le mieux est d’en prendre un différent de ton ami.</p><div class="choose">${['plante', 'feu', 'eau'].map(t => `<button class="starter" style="--c:var(--${t})" data-start="${t}"><img src="${im({ plante: 1, feu: 4, eau: 7 }[t], 'webp')}" alt=""><h3>${T[t].nom}</h3><p>${T[t].pas}</p></button>`).join('')}</div></div>`; return; }
+  const fini = V.step >= DUOS.length, k = Math.min(coEt ?? V.step, V.step, DUOS.length - 1), Z = DUOS[k], [l, tot] = collec();
+  app.innerHTML = `<div class="page">${head('Histoire en coop', sousAv(1), 'adv')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
+  <section class="suivant co">${duoHtml(k)}<div><p>${fini && coEt == null ? 'Histoire terminée, bravo !' : `Étape ${k + 1} sur ${DUOS.length}`}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${FOES[i].t})">${FOES[i].nom}, ${T[FOES[i].t].nom}</span>`).join('')}</p></div></section>
+  <div class="trois" style="margin-top:18px"><div class="panneau parch"><h3>Jouer cette étape</h3><p>Tu crées la partie et tu envoies le code à ton ami.</p><button class="btn red" data-t4="cocreer">Créer la partie</button></div><div class="panneau parch"><h3>Rejoindre un ami</h3><p>Entre son code. C’est lui qui choisit l’étape.</p><div class="ligne"><input id="code4" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-t4="rejoindre">Rejoindre</button></div></div></div>
+  ${decksCo()}<div class="acts" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-go="decksco">Modifier mes decks coop</button></div>
+  <div class="jauges">${jauge(Math.min(V.step, DUOS.length), DUOS.length, 'Étapes')}${jauge(l, tot, 'Cartes coop')}${jauge(V.types.length, Object.keys(T).length, 'Types')}</div>
+  <h3 class="st3">Le chemin à deux</h3><div class="path co">${DUOS.map((z, i) => { const f = i > V.step; return `<button class="foe ${z.f.some(x => FOES[x].boss) ? 'boss' : ''} ${f ? 'lock' : i < V.step ? 'done' : ''} ${i === k ? 'now' : ''}" style="--c:var(--${FOES[z.f[1]].t})" ${f ? 'disabled' : ''} data-t4="coet:${i}">${f ? `<img src="${im('dos', 'webp')}" alt="">` : duoHtml(i)}<i class="no">${i + 1}</i><span><b>${f ? 'Étape ' + (i + 1) : z.nom}</b>${f ? 'À débloquer' : nomsDuo(i)}</span></button>`; }).join('')}</div></div>`;
+}
+function salonCo() {
+  const k = X.co, Z = DUOS[k], h = X.hote, max = Math.min(S.coop.step, DUOS.length - 1), ami = X.pl[X.moi === 0 ? 2 : 0], siege = (p, moi) => `<div class="siege ${p.bot ? 'libre' : ''} ${moi ? 'moi' : ''}" style="--c:var(--${p.d?.type || 'n'})">${p.bot ? '<i>+</i>' : `<img src="${avatar(p.av)}" alt="">`}<span><b>${p.bot ? 'En attente de ton ami' : esc(p.nom)}${moi ? ' (toi)' : ''}</b>${p.bot ? 'Envoie-lui le code.' : `<small>${titreDe(p.ti)}, étape ${Math.min((p.et || 0) + 1, DUOS.length)}</small>${T[p.d.type].nom}, ${LEAD[p.d.lead].nom}`}</span></div>`;
+  app.innerHTML = `<div class="page avecbarre">${head('Histoire en coop', '<button class="btn" data-t4="fuir">Quitter</button>', 'adv')}
+  <div class="codebox"><span>${h ? 'Code à envoyer à ton ami' : 'Code de la partie'}</span><b>${X.pret || !h ? X.code : '…'}</b>${h ? '<button class="btn" data-t4="copiercode">Copier</button>' : ''}</div>
+  <section class="suivant co">${duoHtml(k)}<div><p class="etapes">${h ? `<button class="btn ico" data-t4="coes:${k - 1}" ${k ? '' : 'disabled'} aria-label="Étape précédente">${sv('<path d="M15 4 7 12l8 8"/>')}</button>` : ''}<span>Étape ${k + 1} sur ${DUOS.length}</span>${h ? `<button class="btn ico" data-t4="coes:${k + 1}" ${k < max ? '' : 'disabled'} aria-label="Étape suivante">${sv('<path d="m9 4 8 8-8 8"/>')}</button>` : ''}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${FOES[i].t})">${FOES[i].nom}, ${T[FOES[i].t].nom}</span>`).join('')}</p>${!ami.bot && ami.et < k ? `<p><b>${esc(ami.nom)} en est à l’étape ${ami.et + 1} : il gagnera les cartes, mais n’avancera pas dans son histoire.</b></p>` : ''}</div></section>
+  <div class="sieges" style="margin-top:16px">${siege(X.pl[X.moi], true)}${siege(ami)}</div>${decksCo()}
+  <div class="barre">${h ? `<button class="btn red" data-t4="lancer">${ami.bot ? 'Lancer avec un allié ordinateur' : 'Combattre ensemble'}</button>` : '<strong class="attend">Ton ami lance le combat…</strong>'}</div></div>`;
+}
+// fin d'un combat coop : chacun est récompensé dans sa propre partie coop
+function finCo(w) {
+  X.gagne = w; if (!w) return '<p>Changez de deck ou échangez vos idées, puis réessayez. Aucune carte n’est perdue.</p>';
+  const V = S.coop, first = V.step === X.co, c = Co; Co = true; if (first) V.step++; st('coop'); coEt = null;
+  const h = (first ? `<p><strong>${V.step >= DUOS.length ? 'Vous avez terminé l’histoire !' : `Étape ${V.step + 1} débloquée : ${DUOS[V.step].nom}`}</strong></p>` : '') + recompense(X.G.p[X.me].type, [...new Set(DUOS[X.co].f.filter(i => FOES[i].boss).map(i => FOES[i].t))], first); Co = c; return h;
+}
 // ---- début : distribution et échange de cartes ----
 function lancer4() {
   const noms = BOTS.filter(n => !X.pl.some(p => p.nom === n)).sort(() => Math.random() - .5);
-  X.pl = X.pl.map(p => p.bot ? { nom: noms[0], av: avBot(noms.shift()), ti: '', d: hasardD4(), bot: true } : p); const seed = Math.random() * 2 ** 31 | 0, js = X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, d: p.d, bot: p.bot }));
-  if (X.net) X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'go', js, seed, duo: X.duo, moi: i })); debut4(seed);
+  X.pl = X.pl.map(p => p.bot && p.foe == null ? { nom: noms[0], av: avBot(noms.shift()), ti: '', d: X.co != null ? allieCo() : hasardD4(), bot: true } : p); const seed = Math.random() * 2 ** 31 | 0, js = X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, d: p.d, bot: p.bot, foe: p.foe, lv: p.lv }));
+  if (X.net) X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'go', js, seed, duo: X.duo, co: X.co, moi: i })); debut4(seed);
 }
 function debut4(seed) {
   surDeck = null; X.me = X.moi; X.G = M4.create(X.pl.map(p => ({ type: p.d.type, lead: p.d.lead, nom: p.nom, cards: flat(p.d.cards) })), seed, X.duo);
@@ -115,7 +149,7 @@ async function tourne() {
 function attendre4() {
   const G = X.G; if (G.fin || G.over) return; const i = G.turn, id = X.id; if (i === X.me) { draw4(); if (X.averti !== G.uid + ':' + G.p[i].hand.length) { X.averti = G.uid + ':' + G.p[i].hand.length; toast('À toi de jouer'); } }
   if (!X.hote) return; clearTimeout(X.tm);
-  const ia = () => { if (X?.id === id && !X.busy && X.G.turn === i && !X.pause) file4({ t: 'act', i, a: M4.ia(X.G, X.pl[i].bot ? X.lv : 2) }); };
+  const ia = () => { if (X?.id === id && !X.busy && X.G.turn === i && !X.pause) file4({ t: 'act', i, a: M4.ia(X.G, X.pl[i].bot ? X.pl[i].lv || X.lv : 2) }); };
   if (X.pl[i].bot) X.tm = setTimeout(ia, 500); else if (X.net) X.tm = setTimeout(() => { toast(`Temps écoulé pour ${X.pl[i].nom}`); ia(); }, LIMITE * 1000);
 }
 async function jouer4(i, a) {
@@ -139,9 +173,9 @@ function finManche4() {
 }
 function suite4() { if (!X?.pause) return; clearTimeout(X.tm); X.pause = false; shut(); draw4(); titre4('Manche ' + X.G.round, X.duo ? X.G.p[0].gems === 1 && X.G.p[1].gems === 1 ? 'La dernière !' : '' : X.G.round >= MANCHES4 ? 'La dernière !' : ''); if (FX.on) FX.manche(); if (X.G.fin) return finManche4(); tourne(); }
 function fin4() {
-  const G = X.G, me = X.me, w = G.duo ? G.over.eq === me % 2 : G.over.rang[me] === 0; st('duel'); if (w) { st('win'); if (X.net) st('ami'); const t = G.p[me].type; if (!(S.st.types ||= []).includes(t)) S.st.types.push(t); } save(); const ex = exploits();
+  const G = X.G, me = X.me, w = G.duo ? G.over.eq === me % 2 : G.over.rang[me] === 0; st('duel'); if (w) { st('win'); if (X.net) st('ami'); const t = G.p[me].type; if (!(S.st.types ||= []).includes(t)) S.st.types.push(t); } save(); const gain = X.co != null ? finCo(w) : '', ex = exploits();
   const h = G.duo ? `<h2>${G.over.eq < 0 ? 'Match nul' : w ? 'Victoire de ton équipe !' : 'Ton équipe a perdu'}</h2><div class="mans">${G.hist.map((x, n) => { const a = x.s[me] + x.s[(me + 2) % 4], b = x.s[(me + 1) % 4] + x.s[(me + 3) % 4]; return `<div class="${a > b ? 'g' : a < b ? 'p' : ''}"><span>Manche ${n + 1}</span><b>${a}</b><b>${b}</b></div>`; }).join('')}</div>${tableau([me, (me + 2) % 4, (me + 1) % 4, (me + 3) % 4].map(i => ['', i, 'puissance totale', G.hist.reduce((a, x) => a + x.s[i], 0)]))}` : `<h2>${w ? 'Tu gagnes la partie !' : `Tu finis ${RG[G.over.rang[me]]}`}</h2>${tableau(ordre(G.over.rang).map(i => [RG[G.over.rang[i]], i, G.hist.map(x => '+' + x.pts[i]).join('  '), `${G.p[i].pts} pts`]))}`;
-  popup(`${h}${ex}<div class="acts">${X.hote ? `<button class="btn red" data-t4="${X.net ? 'resalon' : 'rejouer'}">${X.net ? 'Retour au salon' : 'Rejouer'}</button>` : X.net ? '<p><b>L’hôte peut relancer une partie.</b></p>' : ''}<button class="btn lite" data-t4="fuir">Quitter</button></div>`);
+  popup(`${h}${gain}${ex}<div class="acts">${X.hote && (X.net || X.co == null) ? `<button class="btn red" data-t4="${X.net ? 'resalon' : 'rejouer'}">${X.co != null ? w ? 'Continuer l’histoire' : 'Réessayer' : X.net ? 'Retour au salon' : 'Rejouer'}</button>` : X.net ? `<p><b>${X.co != null ? 'Ton ami lance la suite.' : 'L’hôte peut relancer une partie.'}</b></p>` : ''}<button class="btn lite" data-t4="fuir">Quitter</button></div>`);
 }
 function titre4(a, b) { if (!FX.on) return; const e = FX.add(`<b>${a}</b>${b ? `<span>${b}</span>` : ''}`, 'titre4'); FX.go(e, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .2 }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .75 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.9)' }], 1700); }
 function emo4(i, n) { const [t, k] = EMO[n], e = FX.add(`<img src="${im(k, 'webp')}" alt=""><b><small>${esc(X.G?.p[i].nom || X.pl[i].nom)}</small>${t}</b>`, 'emo ' + (i === X.me ? 'moi' : '')); setTimeout(() => e.remove(), 2800); }
@@ -217,10 +251,10 @@ addEventListener('click', e => {
   const b = e.target.closest('[data-t4]');
   if (b && !b.disabled) {
     const [a, x] = b.dataset.t4.split(':'), n = +x;
-    ({ mode: () => { quatreDuo = !!n; quatre(); }, creer: () => creer(true), seul: () => creer(false), rejoindre, fuir: () => { shut(); quatre(); }, copiercode: () => (navigator.clipboard?.writeText(X.code) || Promise.reject()).then(() => toast('Code copié'), () => toast(X.code)),
+    ({ mode: () => { quatreDuo = !!n; quatre(); }, creer: () => creer(true), seul: () => creer(false), rejoindre, fuir: () => { shut(); retour4(); }, cocreer: () => creer(true, Math.min(coEt ?? S.coop.step, S.coop.step, DUOS.length - 1)), coet: () => { coEt = n; coop(); }, coes: () => { X.co = n; poserDresseurs(); infoSalon(); }, codk: () => { S.coop.last = x; save(); if (!X) return coop(); if (X.hote) { X.pl[X.moi].d = monDco(); infoSalon(); } else { X.pl[X.moi].d = monDco(); Net.send({ t: 'deck', d: monDco() }); salonCo(); } }, copiercode: () => (navigator.clipboard?.writeText(X.code) || Promise.reject()).then(() => toast('Code copié'), () => toast(X.code)),
       smode: () => { X.duo = !!n; infoSalon(); }, lv: () => { X.lv = n; salon(); }, place: () => X.hote ? placer(X.moi, n) : Net.send({ t: 'place', k: n }), lancer: () => X.hote && !X.G && lancer4(),
       mullok: () => { X.envoye = true; if (X.hote) recuMull(X.me, X.ms); else { Net.send({ t: 'mull', us: X.ms }); popup('<h3>On attend les autres joueurs…</h3>'); } }, suite: suite4,
-      resalon: () => { X.pl = X.pl.map(p => p.bot && !p.id ? vide4() : { ...p, bot: false }); X.G = null; X.pause = X.busy = X.envoye = false; X.q = []; X.moi = X.pl.findIndex(p => p.moi); shut(); infoSalon(); }, rejouer: () => { shut(); quatreDuo = X.duo; creer(false); },
+      resalon: () => { X.pl = X.pl.map(p => p.bot && !p.id ? vide4() : { ...p, bot: false }); X.G = null; if (X.co != null) { X.pl.forEach(p => { if (p.moi) p.et = S.coop.step; else if (p.id && X.gagne && p.et === X.co) p.et++; }); if (X.gagne) X.co = Math.min(DUOS.length - 1, S.coop.step, X.co + 1); X.gagne = false; poserDresseurs(); } X.pause = X.busy = X.envoye = false; X.q = []; X.moi = X.pl.findIndex(p => p.moi); shut(); infoSalon(); }, rejouer: () => { shut(); quatreDuo = X.duo; creer(false); },
       finirseul: () => { shut(); X.hote = true; X.net = false; X.lv ||= 3; X.pl = X.pl.map((p, i) => ({ ...p, bot: i !== X.me })); X.attend = false; draw4(); if (X.mull) { X.mus = Object.fromEntries([0, 1, 2, 3].filter(i => i !== X.me).map(i => [i, 'ia'])); if (X.envoye) recuMull(X.me, X.ms); else mull4(X.ms); } else tourne(); },
       foc: () => { if (n === X.foc && X.sel != null && b.classList.contains('ok')) return tente4(X.sel, n); X.foc = n; draw4(); }, voisine: () => fiche4(n), jouer: () => { shut(); tente4(n); },
       pass: () => { if (mien4()) popup(`<h3>Passer la manche ?</h3><p>Tu ne joueras plus jusqu’à la prochaine manche. ${X.duo ? `Ton équipe a ${M4.camp(X.G, X.me)}, l’autre ${M4.camp(X.G, (X.me + 1) % 4)}.` : `Tu es ${RG[M4.rangs(X.G.p.map((_, i) => E.score(X.G, i)), X.G.p.map(p => p.type === 'dragon'))[X.me]]} pour l’instant.`}</p><div class="acts"><button class="btn red" data-t4="passe">Passer</button><button class="btn lite" data-x="shut">Continuer à jouer</button></div>`); }, passe: () => envoie4({ t: 'pass' }),
