@@ -28,7 +28,10 @@ const RAW = `
 607|Funécire|2|s|feu||||0
 608|Mélancolux|4|s|feu|607|poison||0
 609|Lugulabre|6|s|feu|608|vengeur||0
-936|Carmadura|6|d|feu||tir||0
+935|Charbambin|3|s|feu||||0
+936|Carmadura|6|d|feu|935|tir||0
+937|Malvalame|6|c|feu|935|duel||0
+721|Volcanion|10|c|feu eau||heros||0
 146|Sulfura|10|d|feu||heros||0
 244|Entei|10|c|feu||heros||0
 643|Reshiram|10|d|feu dragon||heros||0
@@ -61,6 +64,8 @@ const RAW = `
 657|Croâporal|5|c|eau|656|||0
 658|Amphinobi|7|c|eau|657|pillage||0
 186|Tarpaud|4|c|eau||berceuse||0
+349|Barpau|1|d|eau||||0
+350|Milobellus|7|s|eau|349|soin||0
 245|Suicune|10|s|eau||heros||0
 484|Palkia|10|d|eau dragon||heros||0
 1|Bulbizarre|4|s|plante||||1
@@ -92,6 +97,8 @@ const RAW = `
 253|Massko|5|d|plante|252|||0
 254|Jungko|7|d|plante|253|tir||0
 275|Tengalice|5|s|plante||pillage||0
+708|Brocélôme|3|c|plante||||0
+709|Desséliande|6|c|plante|708|vengeur||0
 492|Shaymin|10|s|plante||heros||0
 640|Viridium|10|c|plante combat||heros||0
 172|Pichu|2|c|elek|||2|2
@@ -122,6 +129,8 @@ const RAW = `
 310|Élecsprint|6|d|elek|309|orage||0
 239|Élekid|3|c|elek||||0
 777|Togedemaru|3|s|elek||rempart||0
+848|Toxizap|3|d|elek||||0
+849|Salarsen|6|d|elek|848|berceuse||0
 243|Raikou|10|c|elek||heros||0
 644|Zekrom|10|d|elek dragon||heros||0
 147|Minidraco|3|d|dragon||||1
@@ -150,6 +159,8 @@ const RAW = `
 633|Solochi|3|d|dragon||||0
 634|Diamat|5|d|dragon|633|||0
 635|Trioxhydre|7|d|dragon|634|triple||0
+884|Duralugon|5|s|dragon||||0
+1018|Pondralugon|7|s|dragon|884|royal||0
 380|Latias|10|s|dragon||heros||0
 381|Latios|10|d|dragon||heros||0
 56|Férosinge|5|c|combat||berserk|3|3
@@ -181,6 +192,8 @@ const RAW = `
 701|Brutalibré|7|d|combat||pillage||0
 865|Palarticho|7|c|combat||duel||0
 870|Hexadron|2|c|combat||horde|3|3
+852|Poulpaf|3|c|combat||||0
+853|Krakos|7|c|combat|852|triple||0
 638|Cobaltium|10|d|combat||heros||0
 889|Zamazenta|10|s|combat||heros||0
 173|Mélo|2|s|fee||||1
@@ -221,6 +234,8 @@ const RAW = `
 957|Forgerette|3|c|fee||||1
 958|Forgella|5|c|fee|957|||1
 959|Forgelina|8|c|fee|958|pillage||0
+682|Fluvetin|3|s|fee||||0
+683|Cocotine|6|s|fee|682|berceuse||0
 786|Tokopiyon|10|s|fee||heros||0
 888|Zacian|10|c|fee||heros||0
 19|Rattata|2|c|n||horde|4|3
