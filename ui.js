@@ -15,7 +15,7 @@ const IC = {
   evo: sv('<path d="M4 20h5v-6h6V8h5M16 4l4 4-4 4"/>')
 };
 // ---- sauvegarde (dans ce navigateur) ----
-const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true };
+const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, ...j }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 // ---- sons ----
@@ -42,10 +42,52 @@ const small = () => innerWidth <= 1080;
 const popup = (h, cls = '') => { $('#toast').innerHTML = ''; modal.innerHTML = `<div class="box ${cls}" role="dialog" aria-modal="true">${h}</div>`; modal.querySelector('.btn')?.focus({ preventScroll: true }); };
 const shut = () => { modal.innerHTML = ''; };
 // fiche d'une carte en grand, avec ses effets. acts : boutons propres à l'endroit où elle est ouverte
-const fiche = (k, acts = '', o = {}) => popup(`${card(k, { tag: 'div', pw: o.pw })}<h3>${C[k].nom}</h3><div class="txt">${desc(k, o.c)}</div><div class="acts" style="width:100%">${acts}<button class="btn lite" data-x="shut">Fermer</button></div>`, 'fiche');
+const CROIX = sv('<path d="M5 5l14 14M19 5 5 19"/>');
+const fiche = (k, acts = '', o = {}) => popup(`<button class="croix" data-x="shut" aria-label="Fermer">${CROIX}</button><div class="vue">${o.pages ? `<button class="fl" data-x="near:-1" aria-label="Carte précédente">${sv('<path d="M15 4 7 12l8 8"/>')}</button>` : ''}${card(k, { tag: 'div', pw: o.pw })}${o.pages ? `<button class="fl" data-x="near:1" aria-label="Carte suivante">${sv('<path d="m9 4 8 8-8 8"/>')}</button>` : ''}</div><h3>${C[k].nom}</h3>${o.prev || ''}<div class="txt">${desc(k, o.c)}</div>${acts ? `<div class="acts" style="width:100%">${acts}</div>` : ''}`, 'fiche' + (o.pages ? ' pages' : ''));
 const toast = m => { const e = document.createElement('div'); e.textContent = m; $('#toast').append(e); setTimeout(() => e.remove(), 1700); };
 
 // ---- accueil ----
+// ---- exploits : 2 cartes offertes pour chacun ----
+const st = (k, n = 1) => { S.st[k] = (S.st[k] || 0) + n; };
+const EXPL = [
+  { id: 'prem', nom: 'Premier duel gagné', txt: 'Gagne un duel.', img: 25, but: 1, v: () => S.st.win || 0 },
+  { id: 'dix', nom: 'Champion de taverne', txt: 'Gagne 10 duels.', img: 241, but: 10, v: () => S.st.win || 0 },
+  { id: 'cinq', nom: 'Légende vivante', txt: 'Gagne 50 duels.', img: 150, but: 50, v: () => S.st.win || 0 },
+  { id: 'parf', nom: 'Sans une égratignure', txt: 'Gagne un duel sans perdre de manche.', img: 936, but: 1, v: () => S.st.parf || 0 },
+  { id: 'evo', nom: 'Trois formes', txt: 'Fais évoluer un Pokémon jusqu’à sa dernière forme en une manche.', img: 6, but: 1, v: () => S.st.evo3 || 0 },
+  { id: 'evo30', nom: 'Éleveur', txt: 'Fais évoluer 30 Pokémon.', img: 133, but: 30, v: () => S.st.evo || 0 },
+  { id: 'ecra', nom: 'Raz-de-marée', txt: 'Gagne une manche avec 50 points d’avance.', img: 130, but: 1, v: () => S.st.ecra || 0 },
+  { id: 'dodo', nom: 'Bon réveil', txt: 'Gagne une manche avec Ronflex réveillé.', img: 143, but: 1, v: () => S.st.dodo || 0 },
+  { id: 'ko', nom: 'Chevalier noir', txt: 'Mets 50 Pokémon adverses K.O.', img: 445, but: 50, v: () => S.st.ko || 0 },
+  { id: 'vol', nom: 'Bande de voleurs', txt: 'Réussis 15 pillages.', img: 20, but: 15, v: () => S.st.pil || 0 },
+  { id: 'types', nom: 'Maître des types', txt: 'Gagne un duel avec chacun des 5 types.', img: 384, but: 5, v: () => (S.st.types || []).length },
+  { id: 'c50', nom: 'Collectionneur', txt: 'Possède la moitié des cartes.', img: 'coffre', but: 50, v: () => Math.floor(collec()[0] / collec()[1] * 100), pc: 1 },
+  { id: 'c100', nom: 'Collection complète', txt: 'Possède toutes les cartes.', img: 151, but: 100, v: () => Math.floor(collec()[0] / collec()[1] * 100), pc: 1 },
+  { id: 'red', nom: 'Au sommet', txt: 'Bats Red.', img: 243, but: 1, v: () => S.step >= FOES.length ? 1 : 0 },
+  { id: 'ami', nom: 'Entre amis', txt: 'Gagne un duel à deux en ligne.', img: 311, but: 1, v: () => S.st.ami || 0 }
+];
+// vérifie les exploits ; renvoie le texte à afficher pour ceux qui viennent d'être réussis
+function exploits() {
+  const n = EXPL.filter(e => !S.ex.includes(e.id) && e.v() >= e.but); let h = '';
+  for (const e of n) { S.ex.push(e.id); const g = S.types.length ? rewards(S.own, S.last || S.types[0]).slice(-2) : []; for (const k of g) addCards({ [k]: 1 }); h += `<div class="exo"><img src="${im(e.img, 'webp')}" alt=""><p><b>Exploit : ${e.nom}</b>${g.length ? `<br>Tu gagnes ${g.map(k => C[k].nom).join(' et ')}.` : ''}</p></div>`; }
+  if (n.length) save(); return h;
+}
+function pageExploits() {
+  exploits();
+  app.innerHTML = `<div class="page">${head('Exploits', `<span>${S.ex.length} / ${EXPL.length}</span>`, 'adv')}<p class="intro">Chaque exploit réussi t’offre 2 cartes. Ils comptent dans tous les modes.</p><div class="exs">${EXPL.map(e => { const ok = S.ex.includes(e.id), v = Math.min(e.v(), e.but); return `<div class="exl ${ok ? 'ok' : ''}"><img src="${im(e.img, 'webp')}" alt=""><div><b>${e.nom}</b><p>${e.txt}</p>${ok ? '<strong>Réussi</strong>' : `<div class="jauge"><span></span><b>${v}${e.pc ? ' %' : ''} / ${e.but}${e.pc ? ' %' : ''}</b><i><i style="width:${v / e.but * 100}%"></i></i></div>`}</div></div>`; }).join('')}</div></div>`;
+}
+// ---- code de sauvegarde, pour passer d'un appareil à l'autre ----
+const enCode = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+// ne garde d'un code reçu que ce qui existe vraiment dans le jeu
+function lireCode(t) {
+  const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)))); if (!j || j.v !== 1) throw 0;
+  const o = (a, k) => Object.hasOwn(a, k), nb = (x, m) => Math.max(0, Math.min(m, Math.floor(+x) || 0)), cartes = (d, t) => Object.fromEntries(Object.entries(d || {}).filter(([k]) => o(C, k) && (!t || inType(k, t))).map(([k, n]) => [k, nb(n, C[k].n)]).filter(e => e[1]));
+  const types = (Array.isArray(j.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], own = cartes(j.own), n = {};
+  for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
+  return { v: 1, own, types, step: nb(j.step, FOES.length), snd: j.snd !== false, tuto: true, last: types.includes(j.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])),
+    free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) };
+}
+const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
 const NAVI = [
   ['home', 'Accueil', sv('<path d="M3 11 12 4l9 7M6 9v11h12V9"/>')],
   ['adv', 'Aventure', sv('<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>')],
@@ -59,7 +101,7 @@ const collec = () => { const tot = Object.values(C).reduce((a, c) => a + c.n, 0)
 function home() {
   D = null; shut(); const f = FOES[S.step], neuf = !S.types.length;
   const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}"><b>${t}</b><span>${d}</span></button>`;
-  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Toutes les cartes, contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><small>Jeu de fan non officiel. La partie est sauvegardée dans ce navigateur.</small></div>`;
+  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Toutes les cartes, contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button></div><small>Jeu de fan non officiel.</small></div>`;
 }
 // barre de navigation (en haut sur ordinateur, en bas sur téléphone) et titre de la page
 const head = (t, x = '', k = '') => `<nav class="navi" aria-label="Menu">${NAVI.map(([g, n, i]) => `<button data-go="${g}" ${g === k ? 'class="on" aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><div class="top"><h2>${t}</h2>${x}</div>`;
@@ -84,7 +126,7 @@ function adv() {
   const f = FOES[S.step], [l, tot] = collec();
   app.innerHTML = `<div class="page">${head('Aventure', '', 'adv')}
   ${f ? `<section class="suivant" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><p>${f.boss ? 'Prochain champion' : 'Prochain adversaire'}</p><h3>${f.nom}</h3><q>${f.dit}</q><p class="chips"><span>${T[f.t].nom}</span><span>Leader ${LEAD[f.lead].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><button class="btn red" data-foe="${S.step}">Affronter</button></div></section>` : '<section class="suivant fini"><div><h3>Tu as battu tout le monde !</h3><p>Rejoue les duels pour finir ta collection.</p></div></section>'}
-  <div class="jauges">${jauge(S.step, FOES.length, 'Dresseurs battus')}${jauge(l, tot, 'Collection')}</div>
+  <div class="jauges">${jauge(S.step, FOES.length, 'Dresseurs battus')}${jauge(l, tot, 'Collection')}<button class="jb" data-go="exploits">${jauge(S.ex.length, EXPL.length, 'Exploits')}</button></div>
   <h3 class="st3">Le chemin</h3><div class="path">${FOES.map((f, i) => { const l = i > S.step; return `<button class="foe ${f.boss ? 'boss' : ''} ${l ? 'lock' : i < S.step ? 'done' : 'now'}" style="--c:var(--${f.t})" ${l ? 'disabled' : ''} data-foe="${i}"><img src="${im(l ? 'dos' : f.img, 'webp')}" alt=""><i class="no">${f.boss ? IC.heros : i + 1}</i><span><b>${l ? f.boss ? 'Champion' : 'Dresseur' : f.nom}</b>${T[f.t].nom}</span></button>`; }).join('')}</div></div>`;
 }
 let pre = {};
@@ -199,6 +241,7 @@ function resume() { const z = S.duel; if (!z) return home(); D = { G: z.G, me: 0
 function next() { const G = D.G, id = D.id; if (G.fin) return setTimeout(() => D?.id === id && endRound(), 1100); if (G.over || G.turn === D.me || D.ctx.net) return; setTimeout(() => { if (D?.id === id && !G.fin && G.turn !== D.me) doAct(aiMove(G, D.ctx.lv)); }, 800); }
 const nm = i => i === D.me ? 'Tu' : D.G.p[i].nom, vb = (i, a, b) => `${nm(i)} ${i === D.me ? a : b}`;
 function say(ev) {
+  const moi = D.me; for (const e of ev) { if (e.t === 'ko' && e.i !== moi) st('ko'); if (e.i === moi && e.t === 'evo') { st('evo'); if (C[e.de].evo) st('evo3'); } if (e.i === moi && e.t === 'pillage') st('pil'); }
   const out = [];
   for (const e of ev) {
     const n = e.k && C[e.k].nom;
@@ -234,14 +277,17 @@ async function doAct(a, remote) {
   D.busy = false; next(); flush(); return true;
 }
 function endRound() {
-  const G = D.G; if (!G.fin) return; E.endRound(G); const e = G.ev.find(e => e.t === 'round'), me = D.me, id = D.id; keep();
+  const G = D.G; if (!G.fin) return; const ronfle = G.p[D.me].rows.c.some(c => c.k === '143'); E.endRound(G); const e = G.ev.find(e => e.t === 'round'), me = D.me, id = D.id; keep();
   const w = e.w === me, pas = e.pas.map(x => { const own = x.i === me, n = x.k && C[x.k].nom; return `<p>${{ plante: `Passif Plante : ${n} reste sur le terrain ${own ? 'de ton côté' : 'adverse'}.`, eau: `Passif Eau : ${own ? 'tu pioches' : 'l’adversaire pioche'} 1 carte.`, feu: `Passif Feu : ${own ? 'l’adversaire perd' : 'tu perds'} ${n}.`, tresor: `Trésor : ${own ? 'tu pioches' : 'l’adversaire pioche'} 1 carte.`, automate: `${n} revient dans ${own ? 'ta main' : 'la main adverse'}.` }[x.t]}</p>`; }).join('');
+  if (w) { if (e.s[me] - e.s[1 - me] >= 50) st('ecra'); if (ronfle) st('dodo'); }
   snd(w ? 'win' : 'lose');
   if (G.over) return over();
   popup(`<h2>${e.w < 0 ? 'Manche nulle' : w ? 'Manche gagnée !' : 'Manche perdue'}</h2><p class="gros">${e.s[me]} à ${e.s[1 - me]}</p>${e.w < 0 ? '<p>Vous perdez chacun une Poké Ball.</p>' : ''}${pas}<button class="btn red" data-x="cont">Manche suivante</button>`);
 }
 function over() {
   const G = D.G, me = D.me, w = G.over.w === me, c = D.ctx; let extra = '', acts = '<button class="btn red" data-go="home">Accueil</button>';
+  st('duel'); if (w) { st('win'); if (G.p[me].gems === 2) st('parf'); if (c.net) st('ami'); const t = G.p[me].type; if (!(S.st.types ||= []).includes(t)) S.st.types.push(t); } save();
+  if (c.net) { N.sc ||= [0, 0]; if (G.over.w >= 0) N.sc[w ? 0 : 1]++; extra = `<p><b>Toi ${N.sc[0]}, ton ami ${N.sc[1]}</b></p>`; acts = '<button class="btn red" data-x="re">Revanche</button><button class="btn lite" data-go="online">Changer de deck</button><button class="btn lite" data-go="home">Accueil</button>'; }
   if (c.mode === 'adv') {
     acts = `<button class="btn red" data-go="adv">Retour à l’aventure</button><button class="btn lite" data-foe="${c.foe}">${w ? 'Rejouer' : 'Réessayer'}</button>`;
     if (w) {
@@ -258,6 +304,7 @@ function over() {
       save();
     }
   } else if (c.mode === 'quick') acts = '<button class="btn red" data-x="quick">Rejouer</button><button class="btn lite" data-go="quick">Changer de deck</button><button class="btn lite" data-go="home">Accueil</button>';
+  extra = exploits() + extra;
   popup(`<h2>${G.over.w < 0 ? 'Match nul' : w ? 'Victoire !' : 'Défaite'}</h2><div class="mans">${G.hist.map((h, i) => `<div class="${h.w === me ? 'g' : h.w < 0 ? '' : 'p'}"><span>Manche ${i + 1}</span><b>${h.s[me]}</b><b>${h.s[1 - me]}</b></div>`).join('')}</div>${extra}<div class="acts">${acts}</div>`);
 }
 
@@ -268,13 +315,14 @@ function draw() {
   const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span>${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${'<i></i>'.repeat(p.hand.length)}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
   const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => card(c.k, { pw: P[c.u], cls: [seen.has(c.u) ? '' : 'pop', c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
   const W = Object.keys(G.weather).map(r => ({ c: 'grele', d: 'brume', s: 'sable' }[r]));
+  const ec = sc[me] - sc[op], ecart = ec > 0 ? `Tu mènes de ${ec}` : ec < 0 ? `Il te manque ${-ec}` : 'Égalité';
   const sx = $('.hand')?.scrollLeft || 0;
-  app.innerHTML = `<div class="duel"><div class="left">${pl(op)}<div class="wea ${W.length ? '' : 'sec'}">${W.length ? W.map(k => `<img src="${im(k, 'webp')}" alt="${SPE[k].nom}" title="${SPE[k].nom}">`).join('') + (W.length === 1 ? SPE[W[0]].nom : '') : `Manche ${G.round}, ciel dégagé`}</div>${pl(me)}</div>
+  app.innerHTML = `<div class="duel"><div class="left">${pl(op)}<div class="wea ${W.length ? '' : 'sec'}">${W.length ? W.map(k => `<img src="${im(k, 'webp')}" alt="${SPE[k].nom}" title="${SPE[k].nom}">`).join('') + (W.length === 1 ? `<span class="wn">${SPE[W[0]].nom}</span>` : '') : `<span>Manche ${G.round}</span>`}<b class="ecart ${ec > 0 ? 'p' : ec < 0 ? 'm' : ''}">${ecart}</b></div>${pl(me)}</div>
   <div class="board"><div class="rows">${['s', 'd', 'c'].map((r, n) => row(op, r, n)).join('')}${RS.map((r, n) => row(me, r, n + 3)).join('')}</div><span class="cadre"></span></div>
   <div class="hand">${[...G.p[me].hand].sort((a, b) => !!C[a.k].spe - !!C[b.k].spe || C[a.k].pow - C[b.k].pow || (a.k < b.k ? -1 : 1)).map(c => card(c.k, { at: `data-h="${c.u}"` })).join('')}</div>
-  <div class="right"><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer la manche</button><div class="info"></div><div class="log">${D.log.slice(0, 5).map(esc).join('<br>')}</div><div class="tools"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter</button></div></div></div>`;
+  <div class="right"><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer la manche</button><div class="info"></div><div class="log">${D.log.slice(0, 5).map(esc).join('<br>')}</div>${D.ctx.net ? '<button class="btn" data-x="emos">Réagir</button>' : ''}<div class="tools"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter</button></div></div></div>`;
   for (const p of G.p) for (const r of RS) for (const c of p.rows[r]) seen.add(c.u);
-  if (small()) $('.pl.me').insertAdjacentHTML('beforeend', `<div class="tools"><span class="st">${my ? 'À toi de jouer' : G.p[me].passed ? 'Tu as passé' : 'L’adversaire joue…'}</span><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-x="menu">Menu</button></div>`);
+  if (small()) $('.pl.me').insertAdjacentHTML('beforeend', `<div class="tools"><span class="st"><b class="ecart ${ec > 0 ? 'p' : ec < 0 ? 'm' : ''}">${ecart}</b>${my ? 'À toi de jouer' : G.p[me].passed ? 'Tu as passé' : 'L’adversaire joue…'}</span><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-x="menu">Menu</button></div>`);
   $('.hand').scrollLeft = sx; fit(); mark();
 }
 // met en avant la carte choisie et les rangées où elle peut aller, sans tout redessiner
@@ -283,12 +331,14 @@ function mark() {
   const c = selCard(), d = c && C[c.k], me = D.me;
   $$('.hand .card').forEach(e => e.classList.toggle('sel', !!c && +e.dataset.h === c.u));
   $$('.row').forEach(e => { const i = +e.dataset.side, r = e.dataset.row, ok = !!c && c.k !== 'rappel' && (c.k === 'danse' ? i === me && !D.G.p[me].horn[r] : d.meteo ? d.meteo === r : d.spe ? true : r === d.row && i === (d.ab === 'espion' ? 1 - me : me)); e.classList.toggle('ok', ok); if (ok) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else e.removeAttribute('tabindex'); });
+  $$('.gt-p').forEach(e => e.remove());
+  if (c && c.k !== 'rappel') { const vu = new Set(); $$('.row.ok').forEach(e => { if (d.meteo || d.spe && c.k !== 'danse') { if (vu.size) return; vu.add(1); } const p = coup(c, e.dataset.row); if (p) e.insertAdjacentHTML('beforeend', `<em class="gt-p ${gain(p) < 0 ? 'm' : ''}">${signe(gain(p))}</em>`); }); }
   info(c ? c.k : null, c);
 }
 function fit() { for (const z of $$('.cards,.hand')) { const k = [...z.children], n = k.length; if (n < 2 || (z.className === 'hand' && innerWidth <= 760)) continue; const w = k[0].offsetWidth, s = getComputedStyle(z), W = z.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), g = Math.min(z.className === 'hand' ? 8 : 5, (W - n * w) / (n - 1)); k.forEach((e, i) => { if (i) e.style.marginLeft = g + 'px'; }); } }
 function info(k, sel, onBoard) {
   const z = $('.right .info'); if (!z) return;
-  z.innerHTML = k ? card(k, { tag: 'div' }) + desc(k, onBoard) + (sel ? '<p><b>Clique encore la carte ou une zone jaune pour la jouer.</b></p>' : '') : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
+  z.innerHTML = k ? (sel ? previHtml(coup(sel)) + '<p style="font-size:15px"><b>Reclique la carte pour la jouer.</b></p>' : '') + card(k, { tag: 'div' }) + desc(k, onBoard) + '' : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
 }
 const mine = () => D && !D.mull && !D.busy && D.G.turn === D.me && !D.G.fin && !D.G.over;
 // joue la carte u ; row / target viennent de l'endroit où elle est déposée
@@ -304,10 +354,20 @@ function useLead() { const G = D.G, L = E.leadPick(G, D.me); if (L) choose('Quel
 
 // fiche d'une carte de la main : lire, jouer, ou passer à la voisine
 const handSorted = () => $$('.hand .card').map(e => +e.dataset.h);
+// ce que donnerait un coup : on le joue sur une copie du duel
+function previ(a) {
+  const G = D.G, me = D.me; if (!mine() || !E.legal(G, a)) return null;
+  const H = JSON.parse(JSON.stringify(G)), av = [E.score(G, me), E.score(G, 1 - me)]; E.act(H, a);
+  return { moi: [av[0], E.score(H, me)], lui: [av[1], E.score(H, 1 - me)], ko: H.ev.filter(e => e.t === 'ko').map(e => C[e.k].nom + (e.i === me ? ' (à toi)' : '')) };
+}
+const signe = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0';
+const gain = p => p.moi[1] - p.moi[0] - (p.lui[1] - p.lui[0]);
+const previHtml = p => p ? `<div class="previ"><span>Toi <b>${p.moi[0]} → ${p.moi[1]}</b></span><span>${esc(D.G.p[1 - D.me].nom)} <b>${p.lui[0]} → ${p.lui[1]}</b></span>${p.ko.length ? `<span class="pko">K.O. : ${p.ko.join(', ')}</span>` : ''}</div>` : '';
+const coup = (c, row) => c.k === 'danse' && !row || c.k === 'rappel' ? null : previ({ t: 'play', u: c.u, row });
 function ficheMain(u) {
   const c = D.G.p[D.me].hand.find(c => c.u === u); if (!c) return shut(); D.sel = u; mark();
-  const go = mine() ? c.k === 'danse' ? RS.filter(r => !D.G.p[D.me].horn[r]).map(r => `<button class="btn red" data-x="play:${u}:${r}">Doubler ${ROW[r]}</button>`).join('') : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>` : '';
-  fiche(c.k, go + '<button class="btn" data-x="near:-1">Précédente</button><button class="btn" data-x="near:1">Suivante</button>');
+  const go = !mine() ? '' : c.k === 'danse' ? RS.filter(r => !D.G.p[D.me].horn[r]).map(r => `<button class="btn red" data-x="play:${u}:${r}">Doubler ${ROW[r]} (${signe(gain(coup(c, r)))})</button>`).join('') : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
+  fiche(c.k, go, { pages: handSorted().length > 1, prev: previHtml(coup(c)) });
 }
 // ---- duel à deux ----
 let N = {};
@@ -319,29 +379,39 @@ function connect(host) {
   const code = host ? Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('') : $('#code').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
   const z = monDeck(); N = { host, d: { type: z.t, lead: z.lead, cards: z.cards } };
   popup(host ? `<h3>Envoie ce code à ton ami</h3><p class="gros" style="letter-spacing:4px">${code}</p><p>Le duel démarre dès qu’il l’a entré. Garde cette page ouverte.</p><button class="btn lite" data-go="online">Annuler</button>` : `<h3>Connexion…</h3><button class="btn lite" data-go="online">Annuler</button>`);
-  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d, v: VERSION }); }, msg: netMsg, fail: m => setTimeout(() => { if (D ? D.G.over : !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
+  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d, v: VERSION }); }, msg: netMsg, fail: m => setTimeout(() => { if (D?.G.over) { N.parti = true; const b = $('[data-x=re]'); if (b) { b.disabled = true; b.textContent = 'Ton ami est parti'; } return; } if (!D && !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 5;
+const VERSION = 6;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
   if ((m.t === 'deck' || m.t === 'start') && !D && m.v !== VERSION) { if (m.t === 'deck') Net.send({ t: 'vieux' }); return setTimeout(() => { N = {}; shut(); online(vieux); }, 300); }
   if (m.t === 'vieux' && !D) { shut(); return online(vieux); }
-  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); netGo([N.d, m.d], seed, 0); }
+  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { N.o = m.d; const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); netGo([N.d, m.d], seed, 0); }
+  if (m.t === 'start' && !N.host && D?.G.over) { N.moi = N.lui = false; D = null; }
+  if (m.t === 're') { N.lui = true; toast('Ton ami veut une revanche !'); revanche(); }
+  if (m.t === 'emo' && D && Object.hasOwn(EMO, m.n)) emo(m.n, false);
   if (m.t === 'start' && !N.host && !D && okDeck(m.d)) netGo([m.d, N.d], m.seed, 1);
   if (m.t === 'mull' && D && Array.isArray(m.us)) { D.theirs = m.us; mullNet(); }
   if (m.t === 'act' && D) { if (D.mull) (D.wait ||= []).push(m); else netAct(m); }
   if (m.t === 'cont' && D) D.G.fin && endRound();
 }
+function revanche() {
+  if (!N.moi || !N.lui || !N.host || !D?.G.over) return;
+  N.moi = N.lui = false; const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); D = null; netGo([N.d, N.o], seed, 0);
+}
+const EMO = { bien: ['Bien joué !', 311], aie: ['Aïe aïe aïe…', 54], fort: ['Trop facile !', 6], reflechi: ['Je réfléchis…', 133], ami: ['Santé !', 241], peur: ['Oh non !', 129] };
+function emo(n, moi) { const [t, i] = EMO[n], e = FX.add(`<img src="${im(i, 'webp')}" alt=""><b>${t}</b>`, 'emo ' + (moi ? 'moi' : '')); setTimeout(() => e.remove(), 2600); }
+const choixEmo = () => popup(`<h3>Réagir</h3><div class="emos">${Object.entries(EMO).map(([k, [t, i]]) => `<button data-x="emo:${k}"><img src="${im(i, 'webp')}" alt=""><b>${t}</b></button>`).join('')}</div><button class="btn lite" data-x="shut">Fermer</button>`);
 function netGo(ds, seed, me) { start(ds.map((d, i) => toPlay({ t: d.type, lead: d.lead, cards: d.cards }, i === me ? 'Toi' : 'Ton ami')), { mode: 'net', net: 1 }, seed, me); }
 // un coup reçu pendant une animation ou avant la fin de manche attend son tour
 function netAct(m) { (D.q ||= []).push(m); flush(); }
 function flush() { if (!D?.q?.length || D.busy || D.G.fin || D.mull) return; const m = D.q.shift(); if (D.G.turn !== D.me) doAct(m.a, true); }
 
 // ---- événements ----
-const GO = { home, adv, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online };
+const GO = { home, adv, exploits: pageExploits, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online };
 addEventListener('click', e => {
   const b = e.target.closest('button,[data-row].ok,[data-u]'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.go) { if (D?.ctx.net) Net.close(); if (d.go !== 'resume') { shut(); D = null; } $('#toast').innerHTML = ''; GO[d.go](); if (d.go !== 'decks') scrollTo(0, 0); return; }
@@ -359,11 +429,12 @@ addEventListener('click', e => {
   if (d.mu) { const u = +d.mu, s = D.ms; return mull(s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); }
   if (d.ch) { shut(); return chCb(+d.ch); }
   if (d.disc) { const L = D.G.p[d.disc].disc; return popup(`<h3>Défausse</h3><div class="grid">${L.map(c => card(c.k, { tag: 'div', st: '--h:120px' })).join('') || 'Vide pour l’instant.'}</div><button class="btn lite" data-x="shut">Fermer</button>`); }
-  if (d.lead) { const i = +d.lead, L = LEAD[D.G.p[i].lead], ok = i === D.me && mine() && E.canLeader(D.G, i); return popup(`<img src="${im(L.id, 'webp')}" alt="" style="height:300px;border-radius:10px"><h2>${L.nom}</h2><p><strong>${L.pw} :</strong> ${L.txt} Utilisable une fois par duel, à la place d’une carte.</p><div class="acts">${ok ? '<button class="btn red" data-x="lead">Utiliser</button>' : ''}<button class="btn lite" data-x="shut">Fermer</button></div>`); }
+  if (d.lead) { const i = +d.lead, L = LEAD[D.G.p[i].lead], ok = i === D.me && mine() && E.canLeader(D.G, i); return popup(`<img src="${im(L.id, 'webp')}" alt="" class="gleader"><h2>${L.nom}</h2><p><strong>${L.pw} :</strong> ${L.txt} Utilisable une fois par duel, à la place d’une carte.</p>${ok && !E.leadPick(D.G, i) ? previHtml(previ({ t: 'leader' })) : ''}<div class="acts">${ok ? '<button class="btn red" data-x="lead">Utiliser</button>' : ''}<button class="btn lite" data-x="shut">Fermer</button></div>`); }
   if (d.h) { if (small() && D && !D.mull) ficheMain(+d.h); return; }                                   // main : gérée par le glisser ci-dessous
   if (b.closest('.board') && D) { const sel = D.sel, r = b.closest('.row'); if (sel != null) { const k = D.G.p[D.me].hand.find(c => c.u === sel)?.k; if (r.classList.contains('ok')) return tryPlay(sel, r.dataset.row); } if (d.u) { const i = +r.dataset.side, c = D.G.p[i].rows[r.dataset.row].find(c => c.u === +d.u); if (small()) fiche(d.k, '', { c, pw: E.rowPow(D.G, i, r.dataset.row)[c.u] }); else info(d.k, null, c); } return; }
   if (d.x?.includes(':')) {
     const [a, x, y] = d.x.split(':');
+    if (a === 'emo') { shut(); const n = Date.now(); if (n - (N.te || 0) < 1500 || !Net.send) return; N.te = n; Net.send({ t: 'emo', n: x }); return emo(x, true); }
     if (a === 'play') { shut(); return tryPlay(+x, y); }
     if (a === 'near') { const h = handSorted(), i = h.indexOf(D.sel); return ficheMain(h[(i + +x + h.length) % h.length]); }
     if (a === 'cree') { S.free.push({ t: x, lead: leadsOf(x)[0], nom: `Deck ${T[x].nom}`, cards: autoDeck(x, pool(x, 3)) }); B.i = S.free.length - 1; save(); shut(); return decks(); }
@@ -375,13 +446,20 @@ addEventListener('click', e => {
     if (a === 'dk') { shut(); return change(x, +y); }
     if (a === 'chg') return change(x, +y);
   }
-  if (d.x) ({ menu: () => popup(`<h3>Menu</h3><p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><div class="acts"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter le duel</button><button class="btn red" data-x="shut">Continuer</button></div>`),
+  if (d.x) ({ emos: choixEmo, re: () => { N.moi = true; Net.send?.({ t: 're' }); b.disabled = true; b.textContent = 'On attend ton ami…'; revanche(); }, sauver: sauvegarde,
+    copier: () => { const t = $('#sv'); t.select(); (navigator.clipboard?.writeText(t.value) || Promise.reject()).then(() => toast('Code copié'), () => toast('Sélectionne le code et copie-le à la main')); },
+    charger: () => { try { const n = lireCode($('#sv2').value); if (!n.types.length && !n.free.length) throw 0; S = n; save(); home(); toast('Partie chargée'); } catch { toast('Ce code n’est pas valable'); } },
+    menu: () => popup(`<h3>Menu</h3><p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><div class="acts">${D.ctx.net ? '<button class="btn" data-x="emos">Réagir</button>' : ''}<button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter le duel</button><button class="btn red" data-x="shut">Continuer</button></div>`),
     shut, mull: mullOk, go: () => { shut(); pre.go(); }, lead: useLead,
     quick: () => { shut(); start([toPlay(monDeck(), 'Toi'), advers()], { mode: 'quick', lv: Q.lv }); },
     auto: () => { const z = cur(); remplace(autoDeck(z.t, B.i != null ? pool(z.t, 3) : ownPool(z.t))); toast('Deck composé avec tes meilleures cartes'); }, vider: () => remplace({}),
     defaire: () => { const c = B.undo.pop(); if (c) { cur().cards = JSON.parse(c); save(); majBande(); majNb(); } }, modif: () => { shut(); D = null; B.i = null; B.t = pre.t; decks(); scrollTo(0, 0); }, neuf,
     cont: () => { shut(); draw(); if (D.G.fin) return next(); next(); flush(); },
-    pass: () => { if (mine()) doAct({ t: 'pass' }); }, snd: () => { S.snd = !S.snd; save(); shut(); if (!D.busy) draw(); },
+    pass: () => {
+      if (!mine()) return; const G = D.G, me = D.me, p = previ({ t: 'pass' }), perdu = p && p.moi[1] < p.lui[1];
+      if (perdu && (G.p[1 - me].passed || G.p[me].gems === 1)) return popup(`<h3>Passer maintenant ?</h3><p>${G.p[1 - me].passed ? G.p[me].gems === 1 ? 'Tu perdras le duel.' : 'Tu perdras cette manche.' : 'Tu es derrière et il ne te reste qu’une Poké Ball : tu risques de perdre le duel.'} Score : ${p.moi[1]} à ${p.lui[1]}.</p><div class="acts"><button class="btn red" data-x="passe">Passer quand même</button><button class="btn lite" data-x="shut">Continuer à jouer</button></div>`);
+      doAct({ t: 'pass' });
+    }, passe: () => { shut(); if (mine()) doAct({ t: 'pass' }); }, snd: () => { S.snd = !S.snd; save(); shut(); if (!D.busy) draw(); },
     quit: () => popup(`<h3>Quitter le duel ?</h3><p>${D.ctx.net ? 'La partie avec ton ami s’arrêtera.' : 'Tu pourras le reprendre depuis l’accueil.'}</p><div class="acts"><button class="btn red" data-x="bye">Quitter</button><button class="btn lite" data-x="shut">Continuer</button></div>`),
     bye: () => { Net.close(); home(); }, host: () => connect(true), join: () => connect(false) })[d.x]?.();
 });
@@ -407,6 +485,8 @@ addEventListener('toggle', e => { if (e.target.className === 'chef') B.chef = e.
 addEventListener('pointercancel', () => { dr?.g?.remove(); dr = null; });
 addEventListener('keydown', e => { const t = e.target; if (e.key !== 'Enter' && e.key !== ' ') return; if (t.dataset?.h && D) { if (small()) return; e.preventDefault(); const u = +t.dataset.h; if (D.sel === u) tryPlay(u); else { D.sel = u; mark(); } } else if (t.matches?.('.row.ok')) { e.preventDefault(); t.click(); } });
 addEventListener('pointerover', e => { const l = e.pointerType === 'mouse' && !small() && e.target.closest('.cel .card,.bande .card'); if (l && $('#bi')) $('#bi').innerHTML = lire(l.dataset.k); const b = e.pointerType === 'mouse' && !dr && D && e.target.closest('.hand .card,.board .card'); if (b && !small()) { const c = b.dataset.u && D.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info(b.dataset.k, null, c); } });
+let gl; addEventListener('touchstart', e => { gl = e.target.closest('.fiche.pages') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+addEventListener('touchend', e => { if (!gl) return; const x = e.changedTouches[0].clientX - gl[0], y = e.changedTouches[0].clientY - gl[1]; gl = null; if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y) * 1.6) { const h = handSorted(), i = h.indexOf(D?.sel); if (i >= 0) ficheMain(h[(i + (x < 0 ? 1 : -1) + h.length) % h.length]); } });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && !dr && !D.busy && draw(), 150); });
 // images de décor pour la feuille de style
 for (const [v, n] of Object.entries({ bois: 'bois2', fond: 'fond', taverne: 'taverne', dos: 'dos', cadre: 'cadre', tige: 'tige', barre: 'barre', r0: 'r0', r1: 'r1', r2: 'r2', r3: 'r3', r4: 'r4', r5: 'r5' })) document.documentElement.style.setProperty('--' + v, `url("${im(n, 'webp')}")`);
