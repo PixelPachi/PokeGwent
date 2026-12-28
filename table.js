@@ -18,7 +18,7 @@ function quatre(msg = '') {
   <div class="trois">${Net.ok ? `<div class="panneau parch"><h3>Créer une table</h3><p>Tu obtiens un code à envoyer à tes amis. L’ordinateur prend les places vides.</p><button class="btn red" data-t4="creer">Créer la table</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code reçu. Tu pourras encore changer de deck dans le salon.</p><div class="ligne"><input id="code4" maxlength="5" autocomplete="off" aria-label="Code de la table" placeholder="CODE"><button class="btn red" data-t4="rejoindre">Rejoindre</button></div></div>` : ''}<div class="panneau parch"><h3>S’entraîner</h3><p>Une partie contre trois ordinateurs, sans connexion.</p><button class="btn red" data-t4="seul">Jouer seul</button></div></div>
   ${badge(monProf())}${choixDeck()}</div>`;
 }
-const avBot = n => { const i = FOES.findIndex(f => f.nom === n); return im('dr' + i, 'webp') ? 'dr' + i : String(FOES[i].img); };
+const avBot = n => { const i = DRS.findIndex(f => f.nom === n); return im('dr' + i, 'webp') ? 'dr' + i : String(DRS[i].img); };
 const vide4 = () => ({ nom: '', bot: true, d: null });
 function creer(net, co) {
   X = { hote: true, net, duo: co != null || quatreDuo, lv: 3, co, pl: [{ ...monProf(), d: Co ? monDco() : monD4(), bot: false, moi: true, et: S.coop.step }, vide4(), vide4(), vide4()], moi: 0, q: [], pret: !net }; if (co != null) poserDresseurs();
@@ -58,7 +58,7 @@ function msgInvite(m) {
   if (!X) return;
   if (m.t === 'non') { quitter4(); shut(); return retour4(m.m); }
   if (m.t === 'salon') { const S4 = () => { Object.assign(X, { duo: m.duo, co: m.co, pl: m.pl, moi: m.moi, G: null, q: [], busy: false }); shut(); salon(); }; return X.G && !X.G.over ? null : S4(); }
-  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.co = m.co; X.pl = m.js.map(j => ({ ...j, ...okProf(j), ...(FOES[j.foe] ? { nom: FOES[j.foe].nom } : {}) })); return debut4(m.seed); }
+  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.co = m.co; X.pl = m.js.map(j => ({ ...j, ...okProf(j), ...(DRS[j.foe] ? { nom: DRS[j.foe].nom } : {}) })); return debut4(m.seed); }
   if (m.t === 'mulls') return finMull(m.all);
   if (m.t === 'attente') return attente4(m.noms);
   if (m.t === 'act' || m.t === 'bot' || m.t === 'retour') { X.q.push(m); return tourne(); }
@@ -82,27 +82,27 @@ function salon() {
 // ---- histoire en coop ----
 let coEt = null;
 const monDco = () => { const V = S.coop, t = V.types.includes(V.last) ? V.last : V.types[0], d = V.decks[t]; return { type: t, lead: V.leads[t], cards: cnt(d).ok ? d : autoDeck(t, Object.fromEntries(Object.entries(V.own).filter(([k, n]) => n && inType(k, t)))) }; };
-const allieCo = () => { const t = pick(['feu', 'eau', 'plante', 'elek']); return { type: t, lead: leadsOf(t)[0], cards: autoDeck(t, pool(t, Math.min(...DUOS[X.co].f.map(i => FOES[i].dk)))) }; };
-function poserDresseurs() { DUOS[X.co].f.forEach((i, n) => { const f = FOES[i]; X.pl[1 + 2 * n] = { nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), ti: '', bot: true, foe: i, lv: f.lv, d: { type: f.t, lead: f.lead, cards: autoDeck(f.t, pool(f.t, DUOS[X.co].dk ?? f.dk), C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []) } }; }); }
+const allieCo = () => { const t = pick(['feu', 'eau', 'plante', 'elek']); return { type: t, lead: leadsOf(t)[0], cards: autoDeck(t, pool(t, Math.min(...DUOS[X.co].f.map(i => DRS[i].dk)))) }; };
+function poserDresseurs() { DUOS[X.co].f.forEach((i, n) => { const f = DRS[i]; X.pl[1 + 2 * n] = { nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), ti: '', bot: true, foe: i, lv: f.lv, d: { type: f.t, lead: f.lead, cards: autoDeck(f.t, pool(f.t, DUOS[X.co].dk ?? f.dk), C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []) } }; }); }
 const decksCo = () => { const V = S.coop, cur = monDco().type; return `<div class="panneau"><h3>Ton deck coop</h3><div class="tuiles">${V.types.map(t => { const c = cnt(V.decks[t]); return `<button class="tu ${t === cur ? 'on' : ''}" style="--c:var(--${t})" data-t4="codk:${t}"><img src="${im(LEAD[V.leads[t]].id, 'webp')}" alt=""><b>${T[t].nom}</b><small>${c.ok ? `Puissance ${c.p}` : 'Composé pour toi'}</small></button>`; }).join('')}</div><p class="ldt"><b>${LEAD[V.leads[cur]].nom}, ${LEAD[V.leads[cur]].pw} :</b> ${LEAD[V.leads[cur]].txt}</p></div>`; };
-const duoHtml = (k, c = '') => `<div class="duoco ${c}">${DUOS[k].f.map(i => `<img src="${portrait(i)}" alt="${FOES[i].nom}">`).join('')}</div>`;
-const nomsDuo = k => DUOS[k].f.map(i => FOES[i].nom).join(' et ');
+const duoHtml = (k, c = '') => `<div class="duoco ${c}">${DUOS[k].f.map(i => `<img src="${portrait(i)}" alt="${DRS[i].nom}">`).join('')}</div>`;
+const nomsDuo = k => DUOS[k].f.map(i => DRS[i].nom).join(' et ');
 function coop(msg = '') {
   Co = true; quitter4(); D = null; const V = S.coop;
   if (!V.types.length) { app.innerHTML = `<div class="page">${head('Histoire en coop', sousAv(1), 'adv')}<p class="intro">Avec un ami, affronte les dresseurs deux par deux. Tes cartes et tes decks coop sont à part de ton aventure en solo. Choisis ton premier type : le mieux est d’en prendre un différent de ton ami.</p><div class="choose">${['plante', 'feu', 'eau'].map(t => `<button class="starter" style="--c:var(--${t})" data-start="${t}"><img src="${im({ plante: 1, feu: 4, eau: 7 }[t], 'webp')}" alt=""><h3>${T[t].nom}</h3><p>${T[t].pas}</p></button>`).join('')}</div></div>`; return; }
   const fini = V.step >= DUOS.length, k = Math.min(coEt ?? V.step, V.step, DUOS.length - 1), Z = DUOS[k], [l, tot] = collec();
   app.innerHTML = `<div class="page">${head('Histoire en coop', sousAv(1), 'adv')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
-  <section class="suivant co">${duoHtml(k)}<div><p>${fini && coEt == null ? 'Histoire terminée, bravo !' : `Étape ${k + 1} sur ${DUOS.length}`}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${FOES[i].t})">${FOES[i].nom}, ${T[FOES[i].t].nom}</span>`).join('')}</p></div></section>
+  <section class="suivant co">${duoHtml(k)}<div><p>${fini && coEt == null ? 'Histoire terminée, bravo !' : `Étape ${k + 1} sur ${DUOS.length}`}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${DRS[i].t})">${DRS[i].nom}, ${T[DRS[i].t].nom}</span>`).join('')}</p></div></section>
   <div class="trois" style="margin-top:18px"><div class="panneau parch"><h3>Jouer cette étape</h3><p>Tu crées la partie et tu envoies le code à ton ami.</p><button class="btn red" data-t4="cocreer">Créer la partie</button></div><div class="panneau parch"><h3>Rejoindre un ami</h3><p>Entre son code. C’est lui qui choisit l’étape.</p><div class="ligne"><input id="code4" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-t4="rejoindre">Rejoindre</button></div></div></div>
   ${decksCo()}<div class="acts" style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-go="decksco">Modifier mes decks coop</button></div>
   <div class="jauges">${jauge(Math.min(V.step, DUOS.length), DUOS.length, 'Étapes')}${jauge(l, tot, 'Cartes coop')}${jauge(V.types.length, Object.keys(T).length, 'Types')}</div>
-  <h3 class="st3">Le chemin à deux</h3><div class="path co">${DUOS.map((z, i) => { const f = i > V.step; return `<button class="foe ${z.f.some(x => FOES[x].boss) ? 'boss' : ''} ${f ? 'lock' : i < V.step ? 'done' : ''} ${i === k ? 'now' : ''}" style="--c:var(--${FOES[z.f[1]].t})" ${f ? 'disabled' : ''} data-t4="coet:${i}">${f ? `<img src="${im('dos', 'webp')}" alt="">` : duoHtml(i)}<i class="no">${i + 1}</i><span><b>${f ? 'Étape ' + (i + 1) : z.nom}</b>${f ? 'À débloquer' : nomsDuo(i)}</span></button>`; }).join('')}</div></div>`;
+  <h3 class="st3">Le chemin à deux</h3><div class="path co">${DUOS.map((z, i) => { const f = i > V.step; return `<button class="foe ${z.f.some(x => DRS[x].boss) ? 'boss' : ''} ${f ? 'lock' : i < V.step ? 'done' : ''} ${i === k ? 'now' : ''}" style="--c:var(--${DRS[z.f[1]].t})" ${f ? 'disabled' : ''} data-t4="coet:${i}">${f ? `<img src="${im('dos', 'webp')}" alt="">` : duoHtml(i)}<i class="no">${i + 1}</i><span><b>${f ? 'Étape ' + (i + 1) : z.nom}</b>${f ? 'À débloquer' : nomsDuo(i)}</span></button>`; }).join('')}</div></div>`;
 }
 function salonCo() {
   const k = X.co, Z = DUOS[k], h = X.hote, max = Math.min(S.coop.step, DUOS.length - 1), ami = X.pl[X.moi === 0 ? 2 : 0], siege = (p, moi) => `<div class="siege ${p.bot ? 'libre' : ''} ${moi ? 'moi' : ''}" style="--c:var(--${p.d?.type || 'n'})">${p.bot ? '<i>+</i>' : `<img src="${avatar(p.av)}" alt="">`}<span><b>${p.bot ? 'En attente de ton ami' : esc(p.nom)}${moi ? ' (toi)' : ''}</b>${p.bot ? 'Envoie-lui le code.' : `<small>${titreDe(p.ti)}, étape ${Math.min((p.et || 0) + 1, DUOS.length)}</small>${T[p.d.type].nom}, ${LEAD[p.d.lead].nom}`}</span></div>`;
   app.innerHTML = `<div class="page avecbarre">${head('Histoire en coop', '<button class="btn" data-t4="fuir">Quitter</button>', 'adv')}
   <div class="codebox"><span>${h ? 'Code à envoyer à ton ami' : 'Code de la partie'}</span><b>${X.pret || !h ? X.code : '…'}</b>${h ? '<button class="btn" data-t4="copiercode">Copier</button>' : ''}</div>
-  <section class="suivant co">${duoHtml(k)}<div><p class="etapes">${h ? `<button class="btn ico" data-t4="coes:${k - 1}" ${k ? '' : 'disabled'} aria-label="Étape précédente">${sv('<path d="M15 4 7 12l8 8"/>')}</button>` : ''}<span>Étape ${k + 1} sur ${DUOS.length}</span>${h ? `<button class="btn ico" data-t4="coes:${k + 1}" ${k < max ? '' : 'disabled'} aria-label="Étape suivante">${sv('<path d="m9 4 8 8-8 8"/>')}</button>` : ''}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${FOES[i].t})">${FOES[i].nom}, ${T[FOES[i].t].nom}</span>`).join('')}</p>${!ami.bot && ami.et < k ? `<p><b>${esc(ami.nom)} en est à l’étape ${ami.et + 1} : il gagnera les cartes, mais n’avancera pas dans son histoire.</b></p>` : ''}</div></section>
+  <section class="suivant co">${duoHtml(k)}<div><p class="etapes">${h ? `<button class="btn ico" data-t4="coes:${k - 1}" ${k ? '' : 'disabled'} aria-label="Étape précédente">${sv('<path d="M15 4 7 12l8 8"/>')}</button>` : ''}<span>Étape ${k + 1} sur ${DUOS.length}</span>${h ? `<button class="btn ico" data-t4="coes:${k + 1}" ${k < max ? '' : 'disabled'} aria-label="Étape suivante">${sv('<path d="m9 4 8 8-8 8"/>')}</button>` : ''}</p><h3>${Z.nom}</h3><q>${Z.dit}</q><p class="chips">${Z.f.map(i => `<span style="background:var(--${DRS[i].t})">${DRS[i].nom}, ${T[DRS[i].t].nom}</span>`).join('')}</p>${!ami.bot && ami.et < k ? `<p><b>${esc(ami.nom)} en est à l’étape ${ami.et + 1} : il gagnera les cartes, mais n’avancera pas dans son histoire.</b></p>` : ''}</div></section>
   <div class="sieges" style="margin-top:16px">${siege(X.pl[X.moi], true)}${siege(ami)}</div>${decksCo()}
   <div class="barre">${h ? `<button class="btn red" data-t4="lancer">${ami.bot ? 'Lancer avec un allié ordinateur' : 'Combattre ensemble'}</button>` : '<strong class="attend">Ton ami lance le combat…</strong>'}</div></div>`;
 }
@@ -110,7 +110,7 @@ function salonCo() {
 function finCo(w) {
   X.gagne = w; if (!w) return '<p>Changez de deck ou échangez vos idées, puis réessayez. Aucune carte n’est perdue.</p>';
   const V = S.coop, first = V.step === X.co, c = Co; Co = true; if (first) V.step++; st('coop'); coEt = null;
-  const h = (first ? `<p><strong>${V.step >= DUOS.length ? 'Vous avez terminé l’histoire !' : `Étape ${V.step + 1} débloquée : ${DUOS[V.step].nom}`}</strong></p>` : '') + recompense(X.G.p[X.me].type, [...new Set(DUOS[X.co].f.filter(i => FOES[i].boss).map(i => FOES[i].t))], first); Co = c; return h;
+  const h = (first ? `<p><strong>${V.step >= DUOS.length ? 'Vous avez terminé l’histoire !' : `Étape ${V.step + 1} débloquée : ${DUOS[V.step].nom}`}</strong></p>` : '') + recompense(X.G.p[X.me].type, [...new Set(DUOS[X.co].f.filter(i => DRS[i].boss).map(i => DRS[i].t))], first); Co = c; return h;
 }
 // ---- début : distribution et échange de cartes ----
 function lancer4() {

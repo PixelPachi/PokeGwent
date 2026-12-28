@@ -378,20 +378,65 @@ const FOES = [
   { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
   { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' }
 ];
-// histoire en coop : à chaque étape, deux dresseurs (numéros dans FOES) contre deux joueurs
-const DUOS = [
-  { nom: 'Le marché du village', f: [0, 1], dit: 'Léo et Paul défendent la place du marché.' },
-  { nom: 'La fête du port', f: [2, 3], dit: 'L’eau et le feu font spectacle commun.' },
-  { nom: 'La tour de garde', f: [4, 5], dit: 'Hugo a branché toute la garnison de Major Bob.' },
-  { nom: 'Les jardins clos', f: [6, 7], dit: 'Ici, tout ce qui pousse obéit à Erika.' },
-  { nom: 'Le laboratoire ardent', f: [8, 9], dit: 'Théo apporte la lave, Auguste pose les questions.' },
-  { nom: 'La forge des cimes', f: [10, 11], dit: 'L’orage de Zoé attise le feu d’Adriane.' },
-  { nom: 'La lisière foudroyée', f: [12, 13], dit: 'Flo et Tanguy ne perdent jamais ensemble.' },
-  { nom: 'Le nid des dragons', f: [14, 15], dit: 'Lina ouvre la voie, Sandra ferme la marche.' },
-  { nom: 'Le conseil des maîtres', f: [16, 17], dit: 'Marc et Peter jugent votre alliance.' },
-  { nom: 'Le grand dojo', f: [19, 20], dit: 'L’hydromel coule, la rage monte.' },
-  { nom: 'La cour des épreuves', f: [21, 22], dit: 'La force de Faïza, le charme de Lila.' },
-  { nom: 'Le bal des fées', f: [23, 24], dk: 2, dit: 'Gardez vos Pokémon près de vous.' },
-  { nom: 'Le sommet', f: [18, 17], dit: 'Red vous attend. Peter est revenu l’aider.' }
+// dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
+const DRS = [...FOES, { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
+  { nom: 'Boulanger Firmin', t: 'feu', lead: 'hooh', lv: 1, dk: 0, img: 58 },
+  { nom: 'Meunière Églantine', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 189 },
+  { nom: 'Matelot Yvon', t: 'eau', lead: 'kyogre', lv: 2, dk: 1, img: 72 },
+  { nom: 'Gardienne de phare Nora', t: 'elek', lead: 'electhor', lv: 2, dk: 1, img: 181 },
+  { nom: 'Voleuse Margot', t: 'fee', lead: 'magearna', lv: 2, dk: 0, img: 859 },
+  { nom: 'Brigand Gaspard', t: 'plante', lead: 'celebi', lv: 2, dk: 1, img: 275 },
+  { nom: 'Forgeronne Brunehaut', t: 'feu', lead: 'heatran', lv: 2, dk: 1, img: 936 },
+  { nom: 'Lutteur Gontran', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 560 },
+  { nom: 'Cuisinier Anselme', t: 'eau', lead: 'manaphy', lv: 2, dk: 1, img: 131 },
+  { nom: 'Pâtissière Capucine', t: 'fee', lead: 'diancie', lv: 2, dk: 1, img: 927 },
+  { nom: 'Escrimeuse Aliénor', t: 'elek', lead: 'fulguris', lv: 3, dk: 2, img: 310 },
+  { nom: 'Moine Barnabé', t: 'combat', lead: 'marshadow', lv: 3, dk: 1, img: 308 },
+  { nom: 'Aurore', t: 'feu', lead: 'victini', lv: 3, dk: 2, img: 609 },
+  { nom: 'Boréal', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 334 },
+  { nom: 'Astronome Célestin', t: 'dragon', lead: 'giratina', lv: 3, dk: 2, img: 715 },
+  { nom: 'Magicienne Isaure', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 861 },
+  { nom: 'Garde-chasse Sylvain', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 709 },
+  { nom: 'Dompteuse Ysolde', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 2, img: 635 },
+  { nom: 'Roi Aldebert', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 534, boss: 1 },
+  { nom: 'Reine Hermance', t: 'eau', lead: 'keldeo', lv: 3, dk: 3, img: 350, boss: 1 },
+  { nom: 'Artificière Blandine', t: 'feu', lead: 'victini', lv: 2, dk: 1, img: 126 },
+  { nom: 'Conteur Ambroise', t: 'fee', lead: 'diancie', lv: 2, dk: 1, img: 36 },
+  { nom: 'Horloger Casimir', t: 'elek', lead: 'electhor', lv: 3, dk: 2, img: 462 },
+  { nom: 'Danseuse Colombe', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282 },
+  { nom: 'Bûcheron Grégoire', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 389 },
+  { nom: 'Lutteuse Berthe', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 115 },
+  { nom: 'Chevalière Solène', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 3, img: 612 }
 ];
-if (typeof module !== 'undefined') module.exports = { C, T, DUOS, FOES, AB, ROW, LEAD, leadsOf };
+// histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
+// v0 : place de l'étape dans la première version, qui en comptait 13 (pour les parties déjà commencées)
+const DUOS = [
+  { nom: 'Le marché du village', f: [0, 1], v0: 0, dit: 'Léo et Paul défendent la place du marché.' },
+  { nom: 'Le vieux moulin', f: [27, 28], dit: 'Elle fait la farine, il fait le pain. Ils partagent aussi les victoires.' },
+  { nom: 'La fête du port', f: [2, 3], v0: 1, dit: 'L’eau et le feu font spectacle commun.' },
+  { nom: 'Le phare dans la tempête', f: [29, 30], dit: 'Quand Nora allume la foudre, Yvon lâche les vagues.' },
+  { nom: 'L’embuscade', f: [31, 32], dit: 'Margot vous distrait. Gaspard vide vos poches.' },
+  { nom: 'La tour de garde', f: [4, 5], v0: 2, dit: 'Hugo a branché toute la garnison de Major Bob.' },
+  { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
+  { nom: 'La forge du bras de fer', f: [33, 34], dit: 'Qui perd au bras de fer paie la tournée.' },
+  { nom: 'Les cuisines du château', f: [35, 36], dit: 'Une soupe, un dessert, et vous voilà battus.' },
+  { nom: 'Le camp des bûcherons', f: [51, 52], dit: 'Grégoire abat les arbres. Berthe les porte.' },
+  { nom: 'Le laboratoire ardent', f: [8, 9], v0: 4, dit: 'Théo apporte la lave, Auguste pose les questions.' },
+  { nom: 'La nuit des étincelles', f: [47, 48], dit: 'Il raconte l’histoire, elle allume le ciel.' },
+  { nom: 'La forge des cimes', f: [10, 11], v0: 5, dit: 'L’orage de Zoé attise le feu d’Adriane.' },
+  { nom: 'La lisière foudroyée', f: [12, 13], v0: 6, dit: 'Flo et Tanguy ne perdent jamais ensemble.' },
+  { nom: 'La boîte à musique', f: [49, 50], dit: 'Casimir remonte le ressort, Colombe ne s’arrête plus.' },
+  { nom: 'Le cloître des éclairs', f: [37, 38], dit: 'La lame d’Aliénor, les poings de Barnabé.' },
+  { nom: 'Le nid des dragons', f: [14, 15], v0: 7, dit: 'Lina ouvre la voie, Sandra ferme la marche.' },
+  { nom: 'Les jumeaux du col', f: [39, 40], dit: 'Aurore brûle, Boréal gèle. Ne les séparez pas.' },
+  { nom: 'La réserve royale', f: [43, 44], dit: 'Sylvain garde la forêt. Ysolde garde ce qui y dort.' },
+  { nom: 'Le conseil des maîtres', f: [16, 17], v0: 8, dit: 'Marc et Peter jugent votre alliance.' },
+  { nom: 'Le grand dojo', f: [19, 20], v0: 9, dit: 'L’hydromel coule, la rage monte.' },
+  { nom: 'La cour des épreuves', f: [21, 22], v0: 10, dit: 'La force de Faïza, le charme de Lila.' },
+  { nom: 'L’observatoire', f: [41, 42], dit: 'Votre défaite est déjà écrite dans les étoiles.' },
+  { nom: 'Le tournoi des lices', f: [53, 20], dit: 'Solène a choisi Bastien comme champion.' },
+  { nom: 'Le bal des fées', f: [23, 24], dk: 2, v0: 11, dit: 'Gardez vos Pokémon près de vous.' },
+  { nom: 'La salle du trône', f: [45, 46], dit: 'Le roi frappe, la reine décide.' },
+  { nom: 'Le sommet', f: [18, 17], v0: 12, dit: 'Red vous attend. Peter est revenu l’aider.' }
+];
+if (typeof module !== 'undefined') module.exports = { C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };

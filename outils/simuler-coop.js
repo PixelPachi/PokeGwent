@@ -1,4 +1,4 @@
-const {C,T,FOES,DUOS,leadsOf}=require('../cards.js'),{E,rewards,autoDeck,flat,pool,aiMull}=require('../engine.js'),{M4}=require('../moteur4.js');
+const {C,T,DRS:FOES,DUOS,leadsOf}=require('../cards.js'),{E,rewards,autoDeck,flat,pool,aiMull}=require('../engine.js'),{M4}=require('../moteur4.js');
 const has=(k,t)=>C[k].t.includes('n')||C[k].t.includes(t),res=DUOS.map(()=>[0,0]),N=+process.env.N||20,LV=+process.env.LV||3,bon=+process.env.DK||0;
 for(let r=0;r<N;r++){const J=[0,1].map(n=>{const st=['feu','eau','plante'][(r+n*(1+r%2))%3];return{t:st,types:[st],own:{...pool(st,1)},w:{}}});
  for(let k=0;k<DUOS.length;k++){const F=DUOS[k].f.map(i=>FOES[i]);for(let tr=0;tr<10;tr++){
