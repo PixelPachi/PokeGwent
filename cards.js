@@ -48,7 +48,7 @@ const RAW = `
 121|Staross|7|d|eau|120|explose||0
 131|Lokhlass|7|s|eau||moral||0
 134|Aquali|6|s|eau|133|soin||0
-183|Marill|3|s|eau||lien|3|2
+183|Marill|3|s|eau fee||lien|3|2
 223|Rémoraid|4|d|eau||espion||1
 116|Hypotrempe|3|d|eau||||1
 117|Hypocéan|5|d|eau|116|||1
@@ -183,6 +183,46 @@ const RAW = `
 870|Hexadron|2|c|combat||horde|3|3
 638|Cobaltium|10|d|combat||heros||0
 889|Zamazenta|10|s|combat||heros||0
+173|Mélo|2|s|fee||||1
+35|Mélofée|3|s|fee|173|charme|2|2
+36|Mélodelfe|6|s|fee|35|soin||0
+175|Togepi|2|d|fee||tresor||1
+176|Togetic|5|d|fee|175|||1
+468|Togekiss|8|d|fee|176|moral||0
+209|Snubbull|4|c|fee||||1
+210|Granbull|7|c|fee|209|duel||1
+280|Tarsal|3|d|fee||charme|2|1
+281|Kirlia|5|d|fee|280|||1
+282|Gardevoir|7|d|fee|281|voix||0
+303|Mysdibule|4|c|fee||charme|2|2
+439|Mime Jr.|2|s|fee||||1
+122|M. Mime|5|s|fee|439|rempart||1
+669|Flabébé|2|s|fee||horde|3|3
+670|Floette|5|s|fee|669|||0
+671|Florges|8|s|fee|670|||0
+700|Nymphali|6|s|fee|133|voix||1
+702|Dedenne|5|c|elek fee||tir||0
+703|Strassie|5|c|fee||tresor||0
+707|Trousselin|4|s|fee||pillage||1
+742|Bombydou|3|d|fee||charme|2|1
+743|Rubombelle|6|d|fee|742|soin||0
+764|Guérilande|4|s|fee||soin||1
+778|Mimiqui|3|c|fee||copie||0
+184|Azumarill|7|c|eau fee|183|duel||0
+546|Doudouvet|3|d|plante fee||espion||1
+547|Farfaduvet|6|d|plante fee|546|||0
+859|Grimalin|4|c|fee||pillage||1
+860|Fourbelin|5|c|fee|859|||1
+861|Angoliath|8|c|fee|860|rempart||0
+868|Crèmy|3|s|fee||charme|2|1
+869|Charmilly|7|s|fee|868|moral||0
+926|Pâtachiot|4|c|fee||charme|2|2
+927|Briochien|7|c|fee|926|rempart||0
+957|Forgerette|3|c|fee||||1
+958|Forgella|5|c|fee|957|||1
+959|Forgelina|8|c|fee|958|pillage||0
+786|Tokopiyon|10|s|fee||heros||0
+888|Zacian|10|c|fee||heros||0
 19|Rattata|2|c|n||horde|4|3
 20|Rattatac|5|c|n|19|pillage||1
 113|Leveinard|2|s|n||soin||1
@@ -226,6 +266,7 @@ const SPE = {
   main:    { nom: 'Coup d’Main', n: 1, s: 0, boost: 's', txt: 'Double ta rangée Soutien. Sans effet si elle est déjà doublée.' },
   explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
   hydromel:{ nom: 'Hydromel', t: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
+  attrait: { nom: 'Attraction', t: ['fee'], n: 2, s: 1, coeur: 1, txt: 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
@@ -255,7 +296,9 @@ const AB = {
   triple: ['Trois têtes', 'Chaque tête mord : 2 dégâts à trois Pokémon adverses différents, en commençant par le plus puissant.'],
   berserk:['Berserk', 'Quand il entre en rage, il se transforme et devient bien plus fort.'],
   cri:    ['Cri de guerre', 'Fait entrer en rage tous les berserkers de sa rangée.'],
-  heros:  ['Légendaire', 'Insensible à la météo, aux bonus et aux destructions.']
+  charme: ['Charme', 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp avec toute sa puissance.'],
+  voix:   ['Voix Enjôleuse', 'Donne un cœur à tous les Pokémon de la rangée d’en face. Au 2e cœur, ils rejoignent ton camp.'],
+  heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 const T = {
   feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
@@ -263,6 +306,7 @@ const T = {
   plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
   combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. Quand tu perds une manche, ta rangée Contact commence la suivante en rage.' },
+  fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
@@ -283,6 +327,9 @@ const LEAD = {
   shifours: { id: 892, t: 'combat', nom: 'Shifours', pw: 'Poing de Colère', fx: 'rage', txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche.' },
   koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +4.' },
   marshadow:{ id: 802, t: 'combat', nom: 'Marshadow', pw: 'Vol de Rage', fx: 'reviens', txt: 'Ranime un Pokémon de ta défausse (sauf un Légendaire). Si c’est un berserker, il revient enragé.' },
+  xerneas:  { id: 716, t: 'fee', nom: 'Xerneas', pw: 'Géo-Contrôle', fx: 'coeurs', txt: 'Donne un cœur au Pokémon le plus puissant de chaque rangée adverse.' },
+  magearna: { id: 801, t: 'fee', nom: 'Magearna', pw: 'Cœur d’Âme', fx: 'ame', txt: 'Un Pokémon adverse de puissance 6 ou moins rejoint aussitôt ton camp (sauf un Légendaire).' },
+  diancie:  { id: 719, t: 'fee', nom: 'Diancie', pw: 'Orage Adamantin', fx: 'double', row: 's', txt: 'Double ta rangée Soutien.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'double', row: 'c', clear: 1, txt: 'Dissipe les météos et double ta rangée Contact.' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
   kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
@@ -311,6 +358,9 @@ const FOES = [
   { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' },
   { nom: 'Karatéka Ryo', t: 'combat', lead: 'shifours', lv: 3, dk: 2, img: 68, dit: 'Mon dojo ne sert que de l’hydromel. Méfie-toi.' },
   { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 297, boss: 1, dit: 'Je vais te montrer la vraie force brute !', fort: ['296'] },
-  { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' }
+  { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' },
+  { nom: 'Fleuriste Lila', t: 'fee', lead: 'diancie', lv: 3, dk: 2, img: 282, dit: 'Fais attention, mes Pokémon plaisent beaucoup.' },
+  { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
+  { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' }
 ];
 if (typeof module !== 'undefined') module.exports = { C, T, FOES, AB, ROW, LEAD, leadsOf };
