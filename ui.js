@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app'), modal = $('#modal');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-// images : regroupées dans img1.js à img11.js, transformées en adresses locales au chargement
+// images : regroupées dans img1.js à img12.js, transformées en adresses locales au chargement
 const IMGS = {}; for (const n in window.IMG) { const b = atob(IMG[n]); IMGS[n] = URL.createObjectURL(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))], { type: 'image/webp' })); } window.IMG = null;
 const im = (n, x) => IMGS[n + '.' + x];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -122,7 +122,7 @@ function exploits() {
 }
 // ---- profil : nom, avatar et titre, montrés aux autres joueurs ----
 const AV0 = '133', TITRE0 = 'Nouveau venu';
-const avatar = k => im(k, 'webp') || im(AV0, 'webp');
+const avatar = k => im('f' + k, 'webp') || im(k, 'webp') || im(AV0, 'webp');   // fdr0… : visages des dresseurs
 const titreDe = id => EXPL.find(e => e.id === id)?.nom || TITRE0;
 const monProf = () => ({ nom: (S.pseudo || '').trim() || 'Joueur', av: im(S.avatar, 'webp') ? S.avatar : AV0, ti: S.ex.includes(S.titre) ? S.titre : '' });
 // profil reçu d'un autre joueur : on ne garde que ce qui existe dans le jeu
@@ -130,7 +130,7 @@ const okProf = p => ({ nom: String(p?.nom || '').trim().slice(0, 12) || 'Joueur'
 // avatars : les portraits des dresseurs (images dr0, dr1…) dès qu'ils existent, puis toutes les cartes par type
 let avs = null;
 const AVATARS = () => avs ||= [
-  { id: 'dr', nom: 'Dresseurs', L: FOES.map((f, i) => ({ k: 'dr' + i, nom: f.nom })) },
+  { id: 'dr', nom: 'Dresseurs', L: [...FOES.map(f => f.nom), 'Aubergiste', 'Voyageuse'].map((nom, i) => ({ k: 'dr' + i, nom })) },
   ...Object.keys(T).map(t => ({ id: t, nom: T[t].nom, L: [...leadsOf(t).map(k => ({ k: String(LEAD[k].id), nom: LEAD[k].nom })), ...Object.values(C).filter(d => !d.spe && d.t[0] === t).sort((a, b) => b.pow - a.pow || a.id - b.id).flatMap(d => [{ k: String(d.id), nom: d.nom }, ...(d.rage || []).map(r => ({ k: String(r.id), nom: r.nom }))])] })),
   { id: 'n', nom: 'Neutres', L: Object.values(C).filter(d => !d.spe && d.t[0] === 'n').map(d => ({ k: String(d.id), nom: d.nom })) }
 ].map(g => ({ ...g, L: g.L.filter(a => im(a.k, 'webp')) })).filter(g => g.L.length);
@@ -199,10 +199,11 @@ function adv() {
   }
   const f = FOES[S.step], [l, tot] = collec();
   app.innerHTML = `<div class="page">${head('Aventure', '', 'adv')}
-  ${f ? `<section class="suivant" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><p>${f.boss ? 'Prochain champion' : 'Prochain adversaire'}</p><h3>${f.nom}</h3><q>${f.dit}</q><p class="chips"><span>${T[f.t].nom}</span><span>Leader ${LEAD[f.lead].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><button class="btn red" data-foe="${S.step}">Affronter</button></div></section>` : '<section class="suivant fini"><div><h3>Tu as battu tout le monde !</h3><p>Rejoue les duels pour finir ta collection.</p></div></section>'}
+  ${f ? `<section class="suivant" style="--c:var(--${f.t})"><img src="${portrait(S.step)}" alt=""><div><p>${f.boss ? 'Prochain champion' : 'Prochain adversaire'}</p><h3>${f.nom}</h3><q>${f.dit}</q><p class="chips"><span>${T[f.t].nom}</span><span>Leader ${LEAD[f.lead].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><button class="btn red" data-foe="${S.step}">Affronter</button></div></section>` : '<section class="suivant fini"><div><h3>Tu as battu tout le monde !</h3><p>Rejoue les duels pour finir ta collection.</p></div></section>'}
   <div class="jauges">${jauge(S.step, FOES.length, 'Dresseurs battus')}${jauge(l, tot, 'Collection')}<button class="jb" data-go="exploits">${jauge(S.ex.length, EXPL.length, 'Exploits')}</button></div>
-  <h3 class="st3">Le chemin</h3><div class="path">${FOES.map((f, i) => { const l = i > S.step; return `<button class="foe ${f.boss ? 'boss' : ''} ${l ? 'lock' : i < S.step ? 'done' : 'now'}" style="--c:var(--${f.t})" ${l ? 'disabled' : ''} data-foe="${i}"><img src="${im(l ? 'dos' : f.img, 'webp')}" alt=""><i class="no">${f.boss ? IC.heros : i + 1}</i><span><b>${l ? f.boss ? 'Champion' : 'Dresseur' : f.nom}</b>${T[f.t].nom}</span></button>`; }).join('')}</div></div>`;
+  <h3 class="st3">Le chemin</h3><div class="path">${FOES.map((f, i) => { const l = i > S.step; return `<button class="foe ${f.boss ? 'boss' : ''} ${l ? 'lock' : i < S.step ? 'done' : 'now'}" style="--c:var(--${f.t})" ${l ? 'disabled' : ''} data-foe="${i}"><img src="${l ? im('dos', 'webp') : portrait(i)}" alt=""><i class="no">${f.boss ? IC.heros : i + 1}</i><span><b>${l ? f.boss ? 'Champion' : 'Dresseur' : f.nom}</b>${T[f.t].nom}</span></button>`; }).join('')}</div></div>`;
 }
+const portrait = i => im('dr' + i, 'webp') || im(FOES[i].img, 'webp');
 let pre = {};
 function deckPick(title, go, extra = '') {           // choix du deck avant un duel
   if (!S.types.includes(pre.t)) pre.t = S.last && S.types.includes(S.last) ? S.last : S.types[0];
@@ -210,7 +211,7 @@ function deckPick(title, go, extra = '') {           // choix du deck avant un d
   popup(`${extra}<div class="tuiles">${S.types.map(t => { const c = cnt(S.decks[t]); return tuile({ t, on: t === pre.t, img: LEAD[S.leads[t]].id, nom: T[t].nom, sous: c.ok ? `Puissance ${c.p}` : 'À compléter', at: `data-pt="${t}"` }); }).join('')}</div>${c.ok ? '' : `<p class="bad">Ce deck n’est pas valable : il faut au moins ${MIN_U} Pokémon et ${MAX_S} spéciales au plus.</p>`}<div class="acts"><button class="btn red" data-x="go" ${c.ok ? '' : 'disabled'}>Combattre</button><button class="btn lite" data-x="modif">Modifier ce deck</button><button class="btn lite" data-x="shut">Annuler</button></div>`, 'duelbox');
   pre.again = () => deckPick(title, go, extra); pre.go = () => { S.last = pre.t; go({ type: pre.t, lead: S.leads[pre.t], cards: flat(S.decks[pre.t]), nom: 'Toi' }); };
 }
-const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
+const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${portrait(i)}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
 
 // ---- duel rapide ----
 let Q = { a: 'feu', b: 'eau', la: 'hooh', lb: 'kyogre', lv: 2 };
@@ -515,7 +516,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 20;
+const VERSION = 21;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {

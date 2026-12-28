@@ -14,7 +14,7 @@ Jouer : https://pixelpachi.github.io/PokeGwent/
 | `fx.js` | Animations |
 | `net.js` | Duel à deux (PeerJS) |
 | `style.css` | Apparence |
-| `img1.js` à `img11.js` | Illustrations |
+| `img1.js` à `img12.js` | Illustrations |
 | `cris/` | Cris des Pokémon (PokeAPI/cries), un fichier par numéro |
 | `polices/` | Polices du jeu (licence SIL OFL, voir `licences/`) |
 | `mus/` | Trois musiques originales, composées pour le jeu (`outils/musique.py`) |
