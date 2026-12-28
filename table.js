@@ -4,7 +4,6 @@
 // X = {hote, net, code, duo, lv, pl:[{nom, d, bot, id}], moi, G, me, log, sel, q:[], busy, foc}
 const LIMITE = 90;                                // secondes pour jouer, en ligne
 const BOTS = ['Ondine', 'Peter', 'Flo', 'Red', 'Sandra', 'Auguste'];
-const pseudo = () => (S.pseudo || 'Joueur').slice(0, 12);
 const monD4 = () => { const z = monDeck(); return { type: z.t, lead: z.lead, cards: z.cards }; };
 const hasardD4 = () => { const t = pick(Object.keys(T)); return { type: t, lead: pick(leadsOf(t)), cards: autoDeck(t, pool(t, 3)) }; };
 let quatreDuo = false;
@@ -16,11 +15,12 @@ function quatre(msg = '') {
   app.innerHTML = `<div class="page">${head('Table à quatre', sousEnLigne(4), 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
   <div class="modes" role="group" aria-label="Mode de jeu">${[[0, 'Chacun pour soi', `3 manches. À chaque manche, tu marques ${PTS.join(', ').replace(/, (\d)$/, ' ou $1')} points selon ta place (0 si tu n’as aucune puissance). Le plus de points gagne.`], [1, '2 contre 2', 'Tu additionnes ta puissance avec celle de ton allié. La première équipe à 2 manches gagne.']].map(([k, n, t]) => `<button class="mode4 ${+quatreDuo === k ? 'on' : ''}" data-t4="mode:${k}" aria-pressed="${+quatreDuo === k}"><i class="qt4 ${k ? 'duo' : ''}"><u></u><u></u><u></u><u></u></i><span><b>${n}</b>${t}</span></button>`).join('')}</div>
   <div class="trois">${Net.ok ? `<div class="panneau parch"><h3>Créer une table</h3><p>Tu obtiens un code à envoyer à tes amis. L’ordinateur prend les places vides.</p><button class="btn red" data-t4="creer">Créer la table</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code reçu. Tu pourras encore changer de deck dans le salon.</p><div class="ligne"><input id="code4" maxlength="5" autocomplete="off" aria-label="Code de la table" placeholder="CODE"><button class="btn red" data-t4="rejoindre">Rejoindre</button></div></div>` : ''}<div class="panneau parch"><h3>S’entraîner</h3><p>Une partie contre trois ordinateurs, sans connexion.</p><button class="btn red" data-t4="seul">Jouer seul</button></div></div>
-  <label class="pseudo">Ton nom à la table <input id="pseudo" maxlength="12" autocomplete="off" value="${esc(pseudo())}"></label>${choixDeck()}</div>`;
+  ${badge(monProf())}${choixDeck()}</div>`;
 }
+const avBot = n => { const i = FOES.findIndex(f => f.nom === n); return im('dr' + i, 'webp') ? 'dr' + i : String(FOES[i].img); };
 const vide4 = () => ({ nom: '', bot: true, d: null });
 function creer(net) {
-  X = { hote: true, net, duo: quatreDuo, lv: 3, pl: [{ nom: pseudo(), d: monD4(), bot: false, moi: true }, vide4(), vide4(), vide4()], moi: 0, q: [], pret: !net };
+  X = { hote: true, net, duo: quatreDuo, lv: 3, pl: [{ ...monProf(), d: monD4(), bot: false, moi: true }, vide4(), vide4(), vide4()], moi: 0, q: [], pret: !net };
   if (!net) return lancer4();
   X.code = Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('');
   Net.salle(X.code, true, {
@@ -35,7 +35,7 @@ function creer(net) {
 function rejoindre() {
   const code = $('#code4').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
   X = { hote: false, net: true, code, q: [], pl: [], moi: -1 }; popup('<h3>Connexion…</h3><button class="btn lite" data-t4="fuir">Annuler</button>');
-  Net.salle(code, false, { pret: () => Net.send({ t: 'entre', v: VERSION, nom: pseudo(), d: monD4() }), msg: msgInvite, fail: m => {
+  Net.salle(code, false, { pret: () => Net.send({ t: 'entre', v: VERSION, p: monProf(), d: monD4() }), msg: msgInvite, fail: m => {
     if (!X) return; if (X.G && !X.G.over) { popup('<h3>L’hôte a quitté la table</h3><p>Tu peux finir la partie contre l’ordinateur.</p><div class="acts"><button class="btn red" data-t4="finirseul">Finir la partie</button><button class="btn lite" data-t4="fuir">Quitter</button></div>'); return; } shut(); quatre(m); } });
 }
 // ---- messages ----
@@ -44,7 +44,7 @@ function msgHote(m, id) {
   if (m.t === 'entre') {
     if (m.v !== VERSION) return Net.a(id, { t: 'non', m: vieux }); if (X.G) return Net.a(id, { t: 'non', m: 'La partie a déjà commencé. Attends la prochaine.' });
     const k = X.pl.findIndex(p => p.bot); if (k < 0) return Net.a(id, { t: 'non', m: 'La table est complète.' }); if (!okDeck(m.d)) return Net.a(id, { t: 'non', m: 'Ce deck n’est pas valable.' });
-    X.pl[k] = { nom: String(m.nom || 'Joueur').slice(0, 12), d: m.d, bot: false, id }; snd('evo'); return infoSalon();
+    X.pl[k] = { ...okProf(m.p), d: m.d, bot: false, id }; snd('evo'); return infoSalon();
   }
   if (i < 0) return;
   if (m.t === 'deck' && !X.G && okDeck(m.d)) { X.pl[i].d = m.d; return infoSalon(); }
@@ -57,19 +57,19 @@ function msgInvite(m) {
   if (!X) return;
   if (m.t === 'non') { quitter4(); shut(); return quatre(m.m); }
   if (m.t === 'salon') { const S4 = () => { Object.assign(X, { duo: m.duo, pl: m.pl, moi: m.moi, G: null, q: [], busy: false }); shut(); salon(); }; return X.G && !X.G.over ? null : S4(); }
-  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.pl = m.js; return debut4(m.seed); }
+  if (m.t === 'go' && m.js.every(j => okDeck(j.d))) { X.duo = m.duo; X.moi = m.moi; X.pl = m.js.map(j => ({ ...j, ...okProf(j) })); return debut4(m.seed); }
   if (m.t === 'mulls') return finMull(m.all);
   if (m.t === 'attente') return attente4(m.noms);
   if (m.t === 'act' || m.t === 'bot' || m.t === 'retour') { X.q.push(m); return tourne(); }
   if (m.t === 'emo' && Object.hasOwn(EMO, m.n) && m.i !== X.me) emo4(m.i, m.n);
 }
-const resume4 = () => X.pl.map(p => ({ nom: p.nom, bot: p.bot, d: p.d && { type: p.d.type, lead: p.d.lead } }));
+const resume4 = () => X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, bot: p.bot, d: p.d && { type: p.d.type, lead: p.d.lead } }));
 function infoSalon() { X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'salon', duo: X.duo, pl: resume4(), moi: i })); if (!X.G) salon(); }
 function placer(i, k) { if (!(k >= 0 && k < 4) || !X.pl[k].bot) return; [X.pl[i], X.pl[k]] = [X.pl[k], X.pl[i]]; X.moi = X.pl.findIndex(p => p.moi); infoSalon(); }
 // ---- salon ----
 function salon() {
   if (!X || X.G) return; surDeck = () => { if (X.hote) { X.pl[X.moi].d = monD4(); infoSalon(); } else { Net.send({ t: 'deck', d: monD4() }); salon(); } };
-  const siege = i => { const p = X.pl[i], moi = i === X.moi; return `<button class="siege ${p.bot ? 'libre' : ''} ${moi ? 'moi' : ''}" style="--c:var(--${p.d?.type || 'n'})" ${p.bot ? `data-t4="place:${i}"` : 'disabled'}>${p.d && !p.bot ? `<img src="${im(LEAD[p.d.lead].id, 'webp')}" alt="">` : '<i>+</i>'}<span><b>${p.bot ? 'Place libre' : esc(p.nom)}${moi ? ' (toi)' : ''}</b>${p.bot ? 'Ordinateur. Touche pour t’asseoir ici.' : `${T[p.d.type].nom}, ${LEAD[p.d.lead].nom}`}</span></button>`; };
+  const siege = i => { const p = X.pl[i], moi = i === X.moi; return `<button class="siege ${p.bot ? 'libre' : ''} ${moi ? 'moi' : ''}" style="--c:var(--${p.d?.type || 'n'})" ${p.bot ? `data-t4="place:${i}"` : 'disabled'}>${p.d && !p.bot ? `<img src="${avatar(p.av)}" alt="">` : '<i>+</i>'}<span><b>${p.bot ? 'Place libre' : esc(p.nom)}${moi ? ' (toi)' : ''}</b>${p.bot ? 'Ordinateur. Touche pour t’asseoir ici.' : `<small>${titreDe(p.ti)}</small>${T[p.d.type].nom}, ${LEAD[p.d.lead].nom}`}</span></button>`; };
   const n = X.pl.filter(p => !p.bot).length;
   app.innerHTML = `<div class="page avecbarre">${head('Salon', '<button class="btn" data-t4="fuir">Quitter</button>', 'online')}
   <div class="codebox"><span>Code à envoyer à tes amis</span><b>${X.pret || !X.hote ? X.code : '…'}</b>${X.hote ? '<button class="btn" data-t4="copiercode">Copier</button>' : ''}</div>
@@ -81,7 +81,7 @@ function salon() {
 // ---- début : distribution et échange de cartes ----
 function lancer4() {
   const noms = BOTS.filter(n => !X.pl.some(p => p.nom === n)).sort(() => Math.random() - .5);
-  X.pl = X.pl.map(p => p.bot ? { nom: noms.pop(), d: hasardD4(), bot: true } : p); const seed = Math.random() * 2 ** 31 | 0, js = X.pl.map(p => ({ nom: p.nom, d: p.d, bot: p.bot }));
+  X.pl = X.pl.map(p => p.bot ? { nom: noms[0], av: avBot(noms.shift()), ti: '', d: hasardD4(), bot: true } : p); const seed = Math.random() * 2 ** 31 | 0, js = X.pl.map(p => ({ nom: p.nom, av: p.av, ti: p.ti, d: p.d, bot: p.bot }));
   if (X.net) X.pl.forEach((p, i) => p.id && Net.a(p.id, { t: 'go', js, seed, duo: X.duo, moi: i })); debut4(seed);
 }
 function debut4(seed) {
@@ -128,7 +128,7 @@ async function jouer4(i, a) {
 }
 // ---- fin de manche et fin de partie ----
 const coul = i => X.duo ? i % 2 ? 'eqb' : 'eqr' : '';
-function tableau(L) { return `<div class="class4">${L.map(([rg, i, a, b]) => `<div class="${i === X.me ? 'moi' : ''} ${coul(i)}"><b>${rg}</b><img src="${im(LEAD[X.G.p[i].lead].id, 'webp')}" alt=""><span>${esc(X.G.p[i].nom)}</span><em>${a}</em><strong>${b}</strong></div>`).join('')}</div>`; }
+function tableau(L) { return `<div class="class4">${L.map(([rg, i, a, b]) => `<div class="${i === X.me ? 'moi' : ''} ${coul(i)}"><b>${rg}</b><img src="${avatar(X.pl[i].av)}" alt=""><span>${esc(X.G.p[i].nom)}</span><em>${a}</em><strong>${b}</strong></div>`).join('')}</div>`; }
 const ordre = r => [0, 1, 2, 3].sort((a, b) => r[a] - r[b]), RG = ['1er', '2e', '3e', '4e'];
 function finManche4() {
   const G = X.G; X.pause = true; M4.endRound(G); const e = G.ev.find(e => e.t === 'round'), me = X.me, bien = e.gagne[me]; snd(bien ? 'win' : 'lose');
@@ -155,11 +155,11 @@ function draw4() {
   const G = X.G, me = X.me, my = mien4(), sc = G.p.map((_, i) => E.score(G, i)), rg = M4.rangs(sc, G.p.map(p => p.type === 'dragon')), sm = small();
   const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => card(c.k, { pw: P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen4.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${G.weather[r] ? `<span class="wx ${r}"></span>` : ''}</div>`; };
   const quart = (i, haut) => { const p = G.p[i], L = LEAD[p.lead], tour = G.turn === i && !X.mull && !G.fin && !G.over && !p.passed;
-    return `<section class="q4 ${i === me ? 'moi' : ''} ${tour ? 'tour' : ''} ${p.passed ? 'passe' : ''} ${coul(i)} ${i === X.foc ? 'foc' : ''}" style="--c:var(--${p.type});--d:${T[p.type].deep}" data-q4="${i}"><header><button class="l4 ${p.used ? 'used' : ''} ${i === me && my && M4.canLeader(G, i) ? 'can' : ''}" data-t4="lead:${i}" aria-label="Leader ${L.nom}"><img src="${im(L.id, 'webp')}" alt=""></button><div class="n4"><b>${i === me ? 'Toi' : esc(p.nom)}</b><span>${p.passed ? '<u>A passé</u>' : tour ? '<u>Joue</u>' : ''}<i title="Cartes en main">${IC.copie}${p.hand.length}</i>${G.duo ? '' : `<i class="pts" title="Points">${p.pts} pt${p.pts > 1 ? 's' : ''}</i>`}</span></div><button class="d4b" data-t4="disc:${i}" aria-label="Défausse de ${esc(p.nom)}">${IC.vengeur}${p.disc.length}</button>${G.duo ? '' : `<em class="rg r${rg[i]}">${RG[rg[i]]}</em>`}<strong>${sc[i]}</strong>${tour && X.net && !X.pl[i].bot ? `<s style="animation-duration:${LIMITE}s"></s>` : ''}</header><div class="r3">${(haut ? ['s', 'd', 'c'] : RS).map((r, n) => row(i, r, haut ? n : n + 3)).join('')}</div></section>`; };
+    return `<section class="q4 ${i === me ? 'moi' : ''} ${tour ? 'tour' : ''} ${p.passed ? 'passe' : ''} ${coul(i)} ${i === X.foc ? 'foc' : ''}" style="--c:var(--${p.type});--d:${T[p.type].deep}" data-q4="${i}"><header><button class="l4 ${p.used ? 'used' : ''} ${i === me && my && M4.canLeader(G, i) ? 'can' : ''}" data-t4="lead:${i}" aria-label="Leader ${L.nom}"><img src="${im(L.id, 'webp')}" alt=""></button>${rond(X.pl[i].av)}<div class="n4"><b>${i === me ? 'Toi' : esc(p.nom)}</b><span>${p.passed ? '<u>A passé</u>' : tour ? '<u>Joue</u>' : ''}<i title="Cartes en main">${IC.copie}${p.hand.length}</i>${G.duo ? '' : `<i class="pts" title="Points">${p.pts} pt${p.pts > 1 ? 's' : ''}</i>`}</span></div><button class="d4b" data-t4="disc:${i}" aria-label="Défausse de ${esc(p.nom)}">${IC.vengeur}${p.disc.length}</button>${G.duo ? '' : `<em class="rg r${rg[i]}">${RG[rg[i]]}</em>`}<strong>${sc[i]}</strong>${tour && X.net && !X.pl[i].bot ? `<s style="animation-duration:${LIMITE}s"></s>` : ''}</header><div class="r3">${(haut ? ['s', 'd', 'c'] : RS).map((r, n) => row(i, r, haut ? n : n + 3)).join('')}</div></section>`; };
   const pl = places(), W = Object.keys(G.weather).map(r => SPE[{ c: 'grele', d: 'brume', s: 'sable' }[r]].nom), eq = k => sc[k] + sc[k + 2], moiEq = me % 2;
   const centre = `<div class="centre4">${G.duo ? `<b class="eq${moiEq ? 'b' : 'r'}">${eq(moiEq)}</b><span>Manche ${G.round}<small>${'●'.repeat(G.p[me].gems)}${'○'.repeat(2 - G.p[me].gems)} contre ${'●'.repeat(G.p[(me + 1) % 4].gems)}${'○'.repeat(2 - G.p[(me + 1) % 4].gems)}</small></span><b class="eq${moiEq ? 'r' : 'b'}">${eq(1 - moiEq)}</b>` : `<span>Manche ${Math.min(G.round, MANCHES4)} sur ${MANCHES4}</span>`}${W.length ? `<em>${W.join(', ')}</em>` : ''}</div>`;
   const sx = $('.hand')?.scrollLeft || 0, moi = G.p[me], etat = my ? 'À toi de jouer' : X.pause || G.over ? '' : moi.passed ? 'Tu as passé' : `${esc(G.p[G.turn].nom)} joue…`;
-  const tours = sm ? `<div class="onglets">${pl.filter(i => i !== me).map(i => { const p = G.p[i]; return `<button class="${i === X.foc ? 'on' : ''} ${G.turn === i ? 'tour' : ''} ${p.passed ? 'passe' : ''} ${coul(i)}" style="--c:var(--${p.type})" data-t4="foc:${i}" data-q4="${i}"><b>${esc(p.nom)}</b><strong>${sc[i]}</strong><small>${p.passed ? 'A passé' : `${p.hand.length} cartes`}${G.duo ? i === M4.allie(G, me) ? ', allié' : '' : `, ${p.pts} pt${p.pts > 1 ? 's' : ''}`}</small></button>`; }).join('')}</div>` : '';
+  const tours = sm ? `<div class="onglets">${pl.filter(i => i !== me).map(i => { const p = G.p[i]; return `<button class="${i === X.foc ? 'on' : ''} ${G.turn === i ? 'tour' : ''} ${p.passed ? 'passe' : ''} ${coul(i)}" style="--c:var(--${p.type})" data-t4="foc:${i}" data-q4="${i}"><b>${rond(X.pl[i].av)}${esc(p.nom)}</b><strong>${sc[i]}</strong><small>${p.passed ? 'A passé' : `${p.hand.length} cartes`}${G.duo ? i === M4.allie(G, me) ? ', allié' : '' : `, ${p.pts} pt${p.pts > 1 ? 's' : ''}`}</small></button>`; }).join('')}</div>` : '';
   app.innerHTML = `<div class="d4 ${G.duo ? 'duo' : ''}">${tours}<div class="board b4"><div class="rows tout">${sm ? quart(X.foc, true) + quart(me, false) : pl.map((i, n) => quart(i, n < 2)).join('')}</div>${sm ? '' : '<span class="cadre"></span>'}${centre}</div>
   <div class="bas4"><div class="act4"><span class="st">${etat}</span><button class="btn red" data-t4="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-t4="menu">Menu</button></div><div class="hand">${[...moi.hand].sort((a, b) => !!C[a.k].spe - !!C[b.k].spe || C[a.k].pow - C[b.k].pow || (a.k < b.k ? -1 : 1)).map(c => card(c.k, { at: `data-h4="${c.u}"` })).join('')}</div></div>
   <div class="right"><div class="info"></div><div class="log">${X.log.slice(0, 5).map(esc).join('<br>')}</div></div></div>`;
@@ -235,5 +235,4 @@ addEventListener('click', e => {
   if (c) { const i = +q.dataset.q4, r = c.closest('.row').dataset.row, o = X.G.p[i].rows[r].find(o => o.u === +c.dataset.u); if (o) small() ? fiche(o.k, '', { c: o, pw: E.rowPow(X.G, i, r)[o.u] }) : info4(o.k, null, o); }
 });
 addEventListener('pointerover', e => { if (!X?.G || e.pointerType !== 'mouse' || small() || X.sel != null) return; const b = e.target.closest('.hand .card,.b4 .card'); if (b) { const c = b.dataset.u && X.G.p.flatMap(p => RS.flatMap(r => p.rows[r])).find(c => c.u === +b.dataset.u); info4(b.dataset.k, null, c || null); } });
-addEventListener('input', e => { if (e.target.id === 'pseudo') { S.pseudo = e.target.value.trim().slice(0, 12); save(); } });
 addEventListener('resize', () => { if (X?.G && !X.busy) draw4(); });

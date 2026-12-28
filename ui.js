@@ -120,6 +120,32 @@ function exploits() {
   for (const e of n) { S.ex.push(e.id); const g = S.types.length ? rewards(S.own, S.last || S.types[0]).slice(-2) : []; for (const k of g) addCards({ [k]: 1 }); h += `<div class="exo"><img src="${im(e.img, 'webp')}" alt=""><p><b>Exploit : ${e.nom}</b>${g.length ? `<br>Tu gagnes ${g.map(k => C[k].nom).join(' et ')}.` : ''}</p></div>`; }
   if (n.length) save(); return h;
 }
+// ---- profil : nom, avatar et titre, montrés aux autres joueurs ----
+const AV0 = '133', TITRE0 = 'Nouveau venu';
+const avatar = k => im(k, 'webp') || im(AV0, 'webp');
+const titreDe = id => EXPL.find(e => e.id === id)?.nom || TITRE0;
+const monProf = () => ({ nom: (S.pseudo || '').trim() || 'Joueur', av: im(S.avatar, 'webp') ? S.avatar : AV0, ti: S.ex.includes(S.titre) ? S.titre : '' });
+// profil reçu d'un autre joueur : on ne garde que ce qui existe dans le jeu
+const okProf = p => ({ nom: String(p?.nom || '').trim().slice(0, 12) || 'Joueur', av: typeof p?.av === 'string' && AVATARS().some(g => g.L.some(a => a.k === p.av)) ? p.av : AV0, ti: EXPL.some(e => e.id === p?.ti) ? p.ti : '' });
+// avatars : les portraits des dresseurs (images dr0, dr1…) dès qu'ils existent, puis toutes les cartes par type
+let avs = null;
+const AVATARS = () => avs ||= [
+  { id: 'dr', nom: 'Dresseurs', L: FOES.map((f, i) => ({ k: 'dr' + i, nom: f.nom })) },
+  ...Object.keys(T).map(t => ({ id: t, nom: T[t].nom, L: [...leadsOf(t).map(k => ({ k: String(LEAD[k].id), nom: LEAD[k].nom })), ...Object.values(C).filter(d => !d.spe && d.t[0] === t).sort((a, b) => b.pow - a.pow || a.id - b.id).flatMap(d => [{ k: String(d.id), nom: d.nom }, ...(d.rage || []).map(r => ({ k: String(r.id), nom: r.nom }))])] })),
+  { id: 'n', nom: 'Neutres', L: Object.values(C).filter(d => !d.spe && d.t[0] === 'n').map(d => ({ k: String(d.id), nom: d.nom })) }
+].map(g => ({ ...g, L: g.L.filter(a => im(a.k, 'webp')) })).filter(g => g.L.length);
+const rond = (k, c = '') => `<img class="av ${c}" src="${avatar(k)}" alt="">`;
+const badge = p => `<button class="pbadge" data-go="profil" aria-label="Mon profil">${rond(p.av)}<span><b>${esc(p.nom)}</b><small>${titreDe(p.ti)}</small></span></button>`;
+let Pf = {};
+function profil() {
+  surDeck = null; const p = monProf(), G = AVATARS(), g = G.find(x => x.id === Pf.g) || G.find(x => x.L.some(a => a.k === p.av)) || G[0], w = S.st.win || 0, n = S.st.duel || 0, fav = Object.entries(S.wins).sort((a, b) => b[1] - a[1])[0], [l, tot] = collec(); Pf.g = g.id;
+  app.innerHTML = `<div class="page">${head('Mon profil', '<button class="btn red" data-go="home">Terminé</button>')}
+  <section class="carteid"><div class="grandav">${rond(p.av)}</div><div><label>Ton nom<input id="pseudo" maxlength="12" autocomplete="off" placeholder="Joueur" value="${esc(S.pseudo || '')}"></label><label>Ton titre<select id="titre"><option value="">${TITRE0}</option>${EXPL.map(e => `<option value="${e.id}" ${S.ex.includes(e.id) ? '' : 'disabled'} ${e.id === p.ti ? 'selected' : ''}>${e.nom}${S.ex.includes(e.id) ? '' : ' (à débloquer)'}</option>`).join('')}</select></label></div>
+  <dl><div><dt>Duels gagnés</dt><dd>${w}<small> sur ${n}</small></dd></div><div><dt>Type favori</dt><dd>${fav && fav[1] ? T[fav[0]].nom : 'Aucun'}</dd></div><div><dt>Collection</dt><dd>${l}<small> sur ${tot}</small></dd></div><div><dt>Exploits</dt><dd>${S.ex.length}<small> sur ${EXPL.length}</small></dd></div></dl></section>
+  <h3 class="st3">Choisis ton avatar</h3><div class="avtabs" role="group" aria-label="Familles d’avatars">${G.map(x => `<button class="${x === g ? 'on' : ''}" style="--c:var(--${T[x.id] ? x.id : 'n'})" data-avg="${x.id}">${x.nom}</button>`).join('')}</div>
+  <div class="avs">${g.L.map(a => `<button class="${a.k === p.av ? 'on' : ''}" data-av="${a.k}" aria-pressed="${a.k === p.av}">${rond(a.k)}<span>${a.nom}</span></button>`).join('')}</div>
+  <p class="intro" style="margin-top:20px">Ton profil est montré aux autres dans les duels à deux et à la table à quatre. Il est gardé avec ta partie, et le code de Sauvegarde l’emporte aussi.</p></div>`;
+}
 function pageExploits() {
   exploits();
   app.innerHTML = `<div class="page">${head('Exploits', `<span>${S.ex.length} / ${EXPL.length}</span>`, 'adv')}<p class="intro">Chaque exploit réussi t’offre 2 cartes. Ils comptent dans tous les modes.</p><div class="exs">${EXPL.map(e => { const ok = S.ex.includes(e.id), v = Math.min(e.v(), e.but); return `<div class="exl ${ok ? 'ok' : ''}"><img src="${im(e.img, 'webp')}" alt=""><div><b>${e.nom}</b><p>${e.txt}</p>${ok ? '<strong>Réussi</strong>' : `<div class="jauge"><span></span><b>${v}${e.pc ? ' %' : ''} / ${e.but}${e.pc ? ' %' : ''}</b><i><i style="width:${v / e.but * 100}%"></i></i></div>`}</div></div>`; }).join('')}</div></div>`;
@@ -132,7 +158,7 @@ function lireCode(t) {
   const o = (a, k) => Object.hasOwn(a, k), nb = (x, m) => Math.max(0, Math.min(m, Math.floor(+x) || 0)), cartes = (d, t) => Object.fromEntries(Object.entries(d || {}).filter(([k]) => o(C, k) && (!t || inType(k, t))).map(([k, n]) => [k, nb(n, C[k].n)]).filter(e => e[1]));
   const types = (Array.isArray(j.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], own = cartes(j.own), n = {};
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel', 'rage', 'charme'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
-  return { v: 1, own, types, step: nb(j.step, FOES.length), snd: j.snd !== false, mus: j.mus !== false, tuto: true, last: types.includes(j.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])),
+  return { v: 1, own, types, step: nb(j.step, FOES.length), pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, last: types.includes(j.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])),
     free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) };
 }
 const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
@@ -149,7 +175,7 @@ const collec = () => { const tot = Object.values(C).reduce((a, c) => a + c.n, 0)
 function home() {
   D = null; shut(); const f = FOES[S.step], neuf = !S.types.length;
   const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}">${go === 'quatre' ? sv('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>') : (NAVI.find(n => n[0] === go) || NAVI[1])[2]}<b>${t}</b><span>${d}</span></button>`;
-  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('quatre', 'Table à quatre', 'Chacun pour soi ou 2 contre 2')}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.</small></div>`;
+  app.innerHTML = `<div class="home">${badge(monProf())}<h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('quatre', 'Table à quatre', 'Chacun pour soi ou 2 contre 2')}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.</small></div>`;
 }
 // barre de navigation (en haut sur ordinateur, en bas sur téléphone) et titre de la page
 const head = (t, x = '', k = '') => `<nav class="navi" aria-label="Menu">${NAVI.map(([g, n, i]) => `<button data-go="${g}" ${g === k ? 'class="on" aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><div class="top"><h2>${t}</h2>${x}</div>`;
@@ -184,7 +210,7 @@ function deckPick(title, go, extra = '') {           // choix du deck avant un d
   popup(`${extra}<div class="tuiles">${S.types.map(t => { const c = cnt(S.decks[t]); return tuile({ t, on: t === pre.t, img: LEAD[S.leads[t]].id, nom: T[t].nom, sous: c.ok ? `Puissance ${c.p}` : 'À compléter', at: `data-pt="${t}"` }); }).join('')}</div>${c.ok ? '' : `<p class="bad">Ce deck n’est pas valable : il faut au moins ${MIN_U} Pokémon et ${MAX_S} spéciales au plus.</p>`}<div class="acts"><button class="btn red" data-x="go" ${c.ok ? '' : 'disabled'}>Combattre</button><button class="btn lite" data-x="modif">Modifier ce deck</button><button class="btn lite" data-x="shut">Annuler</button></div>`, 'duelbox');
   pre.again = () => deckPick(title, go, extra); pre.go = () => { S.last = pre.t; go({ type: pre.t, lead: S.leads[pre.t], cards: flat(S.decks[pre.t]), nom: 'Toi' }); };
 }
-const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
+const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, av: im('dr' + i, 'webp') ? 'dr' + i : String(f.img), cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${im(f.img, 'webp')}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
 
 // ---- duel rapide ----
 let Q = { a: 'feu', b: 'eau', la: 'hooh', lb: 'kyogre', lv: 2 };
@@ -309,7 +335,7 @@ function rules() {
 // D = {G, me (0/1), ctx, sel, log, busy}. Le joueur local est toujours affiché en bas.
 let D = null, X = null, tk = 0;   // X : table à quatre (table.js)
 function start(ds, ctx, seed = Math.random() * 2 ** 31 | 0, me = 0) {
-  const G = E.create(ds, seed); D = { G, me, ctx, sel: null, log: [], busy: false, mull: true, id: ++tk }; if (!ctx.net) aiMull(G, 1);
+  const G = E.create(ds, seed); G.p.forEach((p, i) => { p.av = ds[i].av || (i === me ? monProf().av : null); }); D = { G, me, ctx, sel: null, log: [], busy: false, mull: true, id: ++tk }; if (!ctx.net) aiMull(G, 1);
   draw(); mull();
 }
 function mull(s = [], last) {
@@ -410,7 +436,7 @@ let seen = new Set(), seenId = 0;
 function draw() {
   const G = D.G, me = D.me, op = 1 - me, my = G.turn === me && !G.fin && !G.over && !D.mull, sc = [E.score(G, 0), E.score(G, 1)];
   if (seenId !== D.id) { seen = new Set(); seenId = D.id; }
-  const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span>${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${'<i></i>'.repeat(p.hand.length)}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="pasf" style="--c:var(--${p.type})" title="${T[p.type].pas}">${pasEtat(p)}</div><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
+  const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span class="qui">${p.av ? rond(p.av) : ''}${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${'<i></i>'.repeat(p.hand.length)}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="pasf" style="--c:var(--${p.type})" title="${T[p.type].pas}">${pasEtat(p)}</div><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
   const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}${p.rage?.[r] ? ', en rage' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => card(c.k, { pw: P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
   const W = Object.keys(G.weather).map(r => ({ c: 'grele', d: 'brume', s: 'sable' }[r]));
   const sx = $('.hand')?.scrollLeft || 0;
@@ -479,45 +505,45 @@ let N = {}, surDeck = null;       // surDeck : page à redessiner quand on chang
 const sousEnLigne = k => `<div class="seg large" role="group" aria-label="Mode en ligne"><button class="${k === 2 ? 'on' : ''}" data-go="online">À deux</button><button class="${k === 4 ? 'on' : ''}" data-go="quatre">À quatre</button></div>`;
 function online(msg = '') {
   Net.close(); N = {}; surDeck = null;
-  app.innerHTML = `<div class="page">${head('Duel à deux', sousEnLigne(2), 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}<p class="intro">Toutes les cartes du jeu sont débloquées pour les deux joueurs.</p>${choixDeck()}<div class="two" style="margin-top:20px"><div class="panneau parch"><h3>Inviter un ami</h3><p>Tu obtiens un code à lui envoyer.</p><button class="btn red" data-x="host">Créer une partie</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="code" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-x="join">Rejoindre</button></div></div></div></div>`;
+  app.innerHTML = `<div class="page">${head('Duel à deux', sousEnLigne(2), 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}${badge(monProf())}<p class="intro">Toutes les cartes du jeu sont débloquées pour les deux joueurs.</p>${choixDeck()}<div class="two" style="margin-top:20px"><div class="panneau parch"><h3>Inviter un ami</h3><p>Tu obtiens un code à lui envoyer.</p><button class="btn red" data-x="host">Créer une partie</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="code" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-x="join">Rejoindre</button></div></div></div></div>`;
 }
 function connect(host) {
   const code = host ? Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('') : $('#code').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
   const z = monDeck(); N = { host, d: { type: z.t, lead: z.lead, cards: z.cards } };
   popup(host ? `<h3>Envoie ce code à ton ami</h3><p class="gros" style="letter-spacing:4px">${code}</p><p>Le duel démarre dès qu’il l’a entré. Garde cette page ouverte.</p><button class="btn lite" data-go="online">Annuler</button>` : `<h3>Connexion…</h3><button class="btn lite" data-go="online">Annuler</button>`);
-  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d, v: VERSION }); }, msg: netMsg, fail: m => setTimeout(() => { if (D?.G.over) { N.parti = true; const b = $('[data-x=re]'); if (b) { b.disabled = true; b.textContent = 'Ton ami est parti'; } return; } if (!D && !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
+  Net.open(code, host, { open: () => { if (!host) Net.send({ t: 'deck', d: N.d, p: monProf(), v: VERSION }); }, msg: netMsg, fail: m => setTimeout(() => { if (D?.G.over) { N.parti = true; const b = $('[data-x=re]'); if (b) { b.disabled = true; b.textContent = 'Ton ami est parti'; } return; } if (!D && !N.d) return; D = null; shut(); online(m); }, D ? 2500 : 0) });
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 19;
+const VERSION = 20;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
   if ((m.t === 'deck' || m.t === 'start') && !D && m.v !== VERSION) { if (m.t === 'deck') Net.send({ t: 'vieux' }); return setTimeout(() => { N = {}; shut(); online(vieux); }, 300); }
   if (m.t === 'vieux' && !D) { shut(); return online(vieux); }
-  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { N.o = m.d; const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); netGo([N.d, m.d], seed, 0); }
+  if (m.t === 'deck' && N.host && !D && okDeck(m.d)) { N.o = m.d; N.op = okProf(m.p); const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, p: monProf(), seed, v: VERSION }); netGo([N.d, m.d], seed, 0); }
   if (m.t === 'start' && !N.host && D?.G.over) { N.moi = N.lui = false; D = null; }
   if (m.t === 're') { N.lui = true; toast('Ton ami veut une revanche !'); revanche(); }
   if (m.t === 'emo' && D && Object.hasOwn(EMO, m.n)) emo(m.n, false);
-  if (m.t === 'start' && !N.host && !D && okDeck(m.d)) netGo([m.d, N.d], m.seed, 1);
+  if (m.t === 'start' && !N.host && !D && okDeck(m.d)) { N.op = okProf(m.p); netGo([m.d, N.d], m.seed, 1); }
   if (m.t === 'mull' && D && Array.isArray(m.us)) { D.theirs = m.us; mullNet(); }
   if (m.t === 'act' && D) { if (D.mull) (D.wait ||= []).push(m); else netAct(m); }
   if (m.t === 'cont' && D) D.G.fin && endRound();
 }
 function revanche() {
   if (!N.moi || !N.lui || !N.host || !D?.G.over) return;
-  N.moi = N.lui = false; const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, seed, v: VERSION }); D = null; netGo([N.d, N.o], seed, 0);
+  N.moi = N.lui = false; const seed = Math.random() * 2 ** 31 | 0; Net.send({ t: 'start', d: N.d, p: monProf(), seed, v: VERSION }); D = null; netGo([N.d, N.o], seed, 0);
 }
 const EMO = { bien: ['Bien joué !', 311], aie: ['Aïe aïe aïe…', 54], fort: ['Trop facile !', 6], reflechi: ['Je réfléchis…', 133], ami: ['Santé !', 241], peur: ['Oh non !', 129] };
 function emo(n, moi) { const [t, i] = EMO[n], e = FX.add(`<img src="${im(i, 'webp')}" alt=""><b>${t}</b>`, 'emo ' + (moi ? 'moi' : '')); setTimeout(() => e.remove(), 2600); }
 const choixEmo = () => popup(`<h3>Réagir</h3><div class="emos">${Object.entries(EMO).map(([k, [t, i]]) => `<button data-x="emo:${k}"><img src="${im(i, 'webp')}" alt=""><b>${t}</b></button>`).join('')}</div><button class="btn lite" data-x="shut">Fermer</button>`);
-function netGo(ds, seed, me) { start(ds.map((d, i) => toPlay({ t: d.type, lead: d.lead, cards: d.cards }, i === me ? 'Toi' : 'Ton ami')), { mode: 'net', net: 1 }, seed, me); }
+function netGo(ds, seed, me) { start(ds.map((d, i) => ({ ...toPlay({ t: d.type, lead: d.lead, cards: d.cards }, i === me ? 'Toi' : N.op.nom), av: i === me ? monProf().av : N.op.av, ti: i === me ? '' : N.op.ti })), { mode: 'net', net: 1 }, seed, me); }
 // un coup reçu pendant une animation ou avant la fin de manche attend son tour
 function netAct(m) { (D.q ||= []).push(m); flush(); }
 function flush() { if (!D?.q?.length || D.busy || D.G.fin || D.mull) return; const m = D.q.shift(); if (D.G.turn !== D.me) doAct(m.a, true); }
 
 // ---- événements ----
-const GO = { home, adv, exploits: pageExploits, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online, quatre: () => quatre() };
+const GO = { home, adv, exploits: pageExploits, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online, profil, quatre: () => quatre() };
 addEventListener('click', e => {
   const b = e.target.closest('button,[data-row].ok,[data-u]'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.go) { if (X) quitter4(); surDeck = null; if (D?.ctx.net) Net.close(); if (d.go !== 'resume') { shut(); D = null; } $('#toast').innerHTML = ''; GO[d.go](); if (d.go !== 'decks') scrollTo(0, 0); return; }
@@ -525,6 +551,8 @@ addEventListener('click', e => {
   if (d.foe) { D = null; adv(); return foePick(+d.foe); }
   if (d.pt) { pre.t = d.pt; return pre.again(); }
   if (d.q) { const [k, v] = d.q.split(':'); if (k === 'lv') Q.lv = +v; else if (k === 'd') Q.d = +v; else { if (k === 'a') Q.d = null; Q[k] = v; if (k.length === 1 && v !== '?') Q['l' + k] = leadsOf(v)[0]; } return surDeck ? surDeck() : $('#code') ? online() : quick(); }
+  if (d.avg) { Pf.g = d.avg; const y = scrollY; profil(); return scrollTo(0, y); }
+  if (d.av) { S.avatar = d.av; save(); snd('play'); const y = scrollY, x = $('.avtabs').scrollLeft; profil(); $('.avtabs').scrollLeft = x; return scrollTo(0, y); }
   if (d.rg) { ongl = d.rg; rules(); return scrollTo(0, 0); } if (d.bo) { B[d.bo] = !B[d.bo]; return majGrille(); }
   if (d.bt) { B.t = d.bt; return decks(); } if (d.bf) { B.f = d.bf; return majGrille(); } if (d.br) { B.r = B.r === d.br ? '' : d.br; if (B.f === 'spe') B.f = 'tout'; return majGrille(); } if (d.ld) { cur().lead = d.ld; save(); return decks(); }
   if ((d.add || d.rm) && $('#grille')) {
@@ -571,7 +599,7 @@ addEventListener('click', e => {
     quit: () => popup(`<h3>Quitter le duel ?</h3><p>${D.ctx.net ? 'La partie avec ton ami s’arrêtera.' : 'Tu pourras le reprendre depuis l’accueil.'}</p><div class="acts"><button class="btn red" data-x="bye">Quitter</button><button class="btn lite" data-x="shut">Continuer</button></div>`),
     bye: () => { Net.close(); home(); }, host: () => connect(true), join: () => connect(false) })[d.x]?.();
 });
-addEventListener('input', e => { if (e.target.id === 'bq') { B.q = e.target.value; majGrille(); } if (e.target.id === 'btri') { B.tri = e.target.value; majGrille(); } if (e.target.id === 'nomd' && B.i != null) { S.free[B.i].nom = e.target.value.trim() || 'Sans nom'; save(); } });
+addEventListener('input', e => { if (e.target.id === 'pseudo') { S.pseudo = e.target.value.trim().slice(0, 12); save(); } if (e.target.id === 'titre') { S.titre = e.target.value; save(); } if (e.target.id === 'bq') { B.q = e.target.value; majGrille(); } if (e.target.id === 'btri') { B.tri = e.target.value; majGrille(); } if (e.target.id === 'nomd' && B.i != null) { S.free[B.i].nom = e.target.value.trim() || 'Sans nom'; save(); } });
 let dr = null;
 addEventListener('pointerdown', e => { const b = e.target.closest('[data-h]'); if (b && D && !modal.innerHTML && !dr) dr = { u: +b.dataset.h, k: b.dataset.k, x: e.clientX, y: e.clientY, id: e.pointerId, b }; });
 addEventListener('pointermove', e => {
