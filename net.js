@@ -19,5 +19,31 @@ const Net = {
     let pris = false;
     if (host) P.on('connection', c => { if (pris) return c.close(); pris = true; lie(c); }); else P.on('open', () => lie(P.connect(this.id(code), { reliable: true })));
     P.on('error', e => fini || on.fail(e.type === 'peer-unavailable' ? 'Aucune partie avec ce code. Vérifie-le avec ton ami.' : 'La connexion a échoué. Réessaie.'));
+  },
+  // Table à quatre : l'hôte est relié à chaque invité. on = {pret, arrive(id), part(id), msg(m, id), fail, muet(id), revient(id)}
+  // Net.send(m) : l'hôte écrit à tous, un invité écrit à l'hôte. Net.a(id, m) : l'hôte écrit à un seul.
+  async salle(code, host, on) {
+    const nom = this.id('t4' + code);
+    if (/[?&]test/.test(location.search)) {
+      const b = new BroadcastChannel(nom), moi = Math.random().toString(36).slice(2), vus = new Set(); let lie = false;
+      const env = (m, a) => b.postMessage({ de: moi, a, m, host }); this.send = m => env(m, host ? 'tous' : 'hote'); this.a = (id, m) => env(m, id); this.stop = () => { env({ t: '_bye' }, host ? 'tous' : 'hote'); b.close(); };
+      b.onmessage = ({ data: { de, a, m } }) => {
+        if (a !== moi && a !== (host ? 'hote' : 'tous')) return;
+        if (host) { if (m.t === '_bye') { if (vus.delete(de)) on.part(de); } else if (m.t === '_hi') { vus.add(de); this.a(de, { t: '_ok' }); on.arrive(de); } else if (vus.has(de)) on.msg(m, de); }
+        else if (m.t === '_ok') { lie = true; on.pret(); } else if (m.t === '_bye') on.fail('L’hôte a quitté la table.'); else if (lie) on.msg(m);
+      };
+      if (host) on.pret(); else { this.send({ t: '_hi' }); setTimeout(() => lie || on.fail('Aucune table avec ce code. Vérifie-le avec ton ami.'), 2500); } return;
+    }
+    try { await this.lib(); } catch { return on.fail('Le service de connexion ne répond pas. Réessaie dans un instant.'); }
+    const P = host ? new Peer(nom) : new Peer(), L = new Map(), vu = new Map(), muets = new Set(); let fini = false, tic = Date.now(); const fin = m => { if (fini) return; this.stop(); on.fail(m); };
+    // signe de vie toutes les 4 secondes ; si notre propre page a été mise en veille, on remet les compteurs à zéro
+    const vie = setInterval(() => { const t = Date.now(), gel = t - tic > 9000; tic = t; if (gel) for (const k of vu.keys()) vu.set(k, t); this.send?.({ t: '_p' });
+      for (const [k, x] of vu) if (!host) { if (t - x > 16000) fin('L’hôte a quitté la table.'); } else if (t - x > 25000 && !muets.has(k)) { muets.add(k); on.muet?.(k); } }, 4000);
+    this.stop = () => { fini = true; clearInterval(vie); P.destroy(); };
+    if (host) {
+      this.send = m => L.forEach(c => c.open && c.send(m)); this.a = (id, m) => L.get(id)?.open && L.get(id).send(m); P.on('open', () => on.pret());
+      P.on('connection', c => { const id = c.connectionId, perdu = () => { vu.delete(id); muets.delete(id); if (L.delete(id) && !fini) on.part(id); }; c.on('open', () => { L.set(id, c); vu.set(id, Date.now()); on.arrive(id); }); c.on('data', m => { if (!L.has(id)) return; vu.set(id, Date.now()); if (muets.delete(id)) on.revient?.(id); if (m.t !== '_p') on.msg(m, id); }); c.on('close', perdu); c.on('error', perdu); });
+    } else P.on('open', () => { const c = P.connect(nom, { reliable: true }); c.on('open', () => { this.send = m => c.open && c.send(m); vu.set(0, Date.now()); on.pret(); }); c.on('data', m => { vu.set(0, Date.now()); if (m.t !== '_p') on.msg(m); }); c.on('close', () => fin('L’hôte a quitté la table.')); });
+    P.on('error', e => { if (fini) return; if (host && L.size && e.type !== 'unavailable-id') return; on.fail(e.type === 'peer-unavailable' ? 'Aucune table avec ce code. Vérifie-le avec ton ami.' : 'La connexion a échoué. Réessaie.'); });
   }
 };

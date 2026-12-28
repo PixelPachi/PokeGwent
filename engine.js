@@ -79,7 +79,7 @@ const E = {
     const d = C[c.k], o = 1 - i, t = E.best(G, o, d.ab === 'tir' ? RS : [d.row]); if (!t) return;
     const ev = { t: d.ab, i, from: c.u, to: t.c.u, k: c.k, k2: t.c.k };
     if (d.ab === 'tir') { G.ev.push({ ...ev, n: 3 }); E.hit(G, o, t, 3); }
-    if (d.ab === 'poison') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.psn = 1; }
+    if (d.ab === 'poison') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.psn = G.vue ? G.vue.i + 1 : 1; }
     if (d.ab === 'berceuse') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.slp = 1; }
     if (d.ab === 'pillage') { G.ev.push(ev); c.b += 2; E.hit(G, o, t, 2); }
     if (d.ab === 'duel') { const v = E.rowPow(G, i, d.row)[c.u]; G.ev.push(ev); if (v >= t.v) E.kill(G, o, t.r, t.c.u); if (v <= t.v) E.kill(G, i, d.row, c.u); }
@@ -93,12 +93,13 @@ const E = {
       if (x >= 0) { const [o] = p.rows[r].splice(x, 1); c.b = d.ab === 'sommeil' ? 0 : E.base(o) + o.b + EVO_BONUS; c.e = o.e || 0; c.st = [...o.st, { u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u }); }
       // pré-évolution espionne partie chez l'adversaire : elle quitte son camp, et l'évolution gagne seulement le bonus
       else if (C[d.evo].ab === 'espion') {
-        const w = G.p[1 - i]; for (const z of RS) { const y = w.rows[z].findIndex(o => o.k === d.evo); if (y >= 0) { const [o] = w.rows[z].splice(y, 1); c.b = EVO_BONUS; c.st = [{ u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u, esp: o.u }); break; } }
+        espion: for (const w of G.vue ? G.vue.tous.filter(q => q !== p) : [G.p[1 - i]]) for (const z of RS) { const y = w.rows[z].findIndex(o => o.k === d.evo && (!G.vue || o.par === G.vue.i)); if (y >= 0) { const [o] = w.rows[z].splice(y, 1); c.b = EVO_BONUS; c.st = [{ u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u, esp: o.u }); break espion; } }
       }
     }
     if (p.type === 'elek' && (p.first || p.charge) && !d.hero && side === i) { const n = (p.first ? 5 : 0) + (p.charge ? 5 : 0), ch = !!p.charge; if (ch) p.charge--; c.e = (c.e || 0) + n; G.ev.push({ t: 'statik', i, k: c.k, u: c.u, n, ch }); }
     p.first = false;
-    if (d.ab === 'copie') { let m = 0; for (const z of G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, E.base(x) + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
+    if (d.ab === 'copie') { let m = 0; for (const z of G.vue?.tous || G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, E.base(x) + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
+    if (G.vue && side !== i) c.par = G.vue.i;
     q.rows[d.row].push(c);
     if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage'].includes(d.ab)) E.strike(G, i, c);
     if (d.ab === 'charme') { const L = E.charmables(G, 1 - i), t = L.find(z => z.c.u === target) || L.find(z => z.c.co) || L[0]; if (t) E.coeur(G, i, t.c.u, c.u); }
@@ -167,7 +168,7 @@ const E = {
     if (a.t === 'pass') { p.passed = true; G.ev.push({ t: 'pass', i }); }
     else {
       // effets qui durent : le poison ronge, l'appétit grandit
-      for (const r of RS) { for (const c of G.p[1 - i].rows[r]) if (c.psn && E.base(c) + c.b + (c.e || 0) > 1) c.b--; if (a.t === 'play') for (const c of p.rows[r]) if (C[c.k].ab === 'appetit') c.b++; }
+      for (const r of RS) { for (const q of G.vue ? G.vue.tous : [G.p[1 - i]]) for (const c of q.rows[r]) if ((G.vue ? c.psn === G.vue.i + 1 : c.psn) && E.base(c) + c.b + (c.e || 0) > 1) c.b--; if (a.t === 'play') for (const c of p.rows[r]) if (C[c.k].ab === 'appetit') c.b++; }
     }
     if (a.t === 'leader') {
       p.used = true; G.ev.push({ t: 'leader', i });
@@ -203,15 +204,26 @@ const E = {
         if (d.boost) p.horn[d.boost] = 1;
         if (d.coeur) E.coeur(G, i, a.target);
         if (d.choix) E.rageRow(G, i, a.row);
-        if (c.k === 'explo') E.burn(G, [0, 1].flatMap(j => RS.map(r => [j, r])));
+        if (c.k === 'explo') { const g = G.vue?.g || G; E.burn(g, g.p.flatMap((_, j) => RS.map(r => [j, r]))); }
         if (c.k === 'rappel') for (const r of RS) { const x = p.rows[r].findIndex(o => o.u === a.target); if (x >= 0) { const [o] = p.rows[r].splice(x, 1); for (const s of o.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); p.hand.push({ u: o.u, k: o.k, b: 0, st: [] }); break; } }
         p.disc.push(c);
       }
     }
+    if (G.vue) return true;   // à quatre, la suite du tour est gérée par moteur4.js
     for (const q of [0, 1]) { const z = G.p[q]; if (!z.passed && !z.hand.length && !E.canLeader(G, q)) { z.passed = true; G.ev.push({ t: 'pass', i: q, vide: 1 }); } }
     if (G.p[0].passed && G.p[1].passed) G.fin = true;   // l'interface montre le résultat puis appelle endRound
     else if (!G.p[1 - i].passed) G.turn = 1 - i;
     return true;
+  },
+  // range le terrain d'un joueur en fin de manche ; renvoie ses cartes gagnées par Trésor
+  range(G, i, gagne, perd, e) {
+    const p = G.p[i]; let tr = 0;
+    let keep = null; const all = RS.flatMap(r => p.rows[r]);
+    if (p.type === 'plante' && all.length) { keep = all[Math.floor(E.rnd(G) * all.length)]; e.pas.push({ i, k: keep.k, t: 'plante' }); }
+    for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && gagne) tr++; E.toDisc(p, c); } } p.rows[r] = []; }
+    if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && gagne) tr++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
+    p.horn = {}; p.abri = {}; p.charge = 0; p.rage = p.type === 'combat' && perd ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
+    return tr;
   },
   endRound(G) {
     G.fin = false; G.ev = [];
@@ -223,14 +235,7 @@ const E = {
     if (w >= 0 && s[0] === s[1]) e.pas.push({ i: w, t: 'dragon' });
     const dead = G.p.map(p => p.gems <= 0);
     if (dead[0] || dead[1]) { G.over = { w: dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0 }; return; }
-    const tr = [0, 0];
-    G.p.forEach((p, i) => {
-      let keep = null; const all = RS.flatMap(r => p.rows[r]);
-      if (p.type === 'plante' && all.length) { keep = all[Math.floor(E.rnd(G) * all.length)]; e.pas.push({ i, k: keep.k, t: 'plante' }); }
-      for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && w === i) tr[i]++; E.toDisc(p, c); } } p.rows[r] = []; }
-      if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && w === i) tr[i]++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
-      p.horn = {}; p.abri = {}; p.charge = 0; p.rage = p.type === 'combat' && w !== i ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
-    });
+    const tr = G.p.map((p, i) => E.range(G, i, w === i, w !== i, e));
     G.p.forEach((p, i) => {
       if (tr[i] && p.deck.length) { E.draw(G, i, tr[i]); e.pas.push({ i, t: 'tresor' }); }
       if (p.type === 'eau' && w === i && p.deck.length) { E.draw(G, i, 1); e.pas.push({ i, t: 'eau' }); }
@@ -282,7 +287,7 @@ function rewards(own, t, rare) {
 // lv 1 à 3 : plus le niveau est bas, plus il se trompe.
 function aiMull(G, i) { const h = G.p[i].hand, seen = {}, bad = []; for (const c of h) { const d = C[c.k]; seen[c.k] = (seen[c.k] || 0) + 1; if (d.ab === 'horde' && seen[c.k] > 1) bad.push([0, c.u]); else if (!d.spe && d.pow <= 3 && !d.ab) bad.push([d.pow, c.u]); } E.mulligan(G, i, bad.sort((a, b) => a[0] - b[0]).map(b => b[1])); }
 function aiMove(G, lv) {
-  const i = G.turn, p = G.p[i], o = G.p[1 - i], me = E.score(G, i), op = E.score(G, 1 - i), lead = me - op, tie = p.type === 'dragon' && o.type !== 'dragon' ? 0 : 1;
+  const i = G.turn, p = G.p[i], o = G.p[1 - i], me = E.score(G, i) + (G.bonus?.[i] || 0), op = E.score(G, 1 - i) + (G.bonus?.[1 - i] || 0), lead = me - op, tie = p.type === 'dragon' && o.type !== 'dragon' ? 0 : 1;
   const dodo = RS.reduce((a, r) => a + p.rows[r].filter(c => C[c.k].ab === 'sommeil').reduce((s, c) => s + E.reveil(c), 0), 0);
   if (o.passed && lead + dodo >= tie) return { t: 'pass' };
   const acts = [], proies = E.charmables(G, 1 - i).filter((z, x) => x < 4 || z.c.co);
@@ -299,7 +304,7 @@ function aiMove(G, lv) {
     if (!E.legal(G, a)) continue;
     const H = JSON.parse(JSON.stringify(G)); H.p[1 - i].passed = false; H.p[1 - i].hand.push({ u: -1, k: 'zenith', b: 0, st: [] }); H.p[i].hand.push({ u: -2, k: 'zenith', b: 0, st: [] });
     E.act(H, a);
-    const gain = E.score(H, i) - E.score(H, 1 - i) - lead, c = a.t === 'play' ? p.hand.find(c => c.u === a.u) : null, d = c && C[c.k];
+    const gain = E.score(H, i) - E.score(H, 1 - i) - lead + (G.bonus ? G.bonus[i] - G.bonus[1 - i] : 0), c = a.t === 'play' ? p.hand.find(c => c.u === a.u) : null, d = c && C[c.k];
     let v = gain;
     if (d) {
       if (d.ab === 'espion') v = 12 + gain * .5;

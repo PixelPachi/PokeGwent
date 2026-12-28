@@ -55,7 +55,7 @@ function musique(nom) {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + 1.5); s.connect(g).connect(a.destination); s.start(0, .33); Object.assign(mus, { src: s, g });
   }).catch(() => { if (j === mus.jeton) mus.nom = null; });
 }
-const ambiance = () => musique(D ? D.ctx.mode === 'adv' && FOES[D.ctx.foe]?.boss ? 'champion' : 'duel' : 'taverne');
+const ambiance = () => musique(X ? X.G ? 'duel' : 'taverne' : D ? D.ctx.mode === 'adv' && FOES[D.ctx.foe]?.boss ? 'champion' : 'duel' : 'taverne');
 // le navigateur n'autorise le son qu'après un premier appui
 let touche1 = false; for (const t of ['pointerup', 'keydown']) addEventListener(t, () => { touche1 = true; if (S.mus) { const a = audio(); if (a.state !== 'running') a.resume().catch(() => {}); } setTimeout(ambiance, 60); });
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (touche1) ac.resume().catch(() => {}); });
@@ -141,15 +141,15 @@ const NAVI = [
   ['adv', 'Aventure', sv('<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>')],
   ['decks', 'Decks', sv('<rect x="3" y="6" width="11" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>')],
   ['quick', 'Duel', sv('<path d="M4 4l13 13M20 4 7 17M14 20l6-6M4 14l6 6"/>')],
-  ...(Net.ok ? [['online', 'À deux', sv('<circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M16 14c3 0 6 2 6 5"/>')]] : []),
+  ...(Net.ok ? [['online', 'En ligne', sv('<circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-4 3-6 6-6s6 2 6 6M16 14c3 0 6 2 6 5"/>')]] : []),
   ['rules', 'Règles', sv('<path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>')]
 ];
 const somme = o => Object.values(o).reduce((a, b) => a + b, 0);
 const collec = () => { const tot = Object.values(C).reduce((a, c) => a + c.n, 0), l = Object.entries(S.own).reduce((a, [k, n]) => a + (C[k] ? n : 0), 0); return [l, tot]; };
 function home() {
   D = null; shut(); const f = FOES[S.step], neuf = !S.types.length;
-  const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}">${(NAVI.find(n => n[0] === go) || NAVI[1])[2]}<b>${t}</b><span>${d}</span></button>`;
-  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.</small></div>`;
+  const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}">${go === 'quatre' ? sv('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>') : (NAVI.find(n => n[0] === go) || NAVI[1])[2]}<b>${t}</b><span>${d}</span></button>`;
+  app.innerHTML = `<div class="home"><h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('quatre', 'Table à quatre', 'Chacun pour soi ou 2 contre 2')}${b('decks', 'Decks', `${S.types.length + S.free.length} deck${S.types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.</small></div>`;
 }
 // barre de navigation (en haut sur ordinateur, en bas sur téléphone) et titre de la page
 const head = (t, x = '', k = '') => `<nav class="navi" aria-label="Menu">${NAVI.map(([g, n, i]) => `<button data-go="${g}" ${g === k ? 'class="on" aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><div class="top"><h2>${t}</h2>${x}</div>`;
@@ -296,6 +296,7 @@ function rules() {
   <div><h3>Ton tour</h3><ol><li>Joue une carte : glisse-la sur le plateau, ou clique-la deux fois.</li><li>Ou utilise ton leader, une seule fois par duel.</li><li>Ou passe : tu ne joues plus jusqu’à la fin de la manche, et l’adversaire peut continuer.</li></ol></div>
   <div><h3>Lire une carte</h3><ul class="leg">${RS.map(r => `<li><i class="ri r">${IC[r]}</i>Icône dorée : il se pose en rangée ${ROW[r]}.</li>`).join('')}<li><i class="ri a">${IC.tir}</i>Icône claire : sa capacité.</li><li><i class="ri e">${IC.evo}</i>Icône verte : il évolue depuis un autre Pokémon.</li></ul></div>
   <div><h3>L’évolution</h3><p>Pose Salamèche, puis Reptincel : Salamèche évolue. Reptincel garde sa puissance, ajoute celle de Salamèche et gagne +${EVO_BONUS}. C’est très fort, mais tout est sur une seule carte : gare à la météo et à Explosion. Si le petit est un espion parti chez l’adversaire, comme Doudouvet, il quitte son camp et l’évolution gagne +${EVO_BONUS}.</p></div>
+  <div><h3>À quatre</h3><p>Le terrain est coupé en quatre quarts, et chacun joue à son tour. Une carte d’attaque te fait choisir qui viser. La météo et Explosion touchent tout le monde.</p><p><b>Chacun pour soi :</b> 3 manches, avec 3, 2, 1 ou 0 points selon ta place. Les passifs « manche gagnée » servent au 1er, et « manche perdue » aux deux derniers.</p><p><b>2 contre 2 :</b> les alliés additionnent leur puissance, et tu peux doubler une rangée de ton allié. Il faut gagner 2 manches.</p></div>
   <div><h3>L’aventure</h3><p>Chaque victoire rapporte 5 cartes : 3 du type de ton deck et 2 autres. Battre un champion d’un nouveau type débloque son deck de départ. Trois puis six victoires avec un type débloquent ses autres leaders.</p></div></div>`,
     capa: () => `<div class="regs">${Object.keys(AB).map(a => `<article><i class="ri a">${IC[a]}</i><div><h3>${AB[a][0]}</h3><p>${AB[a][1]}</p></div><div class="ex">${ex(a).map(d => `<img src="${src(d)}" alt="${d.nom}" title="${d.nom}">`).join('')}</div></article>`).join('')}</div>`,
     types: () => `<div class="rty">${Object.keys(T).map(t => `<article style="--c:var(--${t})"><h3>${T[t].nom}</h3><p><b>Passif :</b> ${T[t].pas}</p>${MECA[t] ? `<p>${MECA[t]()}</p>` : ''}<ul>${leadsOf(t).map(k => `<li><img src="${im(LEAD[k].id, 'webp')}" alt=""><div><b>${LEAD[k].nom}, ${LEAD[k].pw}</b><br>${LEAD[k].txt}</div></li>`).join('')}</ul></article>`).join('')}</div>`,
@@ -306,7 +307,7 @@ function rules() {
 
 // ---- duel ----
 // D = {G, me (0/1), ctx, sel, log, busy}. Le joueur local est toujours affiché en bas.
-let D = null, tk = 0;
+let D = null, X = null, tk = 0;   // X : table à quatre (table.js)
 function start(ds, ctx, seed = Math.random() * 2 ** 31 | 0, me = 0) {
   const G = E.create(ds, seed); D = { G, me, ctx, sel: null, log: [], busy: false, mull: true, id: ++tk }; if (!ctx.net) aiMull(G, 1);
   draw(); mull();
@@ -323,15 +324,16 @@ function go1() { D.mull = false; S.tuto = true; shut(); draw(); toast(D.G.turn =
 const keep = () => { if (D.ctx.net) return; S.duel = D.G.over ? null : { G: D.G, ctx: D.ctx, log: D.log }; save(); };
 function resume() { const z = S.duel; if (!z) return home(); D = { G: z.G, me: 0, ctx: z.ctx, log: z.log, sel: null, id: ++tk }; draw(); if (D.G.fin) endRound(); else next(); }
 function next() { const G = D.G, id = D.id; if (G.fin) return setTimeout(() => D?.id === id && endRound(), 1100); if (G.over || G.turn === D.me || D.ctx.net) return; setTimeout(() => { if (D?.id === id && !G.fin && G.turn !== D.me) doAct(aiMove(G, D.ctx.lv)); }, 800); }
-const nm = i => i === D.me ? 'Tu' : D.G.p[i].nom, vb = (i, a, b) => `${nm(i)} ${i === D.me ? a : b}`;
+const Z = () => D || X;     // duel en cours, ou table à quatre
+const nm = i => i === Z().me ? 'Tu' : Z().G.p[i].nom, vb = (i, a, b) => `${nm(i)} ${i === Z().me ? a : b}`;
 function say(ev) {
-  const moi = D.me; for (const e of ev) { if (e.t === 'ko' && e.i !== moi) st('ko'); if (e.i === moi && e.t === 'evo') { st('evo'); if (C[e.de].evo) st('evo3'); } if (e.i === moi && e.t === 'pillage') st('pil'); if (e.i === moi && e.t === 'rage') st('rage'); if (e.i === moi && e.t === 'charme') st('charme'); }
+  const moi = Z().me; for (const e of ev) { if (e.t === 'ko' && e.i !== moi) st('ko'); if (e.i === moi && e.t === 'evo') { st('evo'); if (C[e.de].evo) st('evo3'); } if (e.i === moi && e.t === 'pillage') st('pil'); if (e.i === moi && e.t === 'rage') st('rage'); if (e.i === moi && e.t === 'charme') st('charme'); }
   const out = [];
   for (const e of ev) {
     const n = e.k && C[e.k].nom;
-    if (e.t === 'play') D.log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
+    if (e.t === 'play') Z().log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
     if (e.t === 'pass') out.push(e.vide ? vb(e.i, 'n’as plus de cartes', 'n’a plus de cartes') : vb(e.i, 'passes', 'passe'));
-    if (e.t === 'tir') { const m = `${e.lead ? LEAD[D.G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? D.log.unshift(m) : out.push(m); }
+    if (e.t === 'tir') { const m = `${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? Z().log.unshift(m) : out.push(m); }
     if (e.t === 'duel') out.push(`Duel : ${n} contre ${C[e.k2].nom} !`);
     if (e.t === 'poison') out.push(`${C[e.k2].nom} est empoisonné`);
     if (e.t === 'berceuse') out.push(`${C[e.k2].nom} s’endort…`);
@@ -349,9 +351,9 @@ function say(ev) {
     if (e.t === 'pare') { out.push(`Le bouclier protège ${n} !`); snd('play'); }
     if (e.t === 'ascension') out.push(`Puissance doublée : +${e.n}`);
     if (e.t === 'permu') out.push(`${e.n} de bonus volés !`);
-    if (e.t === 'leader') { const L = LEAD[D.G.p[e.i].lead]; out.push(`${L.nom} : ${L.pw} !`); snd('lead'); }
+    if (e.t === 'leader') { const L = LEAD[Z().G.p[e.i].lead]; out.push(`${L.nom} : ${L.pw} !`); snd('lead'); }
   }
-  for (const [i, m] of out.entries()) { if (i < 4) toast(m); D.log.unshift(m); } D.log.length = Math.min(D.log.length, 40);
+  for (const [i, m] of out.entries()) { if (i < 4) toast(m); Z().log.unshift(m); } Z().log.length = Math.min(Z().log.length, 40);
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function doAct(a, remote) {
@@ -473,10 +475,11 @@ function ficheMain(u) {
   fiche(c.k, go, { pages: handSorted().length > 1, prev: previHtml(coup(c)) });
 }
 // ---- duel à deux ----
-let N = {};
+let N = {}, surDeck = null;       // surDeck : page à redessiner quand on change de deck
+const sousEnLigne = k => `<div class="seg large" role="group" aria-label="Mode en ligne"><button class="${k === 2 ? 'on' : ''}" data-go="online">À deux</button><button class="${k === 4 ? 'on' : ''}" data-go="quatre">À quatre</button></div>`;
 function online(msg = '') {
-  Net.close(); N = {};
-  app.innerHTML = `<div class="page">${head('Duel à deux', '', 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}<p class="intro">Toutes les cartes du jeu sont débloquées pour les deux joueurs.</p>${choixDeck()}<div class="two" style="margin-top:20px"><div class="panneau parch"><h3>Inviter un ami</h3><p>Tu obtiens un code à lui envoyer.</p><button class="btn red" data-x="host">Créer une partie</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="code" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-x="join">Rejoindre</button></div></div></div></div>`;
+  Net.close(); N = {}; surDeck = null;
+  app.innerHTML = `<div class="page">${head('Duel à deux', sousEnLigne(2), 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}<p class="intro">Toutes les cartes du jeu sont débloquées pour les deux joueurs.</p>${choixDeck()}<div class="two" style="margin-top:20px"><div class="panneau parch"><h3>Inviter un ami</h3><p>Tu obtiens un code à lui envoyer.</p><button class="btn red" data-x="host">Créer une partie</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="code" maxlength="5" autocomplete="off" aria-label="Code de la partie" placeholder="CODE"><button class="btn red" data-x="join">Rejoindre</button></div></div></div></div>`;
 }
 function connect(host) {
   const code = host ? Array.from({ length: 5 }, () => pick([...'ABCDEFGHJKMNPQRSTUVWXYZ23456789'])).join('') : $('#code').value.trim().toUpperCase(); if (code.length !== 5) return toast('Le code a 5 caractères');
@@ -486,7 +489,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 18;
+const VERSION = 19;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -514,14 +517,14 @@ function netAct(m) { (D.q ||= []).push(m); flush(); }
 function flush() { if (!D?.q?.length || D.busy || D.G.fin || D.mull) return; const m = D.q.shift(); if (D.G.turn !== D.me) doAct(m.a, true); }
 
 // ---- événements ----
-const GO = { home, adv, exploits: pageExploits, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online };
+const GO = { home, adv, exploits: pageExploits, quick, libres, decks: () => { B.i = null; decks(); }, rules, resume, online, quatre: () => quatre() };
 addEventListener('click', e => {
   const b = e.target.closest('button,[data-row].ok,[data-u]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.go) { if (D?.ctx.net) Net.close(); if (d.go !== 'resume') { shut(); D = null; } $('#toast').innerHTML = ''; GO[d.go](); if (d.go !== 'decks') scrollTo(0, 0); return; }
+  if (d.go) { if (X) quitter4(); surDeck = null; if (D?.ctx.net) Net.close(); if (d.go !== 'resume') { shut(); D = null; } $('#toast').innerHTML = ''; GO[d.go](); if (d.go !== 'decks') scrollTo(0, 0); return; }
   if (d.start) { unlock(d.start); adv(); return; }
   if (d.foe) { D = null; adv(); return foePick(+d.foe); }
   if (d.pt) { pre.t = d.pt; return pre.again(); }
-  if (d.q) { const [k, v] = d.q.split(':'); if (k === 'lv') Q.lv = +v; else if (k === 'd') Q.d = +v; else { if (k === 'a') Q.d = null; Q[k] = v; if (k.length === 1 && v !== '?') Q['l' + k] = leadsOf(v)[0]; } return $('#code') ? online() : quick(); }
+  if (d.q) { const [k, v] = d.q.split(':'); if (k === 'lv') Q.lv = +v; else if (k === 'd') Q.d = +v; else { if (k === 'a') Q.d = null; Q[k] = v; if (k.length === 1 && v !== '?') Q['l' + k] = leadsOf(v)[0]; } return surDeck ? surDeck() : $('#code') ? online() : quick(); }
   if (d.rg) { ongl = d.rg; rules(); return scrollTo(0, 0); } if (d.bo) { B[d.bo] = !B[d.bo]; return majGrille(); }
   if (d.bt) { B.t = d.bt; return decks(); } if (d.bf) { B.f = d.bf; return majGrille(); } if (d.br) { B.r = B.r === d.br ? '' : d.br; if (B.f === 'spe') B.f = 'tout'; return majGrille(); } if (d.ld) { cur().lead = d.ld; save(); return decks(); }
   if ((d.add || d.rm) && $('#grille')) {

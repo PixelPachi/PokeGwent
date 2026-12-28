@@ -18,6 +18,7 @@ Jouer : https://pixelpachi.github.io/PokeGwent/
 | `cris/` | Cris des Pokémon (PokeAPI/cries), un fichier par numéro |
 | `polices/` | Polices du jeu (licence SIL OFL, voir `licences/`) |
 | `mus/` | Trois musiques originales, composées pour le jeu (`outils/musique.py`) |
+| `moteur4.js`, `table.js` | Table à quatre : règles, salon, plateau |
 | `outils/` | Simulations d'équilibrage : `node outils/simuler-types.js` et `node outils/simuler-aventure.js` |
 
 Pour essayer sur son PC : `python -m http.server`, puis ouvrir http://localhost:8000.

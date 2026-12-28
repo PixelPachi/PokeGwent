@@ -8,13 +8,13 @@ const FX = {
   mid: r => [r.left + r.width / 2, r.top + r.height / 2],
   // photo du plateau avant le coup : position et image de chaque carte, total de chaque rangée
   snap() { const m = new Map(), s = {}; document.querySelectorAll('.board [data-u]').forEach(e => m.set(+e.dataset.u, { r: e.getBoundingClientRect(), h: e.outerHTML })); document.querySelectorAll('.row').forEach(e => s[e.dataset.side + e.dataset.row] = +e.querySelector('.rh b').textContent); return { m, s }; },
-  async splash(p) {
+  async splash(p, vite = 1) {
     const L = LEAD[p.lead], e = this.add(`<img src="${im(L.id, 'webp')}" alt=""><section><div>${L.pw}</div><p>${L.nom} : ${L.txt}</p></section>`, 'splash', `--c:var(--${p.type})`); snd('lead');
-    this.go(e, [{ opacity: 0, transform: 'translate(-60%,-50%) skewY(-3deg)' }, { opacity: 1, transform: 'translate(0,-50%) skewY(-3deg)', offset: .16 }, { opacity: 1, transform: 'translate(1%,-50%) skewY(-3deg)', offset: .86 }, { opacity: 0, transform: 'translate(60%,-50%) skewY(-3deg)' }], 2000); await wait(1850);
+    this.go(e, [{ opacity: 0, transform: 'translate(-60%,-50%) skewY(-3deg)' }, { opacity: 1, transform: 'translate(0,-50%) skewY(-3deg)', offset: .16 }, { opacity: 1, transform: 'translate(1%,-50%) skewY(-3deg)', offset: .86 }, { opacity: 0, transform: 'translate(60%,-50%) skewY(-3deg)' }], 2000 * vite); await wait(1850 * vite);
   },
   // l'adversaire montre sa carte en grand avant de la poser
-  async reveal(k) {
-    const d = C[k], e = this.add(card(k, { tag: 'div' }) + (d.spe ? `<p>${d.txt}</p>` : d.ab ? `<p>${AB[d.ab][0]} : ${AB[d.ab][1]}</p>` : ''), 'revele'), ms = d.ab || d.spe ? 1700 : 950;
+  async reveal(k, vite = 1, qui = '') {
+    const d = C[k], e = this.add(card(k, { tag: 'div' }) + (d.spe ? `<p>${d.txt}</p>` : d.ab ? `<p>${AB[d.ab][0]} : ${AB[d.ab][1]}</p>` : '') + (qui ? `<p>${qui}</p>` : ''), 'revele'), ms = (d.ab || d.spe ? 1700 : 950) * vite;
     this.go(e, [{ opacity: 0, transform: 'translate(-50%,-120%) rotateY(180deg)' }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .2 }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.35)' }], ms); await wait(ms - 80);
   },
   shake(n = 9) { document.querySelector('.board')?.animate([0, 1, -1, .7, -.6, .3, 0].map(x => ({ transform: `translate(${x * n}px,${-x * n * .6}px)` })), 420); },
@@ -56,7 +56,7 @@ const FX = {
       if (e.t === 'pare') { const r = old.m.get(e.u)?.r || at(e.u); if (r) setTimeout(() => { const [x, y] = this.mid(r); this.ring(r, '#bff3ff'); for (const c of ['#e8fbff', '#9fe4ff', '#ffc6ec']) this.burst(x, y, c, 8, 85); }, 420); ms = Math.max(ms, 900); }
       if (e.t === 'ascension' && b) { this.rays(b, '#8dffb0'); this.ring(b, '#4be08a'); this.num(b, e.n); this.shake(7); ms = 1000; }
       if (e.t === 'permu' && a && b) { for (let i = 0; i < 7; i++) this.shoot(a, b, '<div style="height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#5cc8ff 60%,#2a7fd0)"></div>', 18, 620, i * 65, false); setTimeout(() => this.num(b, e.n), 700); ms = 1150; }
-      if (e.t === 'leader' && ['masque', 'diamant', 'victoire'].includes(LEAD[D.G.p[e.i].lead].fx)) { const c = { masque: '#6fd06a', diamant: '#c9f4ff', victoire: '#ffb03a' }[LEAD[D.G.p[e.i].lead].fx]; document.querySelectorAll(`.row[data-side="${e.i}"] .cards .card`).forEach((z, i) => { const r = z.getBoundingClientRect(); setTimeout(() => this.ring(r, c), i * 60); }); ms = Math.max(ms, 800); }
+      if (e.t === 'leader' && ['masque', 'diamant', 'victoire'].includes(LEAD[(D || X).G.p[e.i].lead].fx)) { const c = { masque: '#6fd06a', diamant: '#c9f4ff', victoire: '#ffb03a' }[LEAD[(D || X).G.p[e.i].lead].fx]; document.querySelectorAll(`.row[data-side="${e.i}"] .cards .card`).forEach((z, i) => { const r = z.getBoundingClientRect(); setTimeout(() => this.ring(r, c), i * 60); }); ms = Math.max(ms, 800); }
       if (e.t === 'poison' && a && b) { for (let i = 0; i < 6; i++) this.shoot(a, { left: b.left + i * b.width / 6, top: b.top, width: 1, height: b.height }, '<div style="height:14px;border-radius:50% 50% 50% 4px;background:#7be04a"></div>', 14, 480, i * 50); setTimeout(() => this.ring(b, '#7be04a'), 560); ms = 760; }
       if (e.t === 'berceuse' && a && b) { for (let i = 0; i < 5; i++) this.shoot(a, b, `<div style="color:#d9ceff;text-shadow:0 2px 4px #000">${IC.berceuse}</div>`, 34, 700, i * 110, false); setTimeout(() => this.ring(b, '#b9a7ff'), 1000); ms = 1100; }
       if (e.t === 'pillage' && a && b) { for (let i = 0; i < 7; i++) this.shoot(b, a, this.COIN, 20, 480, i * 60, false); ms = 860; }
@@ -66,7 +66,7 @@ const FX = {
       else if (e.t === 'evo' && a) { this.rays(a, '#ffe48a'); this.ring(a, '#fff'); ms = 900; }
       if (e.t === 'soin' && a) { this.rays(a, '#ffd0ec'); const g = this.add('', '', `left:${a.left}px;top:0;width:${a.width}px;height:${a.bottom}px;background:linear-gradient(#fff0,#ffe9b3cc)`); this.go(g, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], 900); ms = 800; }
       if (e.t === 'rage') { const r = at(e.u), el = document.querySelector(`.board [data-u="${e.u}"]`), dl = 120 + nr++ * 130; if (r) { setTimeout(() => { this.rays(r, '#ff4a3a'); this.ring(r, '#ff2a1a'); const [x, y] = this.mid(r); this.burst(x, y, '#ff6a4a', 14, 80); this.shake(6); snd('ko'); }, dl + 260); el?.animate([0, 1, -1, 1, -1, 1, 0].map((x, i) => ({ transform: `translateX(${x * 5}px) scale(${1 + i * .03}) rotate(${x * 3}deg)`, filter: `brightness(${1 + i * .15}) sepia(${i * .15}) hue-rotate(-30deg)` })), { duration: 420, delay: dl }); } ms = Math.max(ms, 760 + nr * 130); }
-      if (e.t === 'coeur') { const o = old.m.get(e.to)?.r || b, dl = nr++ * 150; if (o) { const s = a || { left: bd.left + bd.width / 2, top: e.i === D.me ? bd.bottom : bd.top, width: 1, height: 1 }; for (let i = 0; i < 4; i++) this.shoot(s, o, this.COEUR, 30 - i * 4, 560, dl + i * 70, false); setTimeout(() => { this.ring(o, '#ff8cc6'); const [x, y] = this.mid(o); this.burst(x, y, '#ffb3d9', 10, 55); }, dl + 560); } ms = Math.max(ms, 820 + dl); }
+      if (e.t === 'coeur') { const o = old.m.get(e.to)?.r || b, dl = nr++ * 150; if (o) { const s = a || { left: bd.left + bd.width / 2, top: e.i === (D || X).me ? bd.bottom : bd.top, width: 1, height: 1 }; for (let i = 0; i < 4; i++) this.shoot(s, o, this.COEUR, 30 - i * 4, 560, dl + i * 70, false); setTimeout(() => { this.ring(o, '#ff8cc6'); const [x, y] = this.mid(o); this.burst(x, y, '#ffb3d9', 10, 55); }, dl + 560); } ms = Math.max(ms, 820 + dl); }
       // charmé : la carte s'envole d'un camp à l'autre
       if (e.t === 'charme') { const o = old.m.get(e.u), r = at(e.u), el = document.querySelector(`.board [data-u="${e.u}"]`), dl = 500 + nr * 150; if (o && r && el) {
         el.animate([{ opacity: 0 }, { opacity: 0, offset: .97 }, { opacity: 1 }], { duration: dl + 760 });
