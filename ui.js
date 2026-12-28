@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app'), modal = $('#modal');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-// images : regroupées dans img1.js à img13.js, transformées en adresses locales au chargement
+// images : regroupées dans img1.js à img14.js, transformées en adresses locales au chargement
 const IMGS = {}; for (const n in window.IMG) { const b = atob(IMG[n]); IMGS[n] = URL.createObjectURL(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))], { type: 'image/webp' })); } window.IMG = null;
 const im = (n, x) => IMGS[n + '.' + x];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -527,7 +527,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 24;
+const VERSION = 25;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {

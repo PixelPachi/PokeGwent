@@ -14,6 +14,7 @@ const RAW = `
 77|Ponyta|4|c|feu||||1
 78|Galopa|6|c|feu|77|duel||1
 126|Magmar|5|d|feu||tir||1
+467|Maganon|7|d|feu|126|explose||0
 218|Limagma|2|s|feu||horde|3|3
 219|Volcaropod|6|s|feu|218|rempart||0
 228|Malosse|3|c|feu||horde|3|0
@@ -21,6 +22,7 @@ const RAW = `
 136|Pyroli|6|c|feu|133|||1
 324|Chartor|5|s|feu||moral||1
 513|Flamajou|4|d|feu||espion||1
+514|Flamoutan|7|c|feu|513|pillage||0
 776|Boumata|5|c|feu dragon||explose||0
 255|Poussifeu|3|c|feu||||0
 256|Galifeu|5|c|feu combat|255|||0
@@ -53,6 +55,7 @@ const RAW = `
 134|Aquali|6|s|eau|133|soin||0
 183|Marill|3|s|eau fee||lien|3|2
 223|Rémoraid|4|d|eau||espion||1
+224|Octillery|6|d|eau|223|tir||0
 116|Hypotrempe|3|d|eau||||1
 117|Hypocéan|5|d|eau|116|||1
 230|Hyporoi|8|d|eau dragon|117|||0
@@ -84,9 +87,11 @@ const RAW = `
 102|Noeunoeuf|3|d|plante||lien|3|2
 103|Noadkoko|7|s|plante|102|||0
 114|Saquedeneu|5|c|plante||||1
+465|Bouldeneu|7|c|plante|114|rempart||0
 189|Cotovol|4|d|plante||espion||1
 286|Chapignon|6|c|plante combat||duel||1
 315|Rosélia|4|d|plante||soin||0
+407|Roserade|7|d|plante|315|poison||0
 357|Tropius|5|s|plante||moral||1
 470|Phyllali|6|c|plante|133|||0
 841|Pomdrapi|5|c|plante dragon||explose||0
@@ -151,6 +156,8 @@ const RAW = `
 714|Sonistrelle|3|d|dragon||espion||1
 715|Bruyverne|7|d|dragon|714|||0
 885|Fantyrm|2|d|dragon||horde|3|3
+886|Dispareptil|5|d|dragon|885|||0
+887|Lanssorien|8|d|dragon|886|tir||0
 621|Drakkarmin|6|c|dragon||||1
 780|Draïeul|6|s|dragon||moral||0
 610|Coupenotte|3|c|dragon||||0
@@ -240,16 +247,20 @@ const RAW = `
 888|Zacian|10|c|fee||heros||0
 19|Rattata|2|c|n||horde|4|3
 20|Rattatac|5|c|n|19|pillage||1
-113|Leveinard|2|s|n||soin||1
+113|Leveinard|2|s|n||soin|1|1
+242|Leuphorie|6|s|n|113|moral||0
 132|Métamorph|3|c|n||copie||1
 133|Évoli|3|d|n||||1
 128|Tauros|4|c|n||lien|3|2
 446|Goinfrex|2|c|n||appetit||1
 143|Ronflex|2|c|n|446|sommeil||0
 39|Rondoudou|3|s|n||berceuse||1
+40|Grodoudou|5|s|n|39|berceuse||0
 115|Kangourex|7|c|n||duel||0
 241|Écrémeuh|3|s|n||soin||0
-137|Porygon|3|d|n||automate||1
+137|Porygon|3|d|n||automate|1|1
+233|Porygon2|5|d|n|137|rempart||0
+474|Porygon-Z|7|d|n|233|pillage||0
 151|Mew|7|s|n||heros||0
 150|Mewtwo|15|d|n||heros||0`;
 
