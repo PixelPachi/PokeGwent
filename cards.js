@@ -428,7 +428,7 @@ const FOES = [
   { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
   { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' },
   // d : numéro du portrait, quand il ne suit pas l'ordre du chemin
-  { nom: 'Fossoyeur Edmond', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, dit: 'Chez moi, rien ne reste enterré bien longtemps.' },
+  { nom: 'Fossoyeur Edmond', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, boss: 1, dit: 'Chez moi, rien ne reste enterré bien longtemps.' },
   { nom: 'Médium Séraphine', d: 55, t: 'spectre', lead: 'lunala', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Ils me disent que tu vas perdre.' },
   { nom: 'Comte Valdemar', d: 56, t: 'spectre', lead: 'spectreval', lv: 3, dk: 3, img: 94, boss: 1, dit: 'Entre. Mes invités ne repartent jamais.' }
 ];
@@ -461,7 +461,8 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   { nom: 'Bûcheron Grégoire', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 389 },
   { nom: 'Lutteuse Berthe', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 115 },
   { nom: 'Chevalière Solène', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 3, img: 612 },
-  ...FOES.filter(f => f.d)
+  ...FOES.filter(f => f.d),
+  { nom: 'Veuve Ophélie', t: 'fee', lead: 'magearna', lv: 2, dk: 0, img: 778 }
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
 // neuf : étape ajoutée avec le type Spectre
@@ -471,6 +472,7 @@ const DUOS = [
   { nom: 'Le vieux moulin', f: [27, 28], dit: 'Elle fait la farine, il fait le pain. Ils partagent aussi les victoires.' },
   { nom: 'La fête du port', f: [2, 3], v0: 1, dit: 'L’eau et le feu font spectacle commun.' },
   { nom: 'Le phare dans la tempête', f: [29, 30], dit: 'Quand Nora allume la foudre, Yvon lâche les vagues.' },
+  { nom: 'Le cimetière dans la brume', f: [54, 57], dk: 0, neuf: 1, dit: 'Edmond creuse, Ophélie pleure. Et sous la terre, ça gratte.' },
   { nom: 'L’embuscade', f: [31, 32], dit: 'Margot vous distrait. Gaspard vide vos poches.' },
   { nom: 'La tour de garde', f: [4, 5], v0: 2, dit: 'Hugo a branché toute la garnison de Major Bob.' },
   { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
@@ -485,7 +487,6 @@ const DUOS = [
   { nom: 'Le cloître des éclairs', f: [37, 38], dit: 'La lame d’Aliénor, les poings de Barnabé.' },
   { nom: 'Le nid des dragons', f: [14, 15], v0: 7, dit: 'Lina ouvre la voie, Sandra ferme la marche.' },
   { nom: 'Les jumeaux du col', f: [39, 40], dit: 'Aurore brûle, Boréal gèle. Ne les séparez pas.' },
-  { nom: 'Le cimetière dans la brume', f: [54, 55], neuf: 1, dit: 'Edmond creuse, Séraphine appelle. Quelqu’un répond.' },
   { nom: 'La réserve royale', f: [43, 44], dit: 'Sylvain garde la forêt. Ysolde garde ce qui y dort.' },
   { nom: 'Le conseil des maîtres', f: [16, 17], v0: 8, dit: 'Marc et Peter jugent votre alliance.' },
   { nom: 'Le grand dojo', f: [19, 20], v0: 9, dit: 'L’hydromel coule, la rage monte.' },
