@@ -14,9 +14,10 @@ const E = {
     return G;
   },
   // Offrande : n Pokémon passent du deck à la défausse, sans Légendaire
-  creuse(G, i, n) {
+  creuse(G, i, n, us) {
     const p = G.p[i], f = c => ({ revenant: 0, appel: 1, hantise: 2, cortege: 3 })[C[c.k].ab] ?? 4, out = [];
-    for (const c of p.deck.filter(c => !C[c.k].spe && !C[c.k].hero).sort((a, b) => f(a) - f(b))) { const x = p.deck.indexOf(c); if (out.length >= n || x < 0) continue; p.deck.splice(x, 1); p.disc.push(c); out.push(c); E.chute(G, i, c); }
+    // us : les cartes choisies par le joueur (Rite Funèbre)
+    for (const c of us?.length ? p.deck.filter(c => us.includes(c.u)).sort((a, b) => us.indexOf(a.u) - us.indexOf(b.u)) : p.deck.filter(c => !C[c.k].spe && !C[c.k].hero).sort((a, b) => f(a) - f(b))) { const x = p.deck.indexOf(c); if (out.length >= n || x < 0) continue; p.deck.splice(x, 1); p.disc.push(c); out.push(c); E.chute(G, i, c); }
     return out;
   },
   // c vient de rejoindre la défausse du joueur i : un Revenant en ressort la première fois, Illusion appelle ses copies du deck
@@ -43,7 +44,7 @@ const E = {
   rageRow(G, i, r) { const p = G.p[i]; (p.rage ||= {})[r] = 1; for (const c of p.rows[r]) E.enrage(G, i, c); },
   peutRow(p, r) { return !p.rage?.[r] || p.rows[r].some(E.peutRage); },
   rowPow(G, i, r) {
-    const p = G.p[i], L = p.rows[r], out = {}, abri = p.type === 'dragon' || !!p.abri?.[r] || L.some(c => C[c.k].ab === 'rempart'), orage = Object.keys(G.weather).length > 0, hante = p.disc.filter(o => C[o.k].ab === 'hantise' && C[o.k].row === r).length * 3;
+    const p = G.p[i], L = p.rows[r], out = {}, abri = p.type === 'dragon' || !!p.abri?.[r] || L.some(c => C[c.k].ab === 'rempart'), orage = Object.keys(G.weather).length > 0, hante = p.disc.filter(o => C[o.k].ab === 'hantise' && C[o.k].row === r).length * 2;
     for (const c of L) {
       const d = C[c.k]; if (d.hero) { out[c.u] = d.pow; continue; }
       const ba = E.base(c); let v = Math.max(0, ba + c.b);
@@ -182,6 +183,7 @@ const E = {
     if (C[c.k].choix) return RS.includes(a.row) && E.peutRow(p, a.row);
     if (C[c.k].coeur) return E.charmables(G, 1 - G.turn).some(z => z.c.u === a.target);
     if (C[c.k].boost) return !p.horn[C[c.k].boost];
+    if (c.k === 'rite') return p.deck.length > 0;
     if (c.k === 'rappel') return RS.some(r => p.rows[r].some(o => o.u === a.target && !C[o.k].hero));
     return true;
   },
@@ -230,6 +232,7 @@ const E = {
         if (d.boost) p.horn[d.boost] = 1;
         if (d.coeur) E.coeur(G, i, a.target);
         if (d.choix) E.rageRow(G, i, a.row);
+        if (c.k === 'rite') { const D = E.creuse(G, i, 2, [a.target, a.t2].filter(Number.isInteger)); if (D.length) G.ev.push({ t: 'offrande', i, k: D[0].k, n: D.length, L: D.map(o => o.k) }); }
         if (c.k === 'explo') { const g = G.vue?.g || G; E.burn(g, g.p.flatMap((_, j) => RS.map(r => [j, r]))); }
         if (c.k === 'rappel') for (const r of RS) { const x = p.rows[r].findIndex(o => o.u === a.target); if (x >= 0) { const [o] = p.rows[r].splice(x, 1); for (const s of o.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); p.hand.push({ u: o.u, k: o.k, b: 0, st: [] }); break; } }
         p.disc.push(c);
@@ -295,7 +298,7 @@ function autoDeck(t, P, force = []) {
   // les deux boosts des rangées les plus fournies du deck
   const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
   const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
-  let s = 0; for (const k of ['hydromel', 'attrait', ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' ? 2 : 1, 6 - s); s += D[k]; }
+  let s = 0; for (const k of ['hydromel', 'attrait', 'rite', ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' ? 2 : 1, 6 - s); s += D[k]; }
   return D;
 }
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
@@ -346,6 +349,7 @@ function aiMove(G, lv) {
       if (d.hero && !must) v -= 5;
       if (d.spe) v -= 5;
       if (c.k === 'zenith' && !Object.keys(G.weather).length) v = -20;
+      if (c.k === 'rite') { const n = p.deck.filter(o => ['revenant', 'appel', 'hantise', 'cortege'].includes(C[o.k].ab)).length; v = gain + (n ? 1 : -9); }
       if (c.k === 'rappel') { const x = RS.flatMap(r => p.rows[r]).find(x => x.u === a.target); v = C[x.k].ab === 'espion' ? 14 : C[x.k].ab === 'soin' ? 3 : -8; }
       if (!d.spe && p.hand.some(h => C[h.k].evo === c.k)) v += 3;
       if (!d.spe && d.evo && gain === d.pow && p.hand.some(h => h.k === d.evo)) v -= 4;

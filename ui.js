@@ -492,6 +492,7 @@ function tryPlay(u, row, target) {
   if (!mine()) return; const p = D.G.p[D.me], c = p.hand.find(c => c.u === u), d = C[c.k];
   if (d.choix && !row) { D.sel = u; mark(); return toast('Choisis la rangée à mettre en rage'); }
   if (d.boost && p.horn[d.boost]) { D.sel = u; mark(); return toast(`Ta rangée ${ROW[d.boost]} est déjà doublée`); }
+  if (c.k === 'rite') return p.deck.length ? rite(p, s => doAct({ t: 'play', u, target: s[0], t2: s[1] })) : toast('Ton deck est vide');
   if (c.k === 'rappel' && target == null) { const L = RS.flatMap(r => p.rows[r]).filter(o => !C[o.k].hero); return L.length ? choose('Qui reprends-tu en main ?', L, t => doAct({ t: 'play', u, target: t })) : toast('Aucun Pokémon à rappeler'); }
   if (d.ab === 'soin' && target == null) { const L = E.revivable(p); if (L.length > 1) return choose('Qui veux-tu ranimer ?', L, t => doAct({ t: 'play', u, target: t })); }
   if ((d.coeur || d.ab === 'charme') && !E.charmables(D.G, 1 - D.me).some(z => z.c.u === target)) {
@@ -501,6 +502,12 @@ function tryPlay(u, row, target) {
   const a = { t: 'play', u, row, target }; if (E.legal(D.G, a)) doAct(a); else { D.sel = null; mark(); toast('Impossible ici'); }
 }
 let chCb; function choose(t, L, cb, sous = '') { chCb = cb; popup(`<h3>${t}</h3>${sous && L.some(c => c.co) ? `<p>${sous}</p>` : ''}<div class="grid">${L.map(c => card(c.k, { rg: c.rg, pw: c.pw, co: c.co, at: `data-ch="${c.u}"` })).join('')}</div><button class="btn lite" data-x="shut">Annuler</button>`); }
+// Rite Funèbre : jusqu'à 2 cartes du deck. L'ordre de pioche n'est pas montré
+let R2 = null;
+function rite(p, cb, s = [], last) {
+  const f = c => ({ revenant: 0, appel: 1, hantise: 2, cortege: 3 })[C[c.k].ab] ?? (C[c.k].spe ? 6 : C[c.k].hero ? 5 : 4), L = [...p.deck].sort((a, b) => f(a) - f(b) || C[b.k].pow - C[a.k].pow || (a.k < b.k ? -1 : 1)); R2 = { p, cb, s };
+  popup(`<h3>Quelles cartes envoies-tu dans ta défausse ?</h3><p>Choisis-en jusqu’à 2. Celles qui ont un pouvoir de défausse sont en premier.</p><div class="acts"><button class="btn red" data-x="rite" ${s.length ? '' : 'disabled'}>${s.length ? `Défausser ${s.length} carte${s.length > 1 ? 's' : ''}` : 'Choisis une carte'}</button><button class="btn lite" data-x="shut">Annuler</button></div><div id="mi" style="max-width:480px;min-height:60px">${last ? `<strong>${C[last].nom}</strong>${desc(last)}` : ''}</div><div class="grid">${L.map(c => card(c.k, { cls: s.includes(c.u) ? 'sel' : '', at: `data-ri="${c.u}"` })).join('')}</div>`);
+}
 const rageLead = () => RS.filter(r => E.peutLead(D.G, D.me, r)).map(r => `<button class="btn red" data-x="lrow:${r}">${ROW[r]} (${signe(gain(previ({ t: 'leader', row: r })))})</button>`).join('');
 function useLead() { const G = D.G, L = E.leadPick(G, D.me); if (L) choose('Quel Pokémon choisis-tu ?', L, u => doAct({ t: 'leader', target: u })); else { shut(); doAct({ t: 'leader' }); } }
 
@@ -515,7 +522,7 @@ function previ(a) {
 const signe = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0';
 const gain = p => p.moi[1] - p.moi[0] - (p.lui[1] - p.lui[0]);
 const previHtml = p => p ? `<div class="previ"><span>Toi <b>${p.moi[0]} → ${p.moi[1]}</b></span><span>${esc(D.G.p[1 - D.me].nom)} <b>${p.lui[0]} → ${p.lui[1]}</b></span>${p.ko.length ? `<span class="pko">K.O. : ${p.ko.join(', ')}</span>` : ''}</div>` : '';
-const coup = (c, row) => c.k === 'rappel' || C[c.k].choix && !row ? null : previ({ t: 'play', u: c.u, row });
+const coup = (c, row) => c.k === 'rappel' || c.k === 'rite' || C[c.k].choix && !row ? null : previ({ t: 'play', u: c.u, row });
 function ficheMain(u) {
   const c = D.G.p[D.me].hand.find(c => c.u === u); if (!c) return shut(); D.sel = u; mark();
   const go = !mine() ? '' : C[c.k].choix ? RS.filter(r => E.peutRow(D.G.p[D.me], r)).map(r => `<button class="btn red" data-x="play:${u}:${r}">Rage en ${ROW[r]} (${signe(gain(coup(c, r)))})</button>`).join('') : C[c.k].boost && D.G.p[D.me].horn[C[c.k].boost] ? `<button class="btn red" disabled>Rangée déjà doublée</button>` : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
@@ -536,7 +543,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 26;
+const VERSION = 27;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -582,6 +589,8 @@ addEventListener('click', e => {
     return fiche(k, h ? `<p style="flex-basis:100%">${n} dans le deck${B.i != null ? '' : `, ${h} possédé${h > 1 ? 's' : ''}`}, ${C[k].n} au maximum</p><button class="btn red" data-x="dk:${k}:1" ${n < h ? '' : 'disabled'}>Ajouter</button><button class="btn" data-x="dk:${k}:-1" ${n ? '' : 'disabled'}>Retirer</button>` : '<p style="flex-basis:100%">Pas encore dans ta collection.</p>');
   }
   if (d.rw) { $$('[data-rw]').forEach(x => x.classList.toggle('sel', x === b)); $('#rwi').innerHTML = `<strong>${C[d.rw].nom}</strong>${desc(d.rw)}`; return; }
+  if (d.ri && R2) { const u = +d.ri, s = R2.s, y = modal.scrollTop, z = modal.firstElementChild?.scrollTop || 0; rite(R2.p, R2.cb, s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); modal.scrollTop = y; if (modal.firstElementChild) modal.firstElementChild.scrollTop = z; return; }
+  if (d.x === 'rite' && R2) { const { cb, s } = R2; R2 = null; shut(); return cb(s); }
   if (d.mu) { const u = +d.mu, s = D.ms; return mull(s.includes(u) ? s.filter(x => x !== u) : s.length < 2 ? [...s, u] : s, d.k); }
   if (d.ch) { shut(); return chCb(+d.ch); }
   if (d.disc) { const L = D.G.p[d.disc].disc; return popup(`<h3>Défausse</h3><div class="grid">${L.map(c => card(c.k, { tag: 'div', st: '--h:120px' })).join('') || 'Vide pour l’instant.'}</div><button class="btn lite" data-x="shut">Fermer</button>`); }

@@ -323,6 +323,7 @@ const SPE = {
   explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
   hydromel:{ nom: 'Hydromel', t: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
   attrait: { nom: 'Attraction', t: ['fee'], n: 2, s: 1, coeur: 1, txt: 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp.' },
+  rite:    { nom: 'Rite Funèbre', t: ['spectre'], n: 1, s: 1, txt: 'Choisis jusqu’à 2 cartes de ton deck : elles rejoignent ta défausse.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
@@ -354,7 +355,7 @@ const AB = {
   cri:    ['Cri de guerre', 'Fait entrer en rage tous les berserkers de sa rangée.'],
   charme: ['Charme', 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp avec toute sa puissance.'],
   voix:   ['Voix Enjôleuse', 'Donne un cœur à tous les Pokémon de la rangée d’en face. Au 2e cœur, ils rejoignent ton camp.'],
-  hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +3 (sauf un Légendaire).'],
+  hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +2 (sauf un Légendaire).'],
   cortege:['Cortège', 'Sa puissance est multipliée par ses semblables dans ta défausse : ×2 avec un, ×3 avec deux.'],
   revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
   appel:  ['Illusion', 'Quand il rejoint ta défausse, même en fin de manche, toutes ses copies de ton deck arrivent sur le terrain.'],

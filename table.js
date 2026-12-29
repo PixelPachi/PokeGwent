@@ -215,7 +215,7 @@ function marque4() {
 }
 function info4(k, sel, c) {
   const z = $('.right .info'); if (!z) return; const t = X.G.p[X.me].type;
-  z.innerHTML = k ? (sel ? `<p style="font-size:17px"><b>${vise4(sel.u) ? 'Clique sur le quart de l’adversaire à viser.' : C[k].boost && X.duo ? 'Clique sur ton quart ou celui de ton allié.' : C[k].choix || k === 'rappel' ? 'Reclique la carte pour choisir.' : 'Reclique la carte ou ton quart pour la jouer.'}</b></p>` : '') + card(k, { tag: 'div', rg: c?.rg }) + desc(k, c) : `<p><b>Ton passif ${T[t].nom} :</b> ${T[t].pas}</p>${X.duo ? `<p><b>Ton allié :</b> ${esc(X.G.p[M4.allie(X.G, X.me)].nom)}. Vos puissances s’additionnent, et tes boosts peuvent l’aider.</p>` : `<p><b>Points par manche :</b> ${PTS.map((n, i) => `${RG[i]} ${n}`).join(', ')}.</p>`}<p>Clique une carte, puis le quart où la jouer.</p>`;
+  z.innerHTML = k ? (sel ? `<p style="font-size:17px"><b>${vise4(sel.u) ? 'Clique sur le quart de l’adversaire à viser.' : C[k].boost && X.duo ? 'Clique sur ton quart ou celui de ton allié.' : C[k].choix || k === 'rappel' || k === 'rite' ? 'Reclique la carte pour choisir.' : 'Reclique la carte ou ton quart pour la jouer.'}</b></p>` : '') + card(k, { tag: 'div', rg: c?.rg }) + desc(k, c) : `<p><b>Ton passif ${T[t].nom} :</b> ${T[t].pas}</p>${X.duo ? `<p><b>Ton allié :</b> ${esc(X.G.p[M4.allie(X.G, X.me)].nom)}. Vos puissances s’additionnent, et tes boosts peuvent l’aider.</p>` : `<p><b>Points par manche :</b> ${PTS.map((n, i) => `${RG[i]} ${n}`).join(', ')}.</p>`}<p>Clique une carte, puis le quart où la jouer.</p>`;
 }
 // demande tour à tour ce qui manque (adversaire, rangée, Pokémon), puis envoie le coup
 function boutons(t, L) { popup(`<h3>${t}</h3><div class="acts col">${L.map(([k, n, s, c]) => `<button class="btn red vs4" style="--c:var(--${c || 'n'})" data-ch="${k}"><b>${n}</b>${s ? `<span>${s}</span>` : ''}</button>`).join('')}</div><button class="btn lite" data-x="shut">Annuler</button>`); }
@@ -223,6 +223,7 @@ function demande4(t, L, cb) { chCb = cb; boutons(t, L); }
 const choixVs = (t, f, cb) => { const L = M4.rivaux(X.G, X.me).filter(f || (() => true)); return demande4(t, L.map(i => [i, esc(X.G.p[i].nom), `${E.score(X.G, i)} de puissance`, X.G.p[i].type]), cb); };
 function tente4(u, vs, row, target) {
   if (!mien4()) return; const G = X.G, me = X.me, p = G.p[me], c = carte4(u); if (!c) return; const d = C[c.k], suite = o => tente4(u, 'vs' in o ? o.vs : vs, 'row' in o ? o.row : row, 'target' in o ? o.target : target);
+  if (c.k === 'rite' && target == null) return p.deck.length ? rite(p, s => envoie4({ t: 'play', u, target: s[0], t2: s[1] })) : toast('Ton deck est vide');
   if (c.k === 'rappel' && target == null) { const L = RS.flatMap(r => p.rows[r]).filter(o => !C[o.k].hero); return L.length ? choose('Qui reprends-tu en main ?', L, t => suite({ target: t })) : toast('Aucun Pokémon à rappeler'); }
   if (d.choix && !row) { const L = RS.filter(r => E.peutRow(p, r)); return demande4('Quelle rangée mets-tu en rage ?', L.map((r, i) => [i, ROW[r], signe(previ4({ t: 'play', u, row: r })?.[me] || 0), 'combat']), i => suite({ row: L[i] })); }
   if (d.boost && X.duo && vs == null) { const L = [me, M4.allie(G, me)].filter(i => !G.p[i].horn[d.boost]); if (!L.length) return toast(`La rangée ${ROW[d.boost]} est déjà doublée`); return demande4('Quelle rangée doubles-tu ?', L.map(i => [i, i === me ? 'La tienne' : `Celle de ${esc(G.p[i].nom)}`, `${ROW[d.boost]} : ${signe(E.rowSum(G, i, d.boost) ? previ4({ t: 'play', u, vs: i })?.[i] || 0 : 0)}`, G.p[i].type]), i => suite({ vs: i })); }
@@ -240,7 +241,7 @@ function leader4() {
 }
 function envoie4(a) { a = JSON.parse(JSON.stringify(a)); if (!mien4()) return; if (!M4.legal(X.G, a)) { X.sel = null; marque4(); return toast('Impossible ici'); } shut(); X.sel = null; X.attend = true; if (X.hote) file4({ t: 'act', i: X.me, a }); else { Net.send({ t: 'act', a }); marque4(); } }
 function fiche4(u) {
-  const c = carte4(u); if (!c) return; X.sel = u; marque4(); const ids = $$('.hand .card').map(e => +e.dataset.h4), k = ids.indexOf(u), p = !vise4(u) && !C[c.k].choix && c.k !== 'rappel' ? previ4({ t: 'play', u }) : null;
+  const c = carte4(u); if (!c) return; X.sel = u; marque4(); const ids = $$('.hand .card').map(e => +e.dataset.h4), k = ids.indexOf(u), p = !vise4(u) && !C[c.k].choix && c.k !== 'rappel' && c.k !== 'rite' ? previ4({ t: 'play', u }) : null;
   fiche(c.k, mien4() ? `<button class="btn red" data-t4="jouer:${u}">${vise4(u) ? 'Choisir qui viser' : 'Jouer cette carte'}</button>` : '', { prev: p ? `<div class="previ"><span>Toi <b>${signe(p[X.me])}</b></span></div>` : '' });
   if (ids.length > 1) $('.fiche .vue').insertAdjacentHTML('afterbegin', `<button class="fl" data-t4="voisine:${ids[(k + ids.length - 1) % ids.length]}" aria-label="Carte précédente">${sv('<path d="M15 4 7 12l8 8"/>')}</button>`), $('.fiche .vue').insertAdjacentHTML('beforeend', `<button class="fl" data-t4="voisine:${ids[(k + 1) % ids.length]}" aria-label="Carte suivante">${sv('<path d="m9 4 8 8-8 8"/>')}</button>`);
 }
