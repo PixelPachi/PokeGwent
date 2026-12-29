@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], app = $('#app'), modal = $('#modal');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-// images : regroupées dans img1.js à img16.js, transformées en adresses locales au chargement
+// images : regroupées dans img1.js à img17.js, transformées en adresses locales au chargement
 const IMGS = {}; for (const n in window.IMG) { const b = atob(IMG[n]); IMGS[n] = URL.createObjectURL(new Blob([Uint8Array.from(b, c => c.charCodeAt(0))], { type: 'image/webp' })); } window.IMG = null;
 const im = (n, x) => IMGS[n + '.' + x];
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -458,6 +458,8 @@ function over() {
 
 // rappel court du passif de chaque joueur, avec son état du moment
 const pasEtat = p => ({ feu: ['duel', 'Manche perdue : brûle une carte'], eau: ['tresor', 'Manche gagnée : +1 carte'], plante: ['rac', '1 Pokémon reste à chaque manche'], elek: ['orage', p.charge ? `Chargeur : +5 encore ${p.charge} fois` : p.first ? 'Prochain Pokémon : +5' : '+5 déjà utilisé', !p.charge && !p.first], combat: ['berserk', 'K.O. : la rage monte'], fee: ['charme', 'Pokémon charmé : +2'], spectre: ['hantise', `Défausse : ${p.disc.filter(c => !C[c.k].spe).length} Pokémon`], glace: ['alerte', (D || X)?.G?.weather.c ? 'Il grêle : +2 en Contact' : 'Grêle : +2 en Contact', !(D || X)?.G?.weather.c], dragon: ['royal', 'Gagne les égalités'] })[p.type].reduce((h, x, i) => i === 0 ? `<i>${IC[x]}</i>` : i === 1 ? h + `<span>${x}</span>` : x ? h.replace('<i>', '<i class="vide">') : h, '');
+// le sol peint du type de chaque joueur, sous ses trois rangées ; celui d'en face est retourné
+const terrain = (t, cl = '') => `<span class="ter ${cl}" style="--t:var(--ter-${t})"></span>`;
 let seen = new Set(), seenId = 0;
 function draw() {
   const G = D.G, me = D.me, op = 1 - me, my = G.turn === me && !G.fin && !G.over && !D.mull, sc = [E.score(G, 0), E.score(G, 1)];
@@ -467,7 +469,7 @@ function draw() {
   const W = Object.keys(G.weather).map(r => ({ c: 'grele', d: 'brume', s: 'sable' }[r]));
   const sx = $('.hand')?.scrollLeft || 0;
   app.innerHTML = `<div class="duel"><div class="left">${pl(op)}<div class="wea ${W.length ? '' : 'sec'}">${W.length ? W.map(k => `<img src="${im(k, 'webp')}" alt="${SPE[k].nom}" title="${SPE[k].nom}">`).join('') + (W.length === 1 ? `<span class="wn">${SPE[W[0]].nom}</span>` : '') : `Manche ${G.round}, ciel dégagé`}</div>${pl(me)}</div>
-  <div class="board"><div class="rows">${['s', 'd', 'c'].map((r, n) => row(op, r, n)).join('')}${RS.map((r, n) => row(me, r, n + 3)).join('')}</div><span class="cadre"></span></div>
+  <div class="board"><div class="rows">${['s', 'd', 'c'].map((r, n) => row(op, r, n)).join('')}${RS.map((r, n) => row(me, r, n + 3)).join('')}${terrain(G.p[op].type, 'haut')}${terrain(G.p[me].type, 'bas')}</div><span class="cadre"></span></div>
   <div class="hand">${[...G.p[me].hand].sort((a, b) => !!C[a.k].spe - !!C[b.k].spe || C[a.k].pow - C[b.k].pow || (a.k < b.k ? -1 : 1)).map(c => card(c.k, { at: `data-h="${c.u}"` })).join('')}</div>
   <div class="right"><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer la manche</button><div class="info"></div><div class="log">${D.log.slice(0, 5).map(esc).join('<br>')}</div>${D.ctx.net ? '<button class="btn" data-x="emos">Réagir</button>' : ''}<div class="tools"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter</button></div></div></div>`;
   for (const p of G.p) for (const r of RS) for (const c of p.rows[r]) seen.add(c.u);
@@ -660,5 +662,6 @@ let gl; addEventListener('touchstart', e => { gl = e.target.closest('.fiche.page
 addEventListener('touchend', e => { if (!gl) return; const x = e.changedTouches[0].clientX - gl[0], y = e.changedTouches[0].clientY - gl[1]; gl = null; if (Math.abs(x) > 55 && Math.abs(x) > Math.abs(y) * 1.6) { const h = handSorted(), i = h.indexOf(D?.sel); if (i >= 0) ficheMain(h[(i + (x < 0 ? 1 : -1) + h.length) % h.length]); } });
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && !dr && !D.busy && draw(), 150); });
 // images de décor pour la feuille de style
+for (const t in T) if (im('ter_' + t, 'webp')) document.documentElement.style.setProperty('--ter-' + t, `url("${im('ter_' + t, 'webp')}")`);
 for (const [v, n] of Object.entries({ bois: 'bois2', fond: 'fond', taverne: 'taverne', dos: 'dos', cadre: 'cadre', tige: 'tige', barre: 'barre', r0: 'r0', r1: 'r1', r2: 'r2', r3: 'r3', r4: 'r4', r5: 'r5' })) document.documentElement.style.setProperty('--' + v, `url("${im(n, 'webp')}")`);
 home();
