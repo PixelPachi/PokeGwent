@@ -425,7 +425,7 @@ const LEAD = {
   spectreval:{ id: 897, t: 'spectre', nom: 'Spectreval', pw: 'Chevauchée Funèbre', fx: 'funebre', txt: 'Défausse 2 Pokémon de ta main (d’abord ceux qui ont un pouvoir de défausse, puis les plus faibles), et pioche 3 cartes.' },
   hoopa:    { id: 720, t: 'spectre', nom: 'Hoopa', pw: 'TrouDimensionnel', fx: 'trou', txt: 'Envoie 3 Pokémon de ton deck dans ta défausse, puis pioche 1 carte.' },
   artikodin:{ id: 144, t: 'glace', nom: 'Artikodin', pw: 'Blizzard', fx: 'blizzard', txt: 'Déclenche la Grêle.' },
-  regice:   { id: 378, t: 'glace', nom: 'Regice', pw: 'Ère Glaciaire', fx: 'glaciation', txt: 'Gèle tous les Pokémon adverses, sauf les Légendaires : ils perdent leurs bonus jusqu’à la fin de la manche.' },
+  regice:   { id: 378, t: 'glace', nom: 'Regice', pw: 'Ère Glaciaire', fx: 'glaciation', rang: 1, txt: 'Choisis une rangée adverse : elle gèle jusqu’à la fin de la manche. Ses Pokémon, déjà posés ou à venir, ne comptent plus que pour leur puissance de base (sauf les Légendaires).' },
   blizzeval:{ id: 896, t: 'glace', nom: 'Blizzeval', pw: 'Lance de Glace', fx: 'lance', txt: 'Tes Pokémon en Contact gagnent +4.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'ascension', clear: 1, txt: 'Dissipe les météos et double la puissance de ton Pokémon le plus puissant (+15 au maximum, sauf un Légendaire).' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },

@@ -121,7 +121,7 @@ const E = {
     p.first = false;
     if (d.ab === 'copie') { let m = 0; for (const z of G.vue?.tous || G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, E.base(x) + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
     if (G.vue && side !== i) c.par = G.vue.i;
-    q.rows[d.row].push(c);
+    q.rows[d.row].push(c); if (q.gel?.[d.row] && !d.hero) c.gl = 1;   // rangée gelée par Regice
     if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel'].includes(d.ab)) E.strike(G, i, c);
     if (d.ab === 'charme') { const L = E.charmables(G, 1 - i), t = L.find(z => z.c.u === target) || L.find(z => z.c.co) || L[0]; if (t) E.coeur(G, i, t.c.u, c.u); }
     if (d.ab === 'voix') for (const u of G.p[1 - i].rows[d.row].filter(z => !C[z.k].hero).map(z => z.u)) E.coeur(G, i, u, c.u);
@@ -170,17 +170,15 @@ const E = {
     if (L.fx === 'trou') return p.deck.length > 0;
     if (L.fx === 'blizzard') return !G.weather.c;
     if (L.fx === 'lance') return p.rows.c.some(c => !C[c.k].hero);
-    if (L.fx === 'glaciation') return E.agel(G, i).length > 0;
+    if (L.fx === 'glaciation') return RS.some(r => E.peutLead(G, i, r));
     if (L.fx === 'gel') return !(G.weather.c && G.weather.d);
     return false;
   },
-  // Ère Glaciaire : ceux qui ne sont pas encore gelés
-  agel(G, i) { return E.charmables(G, 1 - i).filter(t => !t.c.gl); },
   petits(p) { return E.revivable(p).filter(c => C[c.k].pow <= 5).sort((a, b) => C[b.k].pow - C[a.k].pow || a.u - b.u).slice(0, 2); },
   // Chevauchée Funèbre : les 2 Pokémon de la main à défausser
   funebre(p) { const f = c => ({ revenant: 0, appel: p.deck.some(o => o.k === c.k) ? 0 : 3, hantise: 1, cortege: 2 })[C[c.k].ab] ?? 3; return p.hand.filter(c => !C[c.k].spe && !C[c.k].hero).sort((a, b) => f(a) - f(b) || C[a.k].pow - C[b.k].pow || a.u - b.u).slice(0, 2); },
   // rangées que le leader peut viser, quand il en fait choisir une
-  peutLead(G, i, r) { const p = G.p[i]; return LEAD[p.lead].fx === 'rage' ? E.peutRow(p, r) : p.rows[r].some(c => !C[c.k].hero); },
+  peutLead(G, i, r) { const p = G.p[i], o = G.p[1 - i]; if (LEAD[p.lead].fx === 'glaciation') return !!o && !o.gel?.[r] && o.rows[r].some(c => !C[c.k].hero && !c.gl); return LEAD[p.lead].fx === 'rage' ? E.peutRow(p, r) : p.rows[r].some(c => !C[c.k].hero); },
   // bonus du Pokémon le plus renforcé d'un camp
   renforce(G, i) { return Math.max(0, ...RS.flatMap(r => G.p[i].rows[r].filter(c => !C[c.k].hero).map(c => c.b))); },
   // défausse dans laquelle le leader fait choisir une carte (ou null)
@@ -232,7 +230,7 @@ const E = {
       if (L.fx === 'trou') { const D = E.creuse(G, i, 3); if (D.length) G.ev.push({ t: 'offrande', i, k: D[0].k, n: D.length, L: D.map(o => o.k) }); E.draw(G, i, 1); }
       if (L.fx === 'blizzard') G.weather.c = 1;
       if (L.fx === 'lance') for (const c of p.rows.c) if (!C[c.k].hero) c.b += 4;
-      if (L.fx === 'glaciation') for (const t of E.agel(G, i)) { G.ev.push({ t: 'gel', i, to: t.c.u, k2: t.c.k }); if (!E.pare(G, 1 - i, t.c)) t.c.gl = 1; }
+      if (L.fx === 'glaciation') { (o.gel ||= {})[a.row] = 1; for (const c of o.rows[a.row]) if (!C[c.k].hero && !c.gl) { G.ev.push({ t: 'gel', i, to: c.u, k2: c.k, rg: a.row }); if (!E.pare(G, 1 - i, c)) c.gl = 1; } }
       if (L.fx === 'gel') G.weather.c = G.weather.d = 1;
       if (L.clear) G.weather = {};
     } else if (a.t === 'play') {
@@ -265,7 +263,7 @@ const E = {
     const part = RS.flatMap(r => p.rows[r]).filter(c => c !== keep && C[c.k].ab !== 'automate');
     for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && gagne) tr++; E.toDisc(p, c); } } p.rows[r] = []; }
     if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && gagne) tr++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
-    p.horn = {}; p.abri = {}; p.charge = 0; p.rage = p.type === 'combat' && perd ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
+    p.horn = {}; p.abri = {}; p.gel = {}; p.charge = 0; p.rage = p.type === 'combat' && perd ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
     for (const c of part) for (const o of [...c.st, c]) E.chute(G, i, o, x => e.pas.push(x));
     return tr;
   },
