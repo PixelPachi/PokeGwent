@@ -73,37 +73,37 @@ const RAW = `
 484|Palkia|10|d|eau dragon||heros||0
 1|Bulbizarre|4|s|plante||||1
 2|Herbizarre|5|s|plante|1|||1
-3|Florizarre|8|s|plante|2|rempart||1
+3|Florizarre|7|s|plante|2|rempart||1
 152|Germignon|4|d|plante||||1
-153|Macronium|5|d|plante|152|||1
-154|Méganium|8|d|plante|153|||0
+153|Macronium|4|d|plante|152|||1
+154|Méganium|7|d|plante|153|||0
 43|Mystherbe|2|c|plante||horde|3|3
-44|Ortide|5|c|plante|43|poison||1
+44|Ortide|4|c|plante|43|poison||1
 45|Rafflesia|8|c|plante|44|||0
-182|Joliflor|6|s|plante|44|soin||0
+182|Joliflor|5|s|plante|44|soin||0
 69|Chétiflor|3|d|plante||||1
-70|Boustiflor|4|d|plante|69|appetit||1
-71|Empiflor|8|d|plante|70|||0
+70|Boustiflor|3|d|plante|69|appetit||1
+71|Empiflor|7|d|plante|70|||0
 102|Noeunoeuf|3|d|plante||lien|3|2
 103|Noadkoko|7|s|plante|102|||0
 114|Saquedeneu|5|c|plante||||1
-465|Bouldeneu|7|c|plante|114|rempart||0
+465|Bouldeneu|6|c|plante|114|rempart||0
 189|Cotovol|4|d|plante||espion||1
 286|Chapignon|6|c|plante combat||duel||1
-315|Rosélia|4|d|plante||soin||0
-407|Roserade|7|d|plante|315|poison||0
+315|Rosélia|4|d|plante||soin|1|0
+407|Roserade|6|d|plante|315|poison||0
 357|Tropius|5|s|plante||moral||1
 470|Phyllali|6|c|plante|133|||0
 841|Pomdrapi|5|c|plante dragon||explose||0
 387|Tortipouss|4|c|plante||||0
 388|Boskara|5|c|plante|387|||0
-389|Torterra|8|c|plante|388|rempart||0
+389|Torterra|7|c|plante|388|rempart||0
 252|Arcko|3|d|plante||||0
 253|Massko|5|d|plante|252|||0
-254|Jungko|7|d|plante|253|tir||0
+254|Jungko|6|d|plante|253|tir||0
 275|Tengalice|5|s|plante||pillage||0
 708|Brocélôme|3|c|plante spectre||||0
-709|Desséliande|6|c|plante spectre|708|vengeur||0
+709|Desséliande|5|c|plante spectre|708|vengeur||0
 492|Shaymin|10|s|plante||heros||0
 640|Viridium|10|c|plante combat||heros||0
 172|Pichu|2|c|elek|||2|2
@@ -171,34 +171,34 @@ const RAW = `
 380|Latias|10|s|dragon||heros||0
 381|Latios|10|d|dragon||heros||0
 56|Férosinge|5|c|combat||berserk|3|3
-447|Riolu|5|c|combat||berserk|2|2
-759|Nounourson|6|c|combat||berserk|2|2
-739|Crabagarre|5|c|combat||berserk|2|1
-674|Pandespiègle|5|c|combat||berserk|2|2
-453|Cradopaud|5|d|combat||berserk|2|2
-296|Makuhita|5|s|combat||berserk|2|2
+447|Riolu|6|c|combat||berserk|2|2
+759|Nounourson|7|c|combat||berserk|2|2
+739|Crabagarre|6|c|combat||berserk|2|1
+674|Pandespiègle|6|c|combat||berserk|2|2
+453|Cradopaud|6|d|combat||berserk|2|2
+296|Makuhita|6|s|combat||berserk|2|2
 214|Scarhino|5|c|combat||cri||1
-66|Machoc|3|c|combat||||1
-67|Machopeur|5|c|combat|66|||1
-68|Mackogneur|8|c|combat|67|rempart||0
-236|Debugant|2|c|combat||||1
-106|Kicklee|6|c|combat|236|duel||1
-107|Tygnon|6|c|combat|236|tir||0
-237|Kapoera|5|c|combat|236|moral||0
-307|Méditikka|3|d|combat||||1
-308|Charmina|6|d|combat|307|soin||0
-532|Charpenti|4|s|combat||||1
-533|Ouvrifier|5|s|combat|532|||1
+66|Machoc|4|c|combat||||1
+67|Machopeur|6|c|combat|66|||1
+68|Mackogneur|8|c|combat|67|rempart||1
+236|Debugant|4|c|combat||||1
+106|Kicklee|7|c|combat|236|duel||1
+107|Tygnon|7|c|combat|236|tir||1
+237|Kapoera|5|c|combat|236|moral||1
+307|Méditikka|4|d|combat||||1
+308|Charmina|7|d|combat|307|soin||1
+532|Charpenti|5|s|combat||||1
+533|Ouvrifier|6|s|combat|532|||1
 534|Bétochef|7|s|combat|533|rempart||0
-619|Kungfouine|3|d|combat||||1
+619|Kungfouine|4|d|combat||||1
 620|Shaofouine|7|d|combat|619|tir||0
 538|Judokrak|6|s|combat||moral||1
 539|Karaclée|6|c|combat||duel||0
 559|Baggiguane|4|c|combat||espion||1
-560|Baggaïd|7|c|combat|559|pillage||0
+560|Baggaïd|8|c|combat|559|pillage||0
 701|Brutalibré|7|d|combat||pillage||0
-865|Palarticho|7|c|combat||duel||0
-870|Hexadron|2|c|combat||horde|3|3
+865|Palarticho|8|c|combat||duel||0
+870|Hexadron|3|c|combat||horde|3|0
 852|Poulpaf|3|c|combat||||0
 853|Krakos|7|c|combat|852|triple||0
 638|Cobaltium|10|d|combat||heros||0
@@ -326,8 +326,8 @@ for (const l of RAW.trim().split('\n')) {
 }
 // Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
 const RAGE = {
-  56: [[57, 'Colossinge', 10], [979, 'Courrousinge', 16]], 447: [[448, 'Lucario', 12]], 759: [[760, 'Chelours', 13]], 739: [[740, 'Crabominable', 11]],
-  674: [[675, 'Pandarbare', 12]], 453: [[454, 'Coatox', 11]], 296: [[297, 'Hariyama', 11]]
+  56: [[57, 'Colossinge', 11], [979, 'Courrousinge', 16]], 447: [[448, 'Lucario', 13]], 759: [[760, 'Chelours', 14]], 739: [[740, 'Crabominable', 13]],
+  674: [[675, 'Pandarbare', 13]], 453: [[454, 'Coatox', 13]], 296: [[297, 'Hariyama', 13]]
 };
 for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
 // Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
@@ -394,7 +394,7 @@ const T = {
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
   plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
-  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. Quand tu perds une manche, ta rangée Contact commence la suivante en rage.' },
+  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. À partir de la 2e manche, ta rangée Contact commence en rage.' },
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
@@ -416,7 +416,7 @@ const LEAD = {
   zeraora:  { id: 807, t: 'elek', nom: 'Zeraora', pw: 'Poing Plasma', fx: 'brule', txt: 'Détruit le Pokémon adverse le plus puissant.' },
   fulguris: { id: 642, t: 'elek', nom: 'Fulguris', pw: 'Chargeur', fx: 'charge', txt: 'Tes 2 prochains Pokémon de cette manche gagnent +5 (sauf un Légendaire).' },
   shifours: { id: 892, t: 'combat', nom: 'Shifours', pw: 'Poing de Colère', fx: 'rage', rang: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche.' },
-  koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +6.' },
+  koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +8.' },
   marshadow:{ id: 802, t: 'combat', nom: 'Marshadow', pw: 'Vol de Rage', fx: 'reviens', txt: 'Ranime un Pokémon de ta défausse (sauf un Légendaire). Si c’est un berserker, il revient enragé.' },
   xerneas:  { id: 716, t: 'fee', nom: 'Xerneas', pw: 'Géo-Contrôle', fx: 'coeurs', txt: 'Donne un cœur au Pokémon le plus puissant de chaque rangée adverse.' },
   magearna: { id: 801, t: 'fee', nom: 'Magearna', pw: 'Cœur d’Âme', fx: 'ame', txt: 'Un Pokémon adverse de puissance 6 ou moins rejoint aussitôt ton camp (sauf un Légendaire).' },

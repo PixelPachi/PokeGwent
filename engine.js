@@ -221,7 +221,7 @@ const E = {
       if (L.fx === 'reprise') { const x = p.disc.findIndex(c => c.u === a.target); p.hand.push(p.disc.splice(x, 1)[0]); }
       if (L.fx === 'vol') { const x = o.disc.findIndex(c => c.u === a.target); E.put(G, i, o.disc.splice(x, 1)[0]); }
       if (L.fx === 'rage') E.rageRow(G, i, a.row);
-      if (L.fx === 'fureur') for (const r of RS) for (const c of p.rows[r]) if (c.u === a.target) { E.enrage(G, i, c); c.b += 6; }
+      if (L.fx === 'fureur') for (const r of RS) for (const c of p.rows[r]) if (c.u === a.target) { E.enrage(G, i, c); c.b += 8; }
       if (L.fx === 'reviens') { const x = p.disc.findIndex(c => c.u === a.target), c = p.disc.splice(x, 1)[0]; E.put(G, i, c); if (RS.some(r => p.rows[r].includes(c))) E.enrage(G, i, c); }
       if (L.fx === 'coeurs') for (const r of RS) { const t = E.best(G, 1 - i, [r]); if (t) E.coeur(G, i, t.c.u); }
       if (L.fx === 'ame') E.coeur(G, i, a.target, undefined, 2);
@@ -263,7 +263,7 @@ const E = {
     const part = RS.flatMap(r => p.rows[r]).filter(c => c !== keep && C[c.k].ab !== 'automate');
     for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && gagne) tr++; E.toDisc(p, c); } } p.rows[r] = []; }
     if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && gagne) tr++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
-    p.horn = {}; p.abri = {}; p.gel = {}; p.charge = 0; p.rage = p.type === 'combat' && perd ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
+    p.horn = {}; p.abri = {}; p.gel = {}; p.charge = 0; p.rage = p.type === 'combat' ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
     for (const c of part) for (const o of [...c.st, c]) E.chute(G, i, o, x => e.pas.push(x));
     return tr;
   },
