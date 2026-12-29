@@ -478,12 +478,78 @@ const RAW = `
 1002|Baojian|10|c|glace tenebres||heros||0
 10023|Kyurem Blanc|10|d|glace||heros||0
 10193|Sylveroy du Froid|10|s|glace||heros||0
+240|Magby|3|d|feu||||0
+170|Loupio|3|s|eau elek||tresor||0
+298|Azurill|2|s|n fee|||2|0
+60|Ptitard|2|d|eau|||2|0
+61|Têtarte|5|d|eau|60|||0
+62|Tartard|8|c|eau combat|61|duel||0
+399|Keunotor|2|c|n|||2|0
+187|Granivol|2|d|plante vol||horde|3|0
+188|Floravol|4|d|plante vol|187|||0
+285|Balignon|3|c|plante||berceuse||0
+406|Rozbouton|2|d|plante poison||dard||0
+273|Grainipiot|3|s|plante|||2|0
+274|Pifeuil|4|s|plante tenebres|273|embuscade||0
+840|Verpom|2|d|plante dragon||armure||0
+10166|Canarticho de Galar|4|c|combat||riposte||0
+440|Ptiravi|2|s|n||forge||0
+174|Toudoudou|2|s|n fee||berceuse||0
+288|Vigoroth|5|c|n|287|appetit|1|0
+293|Chuchmur|3|c|n|||2|0
+294|Ramboum|4|c|n|293|moral||0
+360|Okéoké|2|c|psy||riposte||0
+199|Roigada|8|s|eau psy|79|vision||0
+472|Scorvol|9|s|sol vol|207|pillage||0
+589|Lançargot|9|c|insecte acier|588|duel||0
+900|Hachécateur|9|c|insecte roche|123|rocher||0
+438|Manzaï|3|s|roche||rocher||0
+338|Solaroc|5|s|roche psy||||0
+557|Crabicoque|3|c|insecte roche||rocher|2|0
+558|Crabaraque|8|c|insecte roche|557|fermete||0
+347|Anorith|3|c|roche insecte||fossile|2|0
+348|Armaldo|9|c|roche insecte|347|eboulement||0
+408|Kranidos|4|c|roche||fossile||0
+409|Charkos|10|c|roche|408|duel||0
+774|Météno|5|d|roche vol||armure||0
+736|Larvibule|3|c|insecte||ponte|2|0
+737|Chrysapile|4|c|insecte elek|736|cocon||0
+738|Lucanon|9|d|insecte elek|737|tir||0
+595|Statitik|3|d|insecte elek||ponte|2|0
+596|Mygavolt|7|d|insecte elek|595|nuee||0
+238|Lippouti|2|s|glace psy||berceuse||0
+363|Obalie|3|c|eau glace|||2|0
+364|Phogleur|5|c|eau glace|363|||0
+365|Kaimorse|9|c|eau glace|364|pillage||0
+615|Hexagel|7|s|glace||gel||0
+872|Frissonille|2|c|glace insecte||appetit|2|0
+873|Beldeneige|8|d|glace insecte|872|alerte||0
+698|Amagara|3|s|roche glace||fossile|2|0
+699|Dragmara|9|s|roche glace|698|gel||0
+203|Girafarig|5|d|n psy||vision||0
+981|Farigiraf|8|d|n psy|203|futur||0
+190|Capumain|3|c|n||racket|2|0
+424|Capidextre|6|c|n|190|pillage||0
+772|Type:0|5|c|n||armure||0
+773|Silvallié|8|c|n|772|forge||0
+734|Ratentif|3|c|n||dard|2|0
+735|Argouste|6|c|n|734|choc||0
+659|Sapereau|3|c|n||fouille||0
+660|Excavarenne|7|c|n sol|659|enfoui||0
+626|Frison|7|c|n||eboulement||0
+924|Compagnol|2|c|n||horde|3|0
+925|Famignol|6|c|n|924|nuee||0
+722|Brindibou|3|d|plante vol||trio|2|0
+723|Efflèche|5|d|plante vol||trio|2|0
 `;
 
 const C = {};                       // toutes les cartes, par clé
 // types codés mais pas encore ouverts (il manque leurs illustrations) : rien d'eux n'apparaît dans le jeu. Vider la liste pour les ouvrir
-const BIENTOT = ['roche', 'insecte'];
+const BIENTOT = [];
+// cartes codées qui attendent leur illustration : invisibles partout dans le jeu. Vider la chaîne pour les ouvrir
+const ATTENTE = new Set('240 170 298 60 61 62 399 187 188 285 406 273 274 840 10166 440 174 288 293 294 360 199 472 589 900 438 338 557 558 347 348 408 409 774 736 737 738 595 596 238 363 364 365 615 872 873 698 699 203 981 190 424 772 773 734 735 659 660 626 924 925 722 723'.split(' '));
 for (const l of RAW.trim().split('\n')) {
+  if (ATTENTE.has(l.split('|')[0])) continue;
   if (BIENTOT.includes(l.split('|')[4])) continue;
   const [id, nom, pow, row, t, evo, ab, n, s] = l.split('|');
   C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
@@ -501,9 +567,16 @@ for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, po
   const aSuite = new Set(Object.values(C).map(c => c.evo).filter(Boolean));
   for (const l of RAW.trim().split('\n')) { const p = l.split('|'), c = C[p[0]]; if (!c || p[7] && c.k !== '172') continue; c.n = !aSuite.has(c.k) || c.ab === 'espion' ? 1 : c.evo ? c.ab ? 1 : 2 : c.ab ? 2 : 3; }
 }
+// Pré-évolutions ajoutées après coup : la carte existante évolue désormais depuis celle-ci (son nombre d'exemplaires ne bouge pas)
+const EVO = { 126: 240, 171: 170, 183: 298, 186: 61, 400: 399, 189: 188, 286: 285, 315: 406, 275: 274, 841: 840, 865: 10166, 113: 440, 39: 174, 289: 288, 295: 294, 202: 360, 185: 438, 124: 238 };
+for (const k in EVO) if (C[EVO[k]]) C[k].evo = String(EVO[k]);
+// Ralliement : ces petits Pokémon sans pouvoir en appellent un autre (comme les recrues du Gwent)
+const RALLI = { 37: 58, 349: 129, 54: 79, 69: 43, 309: 311, 403: 179, 66: 532, 307: 296, 173: 175, 209: 303, 682: 868, 92: 200, 607: 425, 574: 96, 95: 74, 88: 109, 27: 104, 167: 165, 610: 443, 633: 570, 246: 551, 374: 436, 613: 220, 300: 52, 240: 218, 60: 186, 399: 19, 273: 722, 293: 56, 338: 337, 363: 220, 298: 39 };
+for (const k in RALLI) if (C[k] && C[RALLI[k]] && !C[k].ab) { C[k].ab = 'ralli'; C[k].ral = String(RALLI[k]); }
 // Neutres pensés pour certains types : jouables partout, mais bien meilleurs là
-const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'], 396: ['vol'], 397: ['vol'], 398: ['vol'], 163: ['vol'], 164: ['vol'], 333: ['vol'] };
-for (const k in AMI) C[k].ami = AMI[k];
+const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'], 396: ['vol'], 397: ['vol'], 398: ['vol'], 163: ['vol'], 164: ['vol'], 333: ['vol'],
+  298: ['fee'], 174: ['fee'], 399: ['eau'], 288: ['plante'], 293: ['combat'], 294: ['combat'], 203: ['psy'], 981: ['psy'], 190: ['tenebres'], 424: ['tenebres'], 772: ['acier'], 773: ['acier'], 734: ['poison'], 735: ['poison'], 659: ['sol'], 660: ['sol'], 626: ['roche'], 924: ['insecte'], 925: ['insecte'] };
+for (const k in AMI) if (C[k]) C[k].ami = AMI[k];
 const SPE = {
   grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },
   brume:   { nom: 'Brouillard', n: 2, s: 1, meteo: 'd', txt: 'Tous les Pokémon en rangée Distance, des deux côtés, tombent à 1.' },
@@ -523,6 +596,9 @@ for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] 
 
 // jetons : créés en jeu, jamais dans un deck ni dans la collection. Non énumérables, pour rester hors des listes de cartes
 for (const [k, nom, pow, t] of [['larve', 'Larve', 2, 'insecte'], ['rocher', 'Rocher', 3, 'roche']]) Object.defineProperty(C, k, { value: { k, id: k, nom, pow, row: 'c', t: [t], evo: '', ab: '', n: 0, s: 0, hero: false, jeton: true } });
+
+// Archéduc archer : appelé par Brindibou et Efflèche réunis
+Object.defineProperty(C, 'archeduc', { value: { k: 'archeduc', id: 'archeduc', nom: 'Archéduc', pow: 8, row: 'd', t: ['plante', 'vol'], evo: '', ab: 'tir', n: 0, s: 0, hero: false, jeton: true } });
 
 const ROW = { c: 'Contact', d: 'Distance', s: 'Soutien' };
 const AB = {
@@ -585,6 +661,8 @@ const AB = {
   cocon:  ['Cocon', 'À la 2e carte que tu joues ensuite, il éclot : son évolution arrive directement de ton deck. S’il n’y en a pas, il gagne +3.'],
   nuee:   ['Nuée', 'Gagne +1 pour 2 autres Pokémon sur ton terrain, Larves comprises.'],
   ordre:  ['Appel d’Ordre', 'Tes autres Pokémon de puissance 4 ou moins gagnent +2, Larves comprises.'],
+  ralli:  ['Ralliement', 'Appelle sur ton terrain le Pokémon indiqué sur sa carte, depuis ton deck ou sinon ta main.'],
+  trio:   ['Archers réunis', 'Quand Brindibou et Efflèche sont tous les deux sur ton terrain, Archéduc (8) les rejoint et tire : 3 dégâts au Pokémon adverse le plus puissant. Un seul Archéduc à la fois.'],
   rocher: ['Rocher', 'Dresse un Rocher (3) à côté de lui.'],
   eboulement:['Éboulement', 'Inflige au plus puissant d’en face 1 dégât, et 1 de plus par Pokémon ou Rocher dans sa propre rangée.'],
   fossile:['Fossile', 'Une fois par duel, s’il est dans ta défausse au début d’une manche, il se réveille et revient sur ton terrain.'],
@@ -598,7 +676,7 @@ const AB = {
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 // texte du pouvoir d'une carte : Posipi et Négapi comptent l'un pour l'autre
-const abTxt = d => d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance est multipliée par le nombre de Posipi et de Négapi dans la rangée, lui compris.' : AB[d.ab][1];
+const abTxt = d => d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance est multipliée par le nombre de Posipi et de Négapi dans la rangée, lui compris.' : d.ral ? `Appelle ${C[d.ral].nom} sur ton terrain, depuis ton deck ou sinon ta main.${C[d.ral].ab === 'horde' ? ' Sa Horde le suit.' : ''}` : AB[d.ab][1];
 const T = {
   feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
@@ -717,7 +795,7 @@ const FOES = [
   { nom: 'Iris', t: 'dragon', lead: 'rayquaza', lv: 2, dk: 2, img: 612, dit: 'Je sens le cœur des dragons. Le tien bat vite !' },
   { nom: 'Sandra', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 230, boss: 1, dit: 'Tu oses te mesurer à mes dragons ?' },
   { nom: 'Marc', t: 'eau', lead: 'keldeo', lv: 3, dk: 2, img: 130, boss: 1, dit: 'Un duel doit être beau, même quand on le perd.' },
-  { nom: 'Norman', d: 71, t: 'plante', norm: 1, plus: { 289: 3, 287: 2 }, lead: 'ogerpon', lv: 3, dk: 3, img: 289, boss: 1, dit: 'Un vrai champion ne se presse jamais. Regarde bien.' },
+  { nom: 'Norman', d: 71, t: 'plante', norm: 1, plus: C[288] ? { 289: 3, 288: 2, 287: 2 } : { 289: 3, 287: 2 }, lead: 'ogerpon', lv: 3, dk: 3, img: 289, boss: 1, dit: 'Un vrai champion ne se presse jamais. Regarde bien.' },
   { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 3, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
   { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' },
   { nom: 'Aldo', t: 'combat', lead: 'shifours', lv: 3, dk: 2, img: 68, dit: 'Mes Pokémon et moi, on s’entraîne à mains nues.' },
