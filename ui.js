@@ -28,19 +28,19 @@ const IC = {
 // ---- sauvegarde (dans ce navigateur) ----
 // Co : vrai quand on est dans l'histoire en coop, qui a sa propre partie (S.coop : cartes, decks, progression)
 let Co = false; const SV = () => Co ? S.coop : S;
-const KEY = 'pokegwent1'; let S = { v: 1, bl: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1 } };
+const KEY = 'pokegwent1'; let S = { v: 1, bl: 2, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1 } };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, bl: 0, ...j }; } catch {}
 // anciennes parties : les Danse-Lames en trop deviennent les nouveaux boosts, sans rien perdre
 function migre(o) {
   const n = o.own?.danse || 0; if (n > 1) { o.own.danse = 1; o.own.verrou = 1; if (n > 2) o.own.main = 1; }
   for (const d of [...Object.values(o.decks || {}), ...(o.free || []).map(z => z.cards)]) { const x = d.danse || 0; if (x > 1) { d.danse = 1; d.verrou = 1; if (x > 2) d.main = 1; } }
   if (o.duel && JSON.stringify(o.duel).split('"danse"').length > 3) o.duel = null;   // duel commencé avec l'ancienne règle
-  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) et 36 avec Ténèbres et Acier (v5). On retrouve la même étape
-  // Blanche s'est installée à la 9e place du chemin en solo
-  if (!o.bl) { if (o.step > 7) o.step++; if (o.duel?.ctx?.foe > 7) o.duel.ctx.foe++; o.bl = 1; }
-  const c = o.coop; if (c && !c.v5) {
-    const v = c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
-    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = 1;
+  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) 36 avec Ténèbres et Acier (v5) et 37 avec Blanche et Norman (v6). On retrouve la même étape
+  // nouveaux venus sur le chemin en solo : Blanche à la 9e place (bl 1), Norman à la 19e (bl 2)
+  for (const [v, i] of [[1, 8], [2, 18]]) if ((o.bl || 0) < v) { if (o.step > i) o.step++; if (o.duel?.ctx?.foe >= i) o.duel.ctx.foe++; o.bl = v; }
+  const c = o.coop; if (c && !c.v6) {
+    const v = c.v5 ? 3 : c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
+    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = c.v6 = 1;
   }
   return o;
 }
@@ -183,7 +183,7 @@ function lireCode(t) {
   const lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], n = {};
   const partie = (j, max) => { const types = (Array.isArray(j?.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), own = cartes(j?.own); return { own, types, step: nb(j?.step, max), last: types.includes(j?.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])) }; };
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel', 'rage', 'charme', 'coop'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
-  return migre({ v: 1, bl: 1, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
+  return migre({ v: 1, bl: 2, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5, v6: +!!j.coop?.v6 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
     free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) });
 }
 const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
@@ -579,9 +579,10 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 36;
+const VERSION = 37;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
-const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
+// f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
+const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && cnt(d.cards).ok;
 function netMsg(m) {
   if ((m.t === 'deck' || m.t === 'start') && !D && m.v !== VERSION) { if (m.t === 'deck') Net.send({ t: 'vieux' }); return setTimeout(() => { N = {}; shut(); online(vieux); }, 300); }
   if (m.t === 'vieux' && !D) { shut(); return online(vieux); }

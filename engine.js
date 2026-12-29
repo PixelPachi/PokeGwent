@@ -350,7 +350,13 @@ function autoDeck(t, P, force = []) {
 // deck d'un dresseur de l'histoire (norm : seulement des Pokémon et des cartes spéciales neutres, sans Légendaire)
 function deckDe(f, dk = f.dk) {
   let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(P).filter(([k]) => C[k].t.length === 1 && C[k].t[0] === 'n' && !C[k].hero && k !== '151'));
-  return autoDeck(f.t, P, C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []);
+  const D = autoDeck(f.t, P, f.plus ? Object.keys(f.plus) : C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []);
+  // les exemplaires en plus prennent la place des Pokémon les plus faibles
+  for (const k in f.plus) for (let n = f.plus[k] - (D[k] || 0); n > 0; n--) {
+    const L = Object.keys(D).filter(z => !C[z].spe && !f.plus[z] && !['horde', 'soin', 'charme'].includes(C[z].ab)).sort((a, b) => C[a].pow - C[b].pow || (a < b ? -1 : 1));
+    D[k] = (D[k] || 0) + 1; if (L.length && !--D[L[0]]) delete D[L[0]];
+  }
+  return D;
 }
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
 const flat = D => Object.keys(D).sort().flatMap(k => Array(D[k]).fill(k));
