@@ -71,6 +71,9 @@ const FX = {
       if (e.t === 'vent' || e.t === 'bourrasque') { const r = at(e.u); if (r) { this.rays(r, '#d6f0ff'); this.ring(r, '#a9d8ee'); } ms = Math.max(ms, 700); }
       if (e.t === 'mouvant') { const r = at(e.u); if (r) { this.ring(r, '#c98f4a'); this.num(r, -e.n); } ms = Math.max(ms, 750); }
       if (e.t === 'aspire' && b) { this.rays(b, '#c6f06a'); this.num(b, e.n); ms = Math.max(ms, 850); }
+      if (e.t === 'jeton') { for (const [n, u] of e.U.entries()) { const el = document.querySelector(`.board [data-u="${u}"]`); el?.animate(e.k === 'larve' ? [{ opacity: 0, transform: 'scale(0) rotate(-40deg)' }, { opacity: 1, transform: 'scale(1.25)', offset: .7 }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(50px)' }, { opacity: 1, transform: 'translateY(-6px)', offset: .75 }, { transform: 'none' }], { duration: 480, delay: n * 90, fill: 'backwards' }); } if (e.k === 'rocher') this.shake(3); ms = Math.max(ms, 550); }
+      if (e.t === 'ordre') { for (const u of e.U) { const r = at(u); if (r) { this.ring(r, '#f2c53a'); this.num(r, e.n); } } ms = Math.max(ms, 750); }
+      if (e.t === 'fermete') { const r = old.m.get(e.u)?.r || at(e.u); if (r) { this.ring(r, '#e0cf9a'); this.burst(...this.mid(r), '#b59c66', 14, 80); } ms = Math.max(ms, 750); }
       if (e.t === 'elan' || e.t === 'revanche') { const r = at(e.u); if (r) { this.rays(r, '#ffe08a'); this.ring(r, '#f0b93a'); } ms = Math.max(ms, 700); }
       if (e.t === 'statik') { const r = at(e.u); if (r) this.eclair(r, 180); ms = Math.max(ms, 760); }
       if (e.t === 'pare') { const r = old.m.get(e.u)?.r || at(e.u); if (r) setTimeout(() => { const [x, y] = this.mid(r); this.ring(r, '#bff3ff'); for (const c of ['#e8fbff', '#9fe4ff', '#ffc6ec']) this.burst(x, y, c, 8, 85); }, 420); ms = Math.max(ms, 900); }

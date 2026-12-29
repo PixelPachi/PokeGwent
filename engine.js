@@ -40,6 +40,10 @@ const E = {
   // Embuscade : quand l'autre camp passe, les cartes cachées du joueur i se retournent. sim : aperçu d'un joueur, on ne dévoile rien
   revele(G, i) { if (!G.sim) for (const r of RS) for (const c of G.p[i].rows[r]) if (c.ca) { c.ca = 0; c.b += 4; G.ev.push({ t: 'embuscade', i, k: c.k, u: c.u }); } },
   rivaux(G, i) { return G.vue ? G.vue.tous.filter((q, x) => x !== G.vue.i && !(G.vue.g.duo && x === (G.vue.i + 2) % 4)) : [G.p[1 - i]]; },
+  // fait apparaître n jetons (Larve, Rocher) dans une rangée
+  jeton(G, i, r, k, n = 1, b = 0) { const U = []; while (n-- > 0) { const c = { u: G.uid++, k, b, st: [] }; G.p[i].rows[r].push(c); U.push(c.u); } G.ev.push({ t: 'jeton', i, k, rg: r, U }); },
+  // Cocon : à terme, l'évolution arrive du deck
+  eclore(G, i) { for (const r of RS) for (const c of [...G.p[i].rows[r]]) if (c.ec && !--c.ec) { const D = G.p[i].deck, x = D.findIndex(o => C[o.k].evo === c.k); if (x < 0) { c.b += 3; continue; } const [o] = D.splice(x, 1); G.ev.push({ t: 'eclot', i, k: c.k, k2: o.k }); E.put(G, i, o); } },
   // rangée où se trouve un Pokémon : le passif Vol permet d'en choisir une autre que la sienne
   rang(c) { return c.ro || C[c.k].row; },
   agile(p, k) { return p.type === 'vol' && !C[k].spe && C[k].t.includes('vol') && C[k].ab !== 'espion'; },
@@ -81,6 +85,7 @@ const E = {
       if (d.ab === 'vengeur') v += Math.min(6, p.disc.filter(o => !C[o.k].spe).length);
       if (d.ab === 'paresse' && c.rac) v += 8;
       if (d.ab === 'royal') v += L.length - 1;
+      if (d.ab === 'nuee') v += Math.floor((RS.reduce((s, r) => s + p.rows[r].length, 0) - 1) / 2);
       if (d.ab === 'formation') v += 2 * RS.filter(r => p.rows[r].length).length;
       if (d.ab === 'orage' && orage) v += 4;
       if (d.ab === 'chasse' && G.weather.c) v += 4;
@@ -99,11 +104,12 @@ const E = {
   },
   rowSum(G, i, r) { return Object.values(E.rowPow(G, i, r)).reduce((a, b) => a + b, 0); },
   score(G, i) { return RS.reduce((a, r) => a + E.rowSum(G, i, r), 0); },
-  toDisc(p, c) { for (const s of c.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); const o = { u: c.u, k: c.k, b: 0, st: [] }; if (c.rv) o.rv = 1; p.disc.push(o); },
+  toDisc(p, c) { if (C[c.k].jeton) return; for (const s of c.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); const o = { u: c.u, k: c.k, b: 0, st: [] }; if (c.rv) o.rv = 1; p.disc.push(o); },
   draw(G, i, n) { const p = G.p[i]; while (n-- > 0 && p.deck.length) p.hand.push(p.deck.shift()); },
   // bouclier de Diancie : annule une attaque, puis se brise
   pare(G, i, c) { if (C[c.k].ab === 'altitude' && RS.some(r => G.p[i].rows[r].length === 1 && G.p[i].rows[r][0] === c)) { G.ev.push({ t: 'pare', i, u: c.u, k: c.k, haut: 1 }); return true; } if (Object.keys(G.p[i].inde || {}).some(r => G.p[i].rows[r].includes(c))) { G.ev.push({ t: 'pare', i, u: c.u, k: c.k }); return true; } if (!c.bo) return false; c.bo = 0; G.ev.push({ t: 'pare', i, u: c.u, k: c.k }); return true; },
-  kill(G, i, r, u) { const p = G.p[i], x = p.rows[r].findIndex(c => c.u === u); if (x < 0 || E.pare(G, i, p.rows[r][x])) return; const [c] = p.rows[r].splice(x, 1);
+  kill(G, i, r, u) { const p = G.p[i], x = p.rows[r].findIndex(c => c.u === u); if (x < 0 || E.pare(G, i, p.rows[r][x])) return; if (C[p.rows[r][x].k].ab === 'fermete' && !p.rows[r][x].fm) { const c = p.rows[r][x]; c.fm = 1; c.b = 1 - E.base(c); c.e = 0; c.do = 0; G.ev.push({ t: 'fermete', i, k: c.k, u }); return; }
+    const [c] = p.rows[r].splice(x, 1);
     if (C[c.k].ab === 'teleport') { for (const s of c.st) p.disc.push({ u: s.u, k: s.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); G.ev.push({ t: 'teleport', i, k: c.k, u }); return; }
     E.toDisc(p, c); G.ev.push({ t: 'ko', i, k: c.k, u, rg: c.rg }); for (const o of [...c.st, c]) E.chute(G, i, o, undefined, 1);
     // passif Combat : la chute d'un allié enrage le berserker de la rangée qui y gagne le plus
@@ -146,6 +152,7 @@ const E = {
     if (d.ab === 'gaz') for (const x of G.p[o].rows[R].filter(x => !C[x.k].hero && !x.ca)) E.dose(G, o, x, 1, G.p[i]);
     if (d.ab === 'choc') { const n = 2 + 3 * (t.c.do || 0); G.ev.push({ ...ev, t: 'tir', n }); E.hit(G, o, t, n); }
     if (d.ab === 'seisme') { G.ev.push({ t: 'seisme', i, k: c.k, rg: R, o }); for (const x of G.p[o].rows[R].filter(x => !C[x.k].hero && !x.ca && !C[x.k].t.includes('vol') && !C[x.k].prevu?.includes('vol'))) E.hit(G, o, { c: x, r: R }, 2); }
+    if (d.ab === 'eboulement') { const n = 1 + G.p[i].rows[R].length; G.ev.push({ ...ev, t: 'tir', n }); E.hit(G, o, t, n); }
     if (d.ab === 'pillage') { G.ev.push(ev); c.b += 2; E.hit(G, o, t, 2); }
     if (d.ab === 'duel') { const v = E.rowPow(G, i, R)[c.u]; G.ev.push(ev); if (v >= t.v) E.kill(G, o, t.r, t.c.u); if (v <= t.v) E.kill(G, i, R, c.u); }
   },
@@ -183,7 +190,7 @@ const E = {
     // Sables Mouvants et Pics Toxik de la rangée d'en face
     const pieges = side === i && !d.hero ? E.rivaux(G, i) : []; for (const z of pieges) { const n = z.rows[R].filter(o => C[o.k].ab === 'mouvant').length; if (n) { c.b -= 3 * n; G.ev.push({ t: 'mouvant', i, k: c.k, u: c.u, n: 3 * n }); } }
     q.rows[R].push(c); if (q.gel?.[R] && !d.hero) c.gl = 1;   // rangée gelée par Regice
-    if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'telek', 'dard', 'gaz', 'choc', 'seisme'].includes(d.ab)) E.strike(G, i, c);
+    if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'telek', 'dard', 'gaz', 'choc', 'seisme', 'eboulement'].includes(d.ab)) E.strike(G, i, c);
     if (d.ab === 'charme') { const L = E.charmables(G, 1 - i), t = L.find(z => z.c.u === target) || L.find(z => z.c.co) || L[0]; if (t) E.coeur(G, i, t.c.u, c.u); }
     if (d.ab === 'voix') for (const u of G.p[1 - i].rows[R].filter(z => !C[z.k].hero).map(z => z.u)) E.coeur(G, i, u, c.u);
     if (d.rage && q.rage?.[R]) E.enrage(G, side, c);
@@ -198,6 +205,12 @@ const E = {
     if (d.ab === 'vision') E.vois(G, i, target);
     // passif Poison : chaque Pokémon Poison posé donne 1 dose au plus fort de l'adversaire
     if (p.type === 'poison' && side === i && d.t.includes('poison')) { const t = E.best(G, 1 - i); if (t) E.dose(G, 1 - i, t.c, 1, p); }
+    if (d.ab === 'cocon') c.ec = 2;
+    if (d.ab === 'rocher') E.jeton(G, i, R, 'rocher');
+    // passif Roche : le premier Pokémon Roche d'une rangée y dresse un Rocher
+    else if (side === i && p.type === 'roche' && d.t.includes('roche') && !p.rows[R].some(o => o.k === 'rocher')) E.jeton(G, i, R, 'rocher');
+    if (side === i) { const n = (p.type === 'insecte' && d.t.includes('insecte') && !d.hero ? 1 : 0) + (d.ab === 'ponte' ? 1 : 0); if (n) E.jeton(G, i, R, 'larve', n); }
+    if (d.ab === 'ordre') { const L = E.charmables(G, i).filter(t => t.c !== c && t.v <= 4); for (const t of L) t.c.b += 2; if (L.length) G.ev.push({ t: 'ordre', i, k: c.k, U: L.map(t => t.c.u), n: 2 }); }
     if (d.ab === 'bourrasque') { const n = Object.keys(G.weather).length; if (n) { for (const r in G.weather) delete G.weather[r]; c.b += 4 * n; G.ev.push({ t: 'bourrasque', i, k: c.k, u: c.u, n: 4 * n }); } }
     if (d.ab === 'pics') { const o = G.p[1 - i]; (o.pics ||= {})[R] = i; G.ev.push({ t: 'pics', i, k: c.k, rg: R }); if (G.vue) o.pics[R] = G.vue.i; }
     if (d.ab === 'fouille') { const x = p.disc.findLastIndex(o => C[o.k].spe && o.k !== 'rappel'); if (x >= 0) { const [o] = p.disc.splice(x, 1); p.hand.push(o); G.ev.push({ t: 'fouille', i, k: c.k, k2: o.k }); } }
@@ -254,6 +267,11 @@ const E = {
     if (L.fx === 'cauchemar' || L.fx === 'egide' || L.fx === 'indes' || L.fx === 'formes' || L.fx === 'distord' || L.fx === 'souffle' || L.fx === 'typhon' || L.fx === 'fertile') return RS.some(r => E.peutLead(G, i, r));
     if (L.fx === 'absorbe') return E.charmables(G, i).length > 0 && all(1 - i);
     if (['essaim', 'cellules'].includes(L.fx)) return all(i);
+    if (L.fx === 'muraille' || L.fx === 'couvee') return true;
+    if (L.fx === 'papillon') return E.charmables(G, i).some(t => t.v <= 4);
+    if (L.fx === 'sainte') return all(1 - i);
+    if (L.fx === 'masse') return all(i) && all(1 - i);
+    if (L.fx === 'pile') return RS.some(r => E.peutLead(G, i, r));
     if (L.fx === 'envol') return !p.envol && p.hand.some(c => !C[c.k].spe);
     if (L.fx === 'infini' || L.fx === 'pangee') return all(1 - i);
     if (L.fx === 'aspire') return all(i) && RS.some(r => G.p[1 - i].rows[r].some(c => c.do));
@@ -270,6 +288,7 @@ const E = {
   funebre(p) { const f = c => ({ revenant: 0, terrier: 0, appel: p.deck.some(o => o.k === c.k) ? 0 : 3, hantise: 1, cortege: 2 })[C[c.k].ab] ?? 3; return p.hand.filter(c => !C[c.k].spe && !C[c.k].hero).sort((a, b) => f(a) - f(b) || C[a.k].pow - C[b.k].pow || a.u - b.u).slice(0, 2); },
   // rangées que le leader peut viser, quand il en fait choisir une
   peutLead(G, i, r) { const p = G.p[i], o = G.p[1 - i], fx = LEAD[p.lead].fx, v = q => RS.some(r => q.rows[r].some(c => !C[c.k].hero && !c.ca));
+    if (fx === 'pile') return p.rows[r].filter(c => !C[c.k].hero).length > 1;
     if (fx === 'formes') return r === 'c' ? !!o && v(o) : r === 'd' ? p.deck.length > 0 : v(p); if (fx === 'distord') return !G.dist?.[r] && (p.rows[r].length > 0 || !!o && o.rows[r].length > 0); if (fx === 'fertile') return !p.fert?.[r] && p.rows[r].some(c => !C[c.k].hero); if (fx === 'souffle' || fx === 'typhon') return !!o && o.rows[r].some(c => !C[c.k].hero && !c.ca);
     if (LEAD[p.lead].fx === 'cauchemar') return !!o && o.rows[r].some(c => !C[c.k].hero && !c.ca && !c.slp); if (LEAD[p.lead].fx === 'glaciation') return !!o && !o.gel?.[r] && o.rows[r].some(c => !C[c.k].hero && !c.gl); return LEAD[p.lead].fx === 'rage' ? E.peutRow(p, r) : p.rows[r].some(c => !C[c.k].hero); },
   // bonus du Pokémon le plus renforcé d'un camp
@@ -286,7 +305,7 @@ const E = {
     if (C[c.k].coeur) return E.charmables(G, 1 - G.turn).some(z => z.c.u === a.target);
     if (C[c.k].boost) return !p.horn[C[c.k].boost];
     if (c.k === 'rite') return p.deck.length > 0;
-    if (c.k === 'rappel') return RS.some(r => p.rows[r].some(o => o.u === a.target && !C[o.k].hero));
+    if (c.k === 'rappel') return RS.some(r => p.rows[r].some(o => o.u === a.target && !C[o.k].hero && !C[o.k].jeton));
     return true;
   },
   act(G, a) {
@@ -296,7 +315,7 @@ const E = {
     else {
       // effets qui durent : le poison ronge, l'appétit grandit
       for (const r of RS) { for (const q of G.vue ? G.vue.tous : [G.p[1 - i]]) for (const c of q.rows[r]) if ((G.vue ? c.psn === G.vue.i + 1 : c.psn) && E.base(c) + c.b + (c.e || 0) > 1) c.ar ? c.ar-- : c.b--; if (a.t === 'play') for (const c of p.rows[r]) { if (C[c.k].ab === 'appetit') c.b++; if (p.fert?.[r] && !C[c.k].hero && !c.ca) c.b++; } }
-      if (a.t === 'play') E.futur(G, i);
+      if (a.t === 'play') { E.futur(G, i); E.eclore(G, i); for (const q of E.rivaux(G, i)) for (const r of RS) for (const c of q.rows[r]) if (C[c.k].ab === 'sediment' && !c.ca) c.b++; }
     }
     if (a.t === 'leader') {
       p.used = true; G.ev.push({ t: 'leader', i });
@@ -322,6 +341,12 @@ const E = {
       if (L.fx === 'pangee') { G.ev.push({ t: 'seisme', i, o: 1 - i }); for (const t of siens()) if (!C[t.c.k].t.includes('vol') && !C[t.c.k].prevu?.includes('vol')) E.hit(G, 1 - i, t, 2); }
       if (L.fx === 'fertile') (p.fert ||= {})[a.row] = 1;
       if (L.fx === 'cellules') { const n = Math.min(14, 2 * RS.reduce((s, r) => s + p.rows[r].length, 0)), m = miens()[0]; m.c.b += n; G.ev.push({ t: 'ascension', i, to: m.c.u, n }); }
+      if (L.fx === 'muraille') { for (const r of RS) E.jeton(G, i, r, 'rocher'); for (const r of RS) for (const c of p.rows[r]) if (c.k === 'rocher') c.b++; }
+      if (L.fx === 'couvee') for (const r of RS) E.jeton(G, i, r, 'larve', 2);
+      if (L.fx === 'sainte') for (const r of RS) { const t = E.best(G, 1 - i, [r]); if (t) touche(t, 5); }
+      if (L.fx === 'masse') touche(siens()[0], Math.min(14, RS.reduce((s, r) => s + p.rows[r].length, 0)));
+      if (L.fx === 'papillon') { const M = miens().filter(t => t.v <= 4); for (const t of M) t.c.b += 2; G.ev.push({ t: 'ordre', i, U: M.map(t => t.c.u), n: 2 }); }
+      if (L.fx === 'pile') { const n = Math.min(5, p.rows[a.row].length - 1); for (const t of miens()) if (t.r === a.row) t.c.b += n; }
       if (L.fx === 'cauchemar') for (const c of [...o.rows[a.row]]) if (!C[c.k].hero && !c.ca && !E.pare(G, 1 - i, c)) { c.slp = 1; G.ev.push({ t: 'cauchemar', i, to: c.u, rg: a.row }); }
       if (L.fx === 'absorbe') { const S = siens().slice(0, 3), m = miens()[0]; for (const t of S) touche(t, 2); m.c.b += S.length; }
       if (L.fx === 'egide' || L.fx === 'indes') { for (const t of miens()) if (t.r === a.row) { t.c.b += 5; if (L.fx === 'egide') t.c.bo = 1; } if (L.fx === 'indes') { (p.inde ||= {})[a.row] = 1; (p.abri ||= {})[a.row] = 1; } }
@@ -372,11 +397,15 @@ const E = {
     const p = G.p[i]; let tr = 0;
     let keep = null; const all = RS.flatMap(r => p.rows[r]);
     if (p.type === 'plante' && all.length) { const pa = all.filter(c => C[c.k].ab === 'paresse'), z = E.rnd(G); keep = pa[0] || all[Math.floor(z * all.length)]; e.pas.push({ i, k: keep.k, t: 'plante' }); }
+    const murs = p.type === 'roche' ? RS.map(r => [r, p.rows[r].filter(c => c.k === 'rocher').length]).filter(m => m[1]) : [];
     const part = RS.flatMap(r => p.rows[r]).filter(c => c !== keep && C[c.k].ab !== 'automate');
     for (const r of RS) { for (const c of p.rows[r]) if (c !== keep) { if (C[c.k].ab === 'automate') { for (const x of c.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); p.hand.push({ u: c.u, k: c.k, b: 0, st: [] }); e.pas.push({ i, k: c.k, t: 'automate' }); } else { if (C[c.k].ab === 'tresor' && gagne) tr++; E.toDisc(p, c); } } p.rows[r] = []; }
-    if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && gagne) tr++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = keep.ar = keep.ca = keep.fu = keep.do = 0; keep.ro = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
+    if (keep) { for (const x of keep.st) p.disc.push({ u: x.u, k: x.k, b: 0, st: [] }); if (C[keep.k].ab === 'tresor' && gagne) tr++; keep.st = []; keep.b = 0; keep.psn = keep.slp = keep.e = keep.co = keep.bo = keep.ch = keep.ar = keep.ca = keep.fu = keep.do = keep.ec = 0; keep.ro = 0; keep.rac = 1; p.rows[C[keep.k].row].push(keep); }
     p.horn = {}; p.abri = {}; p.gel = {}; p.inde = {}; p.der = null; p.premo = 0; p.venin = 0; p.envol = 0; p.fert = {}; p.pics = {}; p.charge = 0; p.rage = p.type === 'combat' && G.round === 1 ? { c: 1 } : {}; if (p.rage.c) e.pas.push({ i, t: 'combat' }); p.passed = false; p.first = true;
     for (const c of part) for (const o of [...c.st, c]) E.chute(G, i, o, x => e.pas.push(x), 1);
+    // Fossiles : une fois par duel, ils reviennent de la défausse. Passif Roche : les Rochers restent
+    for (const c of p.disc.filter(c => C[c.k].ab === 'fossile' && !c.rv)) { p.disc.splice(p.disc.indexOf(c), 1); c.rv = 1; p.rows[C[c.k].row].push(c); e.pas.push({ i, k: c.k, t: 'fossile' }); }
+    if (murs.length) { for (const [r, n] of murs) for (let x = 0; x < n; x++) p.rows[r].push({ u: G.uid++, k: 'rocher', b: 0, st: [] }); e.pas.push({ i, t: 'roche', n: murs.reduce((a, m) => a + m[1], 0) }); }
     // les Pokémon enfouis surgissent, puis passif Sol : le plus faible du deck
     for (const c of p.sous || []) { c.b += 5; c.e = 0; p.rows[E.rang(c)].push(c); e.pas.push({ i, k: c.k, t: 'surgit' }); } p.sous = [];
     if (p.type === 'sol') { const S = p.deck.filter(c => C[c.k].t.includes('sol') && !C[c.k].hero && C[c.k].ab !== 'espion'); if (S.length) { const c = S.reduce((a, b) => C[b.k].pow < C[a.k].pow ? b : a); p.deck.splice(p.deck.indexOf(c), 1); c.b = 2; p.rows[C[c.k].row].push(c); e.pas.push({ i, k: c.k, t: 'sol' }); } }
@@ -415,7 +444,7 @@ const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 const premier = c => c.t.find(t => t !== 'n') || 'n';
 function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.spe || c.t.length < 2 || premier(c) === t ? c.s : 0 : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
-  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && t === 'combat' ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7, telek: 4, futur: 4, vision: 3, teleport: 2, riposte: 3, formation: 5, altitude: 1, bourrasque: 1, dard: 3, gaz: 5, choc: 4, pics: 4, enfoui: 4, mouvant: 5, seisme: 4, fouille: 4 }[c.ab] || 0; if (ami) v += 3;
+  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && t === 'combat' ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7, telek: 4, futur: 4, vision: 3, teleport: 2, riposte: 3, formation: 5, altitude: 1, bourrasque: 1, dard: 3, gaz: 5, choc: 4, pics: 4, enfoui: 4, mouvant: 5, seisme: 4, fouille: 4, ponte: 7, cocon: 6, nuee: 5, ordre: 4, rocher: 5, eboulement: 4, fossile: 7, fermete: 3, sediment: 6 }[c.ab] || 0; if (ami) v += 3; if ((t === 'insecte' || t === 'roche') && c.t.includes(t) && !c.hero) v += 2;
     // pouvoirs qui ne valent vraiment que dans leur type
     const chez = { charme: ['fee', 7], voix: ['fee', 4], cri: ['combat', 7], terrier: ['spectre', 2], paresse: ['plante', 2], hantise: ['spectre', 5], cortege: ['spectre', 4], revenant: ['spectre', 3], dard: ['poison', 1], choc: ['poison', 2] }[c.ab]; if (chez && chez[0] !== t) v -= chez[1]; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; if (t === 'glace' && c.t.includes('glace') && c.row === 'c') v += .5; return v; };
   // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
@@ -492,7 +521,7 @@ function aiMove(G, lv) {
     if (d) {
       if (d.ab === 'espion') v = 12 + gain * .5;
       if (d.ab === 'soin' && !E.revivable(p).length) v -= 6;
-      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, alerte: G.weather.c ? 6 : 1, voile: G.weather.d ? 6 : 1, vision: p.deck.length ? 2 : 0, enfoui: E.encore(G) ? d.pow + (o.passed ? 0 : 3) : 0, mouvant: o.passed ? 0 : 4, pics: o.passed ? 0 : 5, fouille: p.disc.some(o => C[o.k].spe && o.k !== 'rappel') ? 5 : -2, formation: 1, telek: gain > d.pow ? 0 : -3, riposte: 2, teleport: 1, futur: E.best(G, 1 - i) ? 0 : -1, tempete: G.weather.s ? 6 : 1, racket: p.hand.length > 1 ? 3 : -1, embuscade: 1, forge: gain > d.pow ? 0 : -3, elan: p.first ? 2 : -1, paresse: p.type === 'plante' ? 3 : 0, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
+      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, alerte: G.weather.c ? 6 : 1, voile: G.weather.d ? 6 : 1, vision: p.deck.length ? 2 : 0, cocon: p.deck.some(h => C[h.k].evo === c.k) && p.hand.length > 2 ? 6 : 0, sediment: o.passed ? 0 : o.hand.length * .6, fossile: E.encore(G) ? 3 : 0, fermete: 1, nuee: 1, enfoui: E.encore(G) ? d.pow + (o.passed ? 0 : 3) : 0, mouvant: o.passed ? 0 : 4, pics: o.passed ? 0 : 5, fouille: p.disc.some(o => C[o.k].spe && o.k !== 'rappel') ? 5 : -2, formation: 1, telek: gain > d.pow ? 0 : -3, riposte: 2, teleport: 1, futur: E.best(G, 1 - i) ? 0 : -1, tempete: G.weather.s ? 6 : 1, racket: p.hand.length > 1 ? 3 : -1, embuscade: 1, forge: gain > d.pow ? 0 : -3, elan: p.first ? 2 : -1, paresse: p.type === 'plante' ? 3 : 0, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
       if (d.ab === 'duel' && gain <= 0) v = -9;
       if (d.hero && !must) v -= 5;
       if (d.spe) v -= 5;
@@ -502,7 +531,7 @@ function aiMove(G, lv) {
       if (c.k === 'rappel') { const x = RS.flatMap(r => p.rows[r]).find(x => x.u === a.target); v = C[x.k].ab === 'espion' ? 14 : C[x.k].ab === 'soin' ? 3 : -8; }
       if (!d.spe && p.hand.some(h => C[h.k].evo === c.k)) v += 3;
       if (!d.spe && d.evo && gain === d.pow && p.hand.some(h => h.k === d.evo)) v -= 4;
-    } else v = { pioche: 5, reprise: 6, trou: 7, temps: gain + 1, envol: 9 + Math.min(6, p.hand.filter(h => !C[h.k].spe && !C[h.k].hero).length) * 2 - 8, fertile: gain + (p.hand.length - 3) * 1.5 * (a.row ? p.rows[a.row].length : 1) - 5, aspire: gain - 7, egide: gain - 6, indes: gain - 6, funebre: 8 + gain * .5 }[LEAD[p.lead].fx] ?? gain - 4;
+    } else v = { pioche: 5, reprise: 6, trou: 7, temps: gain + 1, envol: 9 + Math.min(6, p.hand.filter(h => !C[h.k].spe && !C[h.k].hero).length) * 2 - 8, fertile: gain + (p.hand.length - 3) * 1.5 * (a.row ? p.rows[a.row].length : 1) - 5, aspire: gain - 7, papillon: gain - 7, masse: gain - 6, pile: gain - 6, muraille: gain - 8, egide: gain - 6, indes: gain - 6, funebre: 8 + gain * .5 }[LEAD[p.lead].fx] ?? gain - 4;
     // charme : un 1er cœur prépare un vol, surtout s'il reste de quoi donner le 2e
     if (d?.ab === 'charme' || d?.coeur) {
       const z = proies.find(z => z.c.u === a.target), suite = p.hand.filter(h => h !== c && (C[h.k].coeur || C[h.k].ab === 'charme')).length;
