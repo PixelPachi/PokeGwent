@@ -6,7 +6,7 @@
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(polices/texte-800.woff2)}
 @font-face{font-family:"Alegreya Sans";font-weight:900;font-display:swap;src:url(polices/texte-900.woff2)}
 /* Taverne médiévale : bois sombre, cuir, laiton et parchemin. Les images arrivent par des variables posées par ui.js. */
-:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--combat:#a02846;--fee:#c2559b;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
+:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--combat:#a02846;--spectre:#23807d;--fee:#c2559b;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body,#app{height:100%}
 body{margin:0;background:var(--nuit) var(--bois) center/520px;color:var(--creme);font:500 18px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
