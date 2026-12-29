@@ -15,6 +15,8 @@ const IC = {
   charme: sv('<path d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/>'), voix: sv('<path d="M4 9v6h4l6 5V4L8 9z"/><path d="M19 15c-2-2-3-3-3-4.5a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.5-1 2.5-3 4.5z"/>'),
   berserk: sv('<path d="M5 21c-2-6 0-9 2-13M10 21c-1-7 0-12 2-18M16 21c0-7 1-11 4-15"/>'), cri: sv('<path d="M4 9v6h4l6 5V4L8 9z"/><path d="M17 8c2 2 2 6 0 8M20 5c3 4 3 10 0 14"/>'),
   rac: sv('<path d="M12 21c0-6 1-9 5-13M12 21c0-5-2-7-5-9"/><path d="M17 8c-5 1-6-2-5-6 4 0 7 2 5 6zM7 12c1-4-1-6-5-6 0 4 2 6 5 6z"/>'), bo: sv('<path d="M6 4h12l4 6-10 11L2 10zM2 10h20"/>'),
+  embuscade: sv('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><path d="M4 4l16 16"/>'), racket: sv('<path d="M4 8h13l-4-4M20 16H7l4 4"/>'), tempete: sv('<path d="M4 5h16M6 10h12M8 15h8M11 20h3"/>'),
+  armure: sv('<path d="M7 3 3 6v5l3 1v9h12v-9l3-1V6l-4-3c-1 3-9 3-10 0z"/>'), forge: sv('<path d="M3 9h12c0 3 3 4 6 4-1 2-4 3-7 3v2l3 3H7l3-3v-2C6 16 4 13 3 9z"/><path d="M14 5l3-3M17 6l3-1"/>'), assemblage: sv('<circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><circle cx="12" cy="17" r="4"/><path d="M10 9l1 4M14 9l-1 4"/>'),
   revanche: sv('<path d="M4 4l10 10M14 9l-5 5M4 4v5M4 4h5"/><path d="M20 12a8 8 0 0 1-13 6M7 22v-4h4"/>'), elan: sv('<path d="M3 7h9M3 12h6M3 17h9"/><path d="M12 5l8 7-8 7"/>'),
   paresse: sv('<path d="M4 7h7l-7 8h7"/><path d="M14 4h6l-6 7h6"/><path d="M3 20h18"/>'), terrier: sv('<path d="M2 20h5a5 5 0 0 1 10 0h5"/><path d="M12 11V3M9 6l3-3 3 3"/>'), voile: sv('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'),
   alerte: sv('<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/>'), chasse: sv('<path d="M3 18c5 0 9-3 18-12M15 5l6 1-2 6"/><path d="M4 22h12M7 8h.1M11 5h.1"/>'), gel: sv('<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>'),
@@ -26,17 +28,17 @@ const IC = {
 // ---- sauvegarde (dans ce navigateur) ----
 // Co : vrai quand on est dans l'histoire en coop, qui a sa propre partie (S.coop : cartes, decks, progression)
 let Co = false; const SV = () => Co ? S.coop : S;
-const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1 } };
+const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1 } };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, ...j }; } catch {}
 // anciennes parties : les Danse-Lames en trop deviennent les nouveaux boosts, sans rien perdre
 function migre(o) {
   const n = o.own?.danse || 0; if (n > 1) { o.own.danse = 1; o.own.verrou = 1; if (n > 2) o.own.main = 1; }
   for (const d of [...Object.values(o.decks || {}), ...(o.free || []).map(z => z.cards)]) { const x = d.danse || 0; if (x > 1) { d.danse = 1; d.verrou = 1; if (x > 2) d.main = 1; } }
   if (o.duel && JSON.stringify(o.duel).split('"danse"').length > 3) o.duel = null;   // duel commencé avec l'ancienne règle
-  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3) et 31 avec Glace (v4). On retrouve la même étape
-  const c = o.coop; if (c && !c.v4) {
-    const v = c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
-    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = 1;
+  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) et 36 avec Ténèbres et Acier (v5). On retrouve la même étape
+  const c = o.coop; if (c && !c.v5) {
+    const v = c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
+    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = 1;
   }
   return o;
 }
@@ -89,7 +91,9 @@ function card(k, o = {}) {
   return `<${g} class="${['card', d.evo && !aSuite.has(k) && 'fin', d.spe && 'spe', d.hero && 'hero', 'o-' + (d.t.find(t => t !== 'n') || 'n'), o.rg && 'enr', o.cls].filter(Boolean).join(' ')}" style="${tyc(d)}${o.st || ''}" data-k="${k}" ${o.at || ''} aria-label="${f.nom}${o.rg ? ', enragé' : ''}${d.spe ? '' : ', puissance ' + pw}"><img src="${im(d.spe ? d.k : f.id, 'webp')}" alt="" draggable="false">${d.spe ? '' : `<span class="pw ${pw > f.pow ? 'up' : pw < f.pow ? 'dn' : ''}">${pw}</span>`}<span class="ics">${d.spe ? '' : `<i class="ic r">${IC[d.row]}</i>`}${d.ab ? `<i class="ic a">${IC[d.ab]}</i>` : ''}${d.evo ? `<i class="ic e">${IC.evo}</i>` : ''}</span>${o.mk || ''}${o.co ? `<span class="co" title="Porte un cœur">${IC.charme}</span>` : ''}${o.qt ? `<span class="qt">${o.qt}</span>` : ''}<span class="nm">${f.nom}</span></${g}>`;
 }
 // marques des passifs et des pouvoirs de leader sur une carte posée : classe d'habillage et pastilles
-const marques = c => [[c.rac, 'rac', IC.rac, 'Resté de la manche d’avant'], [c.rv, 'rac', IC.revenant, 'Déjà revenu une fois'], [c.e, 'stat', '+' + c.e, 'Bonus du passif Électrik'], [c.bo, 'bou', IC.bo, 'Bouclier'], [c.ch, 'ch', IC.charme, 'Charmé'], [c.gl, 'gel', IC.gel, 'Gelé : aucun bonus']].filter(m => m[0]);
+const marques = c => [[c.rac, 'rac', IC.rac, 'Resté de la manche d’avant'], [c.rv, 'rac', IC.revenant, 'Déjà revenu une fois'], [c.e, 'stat', '+' + c.e, 'Bonus du passif Électrik'], [c.bo, 'bou', IC.bo, 'Bouclier'], [c.ch, 'ch', IC.charme, 'Charmé'], [c.gl, 'gel', IC.gel, 'Gelé : aucun bonus'], [c.ar, 'arm', '<b>' + c.ar + '</b>', 'Armure restante'], [c.ca, 'cache', IC.embuscade, 'Caché : ton adversaire ne le voit pas']].filter(m => m[0]);
+// carte d'embuscade vue par l'autre camp : on ne montre que son dos
+const dosHtml = (c, cls) => `<div class="card dosc ${cls}" data-u="${c.u}" aria-label="Carte cachée"></div>`;
 const mkHtml = c => { const M = marques(c); return M.length ? `<span class="mk">${M.map(m => `<i class="m-${m[1]}" title="${m[3]}">${m[2]}</i>`).join('')}</span>` : ''; };
 const eff = (ic, t, x) => `<div class="eff"><i class="ri ${ic.length === 1 ? 'r' : ic === 'evo' ? 'e' : 'a'}">${IC[ic]}</i><div><b>${t}.</b> ${x}</div></div>`;
 function desc(k, c) {
@@ -174,7 +178,7 @@ function lireCode(t) {
   const lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], n = {};
   const partie = (j, max) => { const types = (Array.isArray(j?.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), own = cartes(j?.own); return { own, types, step: nb(j?.step, max), last: types.includes(j?.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])) }; };
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel', 'rage', 'charme', 'coop'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
-  return migre({ v: 1, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
+  return migre({ v: 1, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
     free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) });
 }
 const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
@@ -333,6 +337,8 @@ const MECA = {
   combat: () => `<b>La rage :</b> une rangée mise en rage le reste jusqu’à la fin de la manche. Tous ses berserkers, déjà posés ou à venir, changent de forme : Riolu à ${C[447].pow} devient Lucario à ${C[447].rage[0].pow}. Férosinge peut même enrager deux fois. En Contact, un Pokémon enragé ignore la Grêle.`,
   fee: () => '<b>Le charme :</b> certaines cartes donnent un cœur à un Pokémon adverse. Au 2e cœur, il rejoint ton camp avec toute sa puissance. Pour protéger le tien, fais-le évoluer ou reprends-le avec Rappel. Les Légendaires résistent.',
   glace: () => '<b>La Grêle :</b> elle ne touche que la rangée Contact, mais des deux côtés. Tes Pokémon Glace y gagnent +2, les autres tombent à 1. Zénith fait tout disparaître : garde de quoi la relancer.',
+  tenebres: () => '<b>La ruse :</b> une carte en Embuscade se pose face cachée et ne compte pas encore. L’adversaire se croit devant, il passe, et elle se retourne avec +5. Racket prend une carte de sa main contre ta plus faible, et tes espions t’en montrent une.',
+  acier: () => '<b>La forteresse :</b> un bouclier annule une attaque entière, l’armure absorbe les dégâts petit à petit. Forge rapporte bien plus sur un Pokémon protégé : pose d’abord ton blindé, puis forge. Métang et Métalosse vont chercher leur pré-évolution jusque dans ton deck.',
   spectre: () => '<b>La défausse :</b> elle travaille pour toi. Hantise renforce une rangée tant que la carte y repose, Cortège y compte ses semblables, et un Revenant en ressort la première fois. Dès le début du combat, change donc les cartes que tu veux y envoyer. Attention : Soin et Rayon Spectral en retirent des cartes, donc aussi leurs bonus.'
 };
 function rules() {
@@ -377,13 +383,24 @@ function say(ev) {
   const moi = Z().me; for (const e of ev) { if (e.t === 'ko' && e.i !== moi) st('ko'); if (e.i === moi && e.t === 'evo') { st('evo'); if (C[e.de].evo) st('evo3'); } if (e.i === moi && e.t === 'pillage') st('pil'); if (e.i === moi && e.t === 'rage') st('rage'); if (e.i === moi && e.t === 'charme') st('charme'); }
   const out = [];
   for (const e of ev) {
-    const n = e.k && C[e.k].nom;
+    const n = e.k && C[e.k].nom, toi = Z().me;
+    if (e.t === 'play' && e.i !== toi && ev.some(x => x.t === 'cache')) { out.push(`${nm(e.i)} pose une carte cachée…`); continue; }
     if (e.t === 'play') Z().log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
     if (e.t === 'pass') out.push(e.vide ? vb(e.i, 'n’as plus de cartes', 'n’a plus de cartes') : vb(e.i, 'passes', 'passe'));
     if (e.t === 'tir') { const m = `${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? Z().log.unshift(m) : out.push(m); }
     if (e.t === 'duel') out.push(`Duel : ${n} contre ${C[e.k2].nom} !`);
     if (e.t === 'poison') out.push(`${C[e.k2].nom} est empoisonné`);
     if (e.t === 'gel' && !e.rg) out.push(`${C[e.k2].nom} est gelé !`); else if (e.t === 'gel' && ev.find(x => x.t === 'gel') === e) out.push(`La rangée ${ROW[e.rg]} gèle !`);
+    if (e.t === 'cache' && e.i === toi) out.push('Embuscade tendue : elle se retournera quand un adversaire passera');
+    if (e.t === 'embuscade') { out.push(`Embuscade ! ${n} se retourne et gagne +5`); snd('lead'); }
+    if (e.t === 'blinde') out.push(`Passif Acier : ${n} gagne +${e.n} et un bouclier`);
+    if (e.t === 'forge') out.push(`${n} forge ${C[e.k2].nom} : +${e.n}`);
+    if (e.t === 'vu' && e.i === toi) out.push(`Tu as vu dans sa main : ${n}`);
+    if (e.t === 'racket') out.push(e.i === toi ? `Racket : tu prends ${C[e.k2].nom} et tu laisses ${C[e.k3].nom}` : e.o === toi ? `${n} te vole ${C[e.k2].nom} et te laisse ${C[e.k3].nom}` : `${n} rackette ${nm(e.o)}`);
+    if (e.t === 'tempete') out.push(e.n ? `${n} : la tempête souffle déjà, 1 carte piochée` : `${n} soulève une Tempête de sable !`);
+    if (e.t === 'cauchemar' && ev.find(x => x.t === 'cauchemar') === e) out.push(`La rangée ${ROW[e.rg]} s’endort…`);
+    if (e.t === 'temps') out.push(`${e.ca ? 'La carte cachée' : n} retourne sous le deck`);
+    if (e.t === 'echange') out.push(`Échange : ${C[e.k2].nom} contre ${n} !`);
     if (e.t === 'voile') out.push(e.n ? `${n} : le brouillard est déjà là, 1 carte piochée` : `${n} fait tomber le Brouillard !`);
     if (e.t === 'elan' || e.t === 'revanche') out.push(`${AB[e.t][0]} : ${n} gagne +${e.n}`);
     if (e.t === 'terrier') { out.push(`${n} creuse et ressort sur le terrain !`); snd('evo'); }
@@ -415,13 +432,13 @@ async function doAct(a, remote) {
   const G = D.G; if (D.busy || !E.legal(G, a)) return false;
   if (D.ctx.net && !remote) Net.send({ t: 'act', a });
   const who = G.turn, id = D.id, old = FX.snap(); E.act(G, a); D.sel = null; D.busy = true; keep();
-  const pk = G.ev.find(e => e.t === 'play')?.k, ran = G.ev.find(e => e.t === 'soin')?.k;
+  const cache = who !== D.me && G.ev.some(e => e.t === 'cache'), pk = cache ? null : G.ev.find(e => e.t === 'play')?.k, ran = G.ev.find(e => e.t === 'soin')?.k;
   G.ev.filter(e => e.t === 'charme').slice(0, 3).forEach((e, i) => setTimeout(cri, (a.t === 'leader' ? 2300 : FX.on && who !== D.me ? 2300 : 950) + i * 420, e.rg ? C[e.k].rage[e.rg - 1].id : C[e.k].id, .4));
   G.ev.filter(e => e.t === 'rage').slice(0, 3).forEach((e, i) => setTimeout(cri, (a.t === 'leader' ? 2000 : FX.on && who !== D.me ? 2100 : 750) + i * 420, C[e.k].rage[e.n - 1].id, .4));
   if (a.t === 'leader') setTimeout(cri, 300, LEAD[G.p[who].lead].id); else if (pk && !C[pk].spe) { cri(C[pk].id); if (ran) setTimeout(cri, FX.on && who !== D.me ? 2300 : 900, C[ran].id); } else snd('play');
   const ok = () => D?.id === id;
   if (FX.on && a.t === 'leader') await FX.splash(G.p[who]);
-  else if (FX.on && a.t === 'play' && who !== D.me) await FX.reveal(G.ev.find(e => e.t === 'play').k);
+  else if (FX.on && a.t === 'play' && who !== D.me && !cache) await FX.reveal(G.ev.find(e => e.t === 'play').k);
   if (!ok()) return true;
   draw(); say(G.ev); if (FX.on) await FX.run(G.ev, old);
   if (!ok()) return true;
@@ -461,16 +478,18 @@ function over() {
   popup(`<h2>${G.over.w < 0 ? 'Match nul' : w ? 'Victoire !' : 'Défaite'}</h2><div class="mans">${G.hist.map((h, i) => `<div class="${h.w === me ? 'g' : h.w < 0 ? '' : 'p'}"><span>Manche ${i + 1}</span><b>${h.s[me]}</b><b>${h.s[1 - me]}</b></div>`).join('')}</div>${extra}<div class="acts">${acts}</div>`);
 }
 
+// les cartes de la main adverse qu'un espion Ténèbres a vues, tant qu'elles y sont encore
+const vus = p => { const G = (D || X).G, L = p === G.p[Z().me] ? G.p.filter(q => q !== p).flatMap(q => q.hand).filter(c => (p.vu || []).includes(c.u)) : []; return L.length ? 'Vu : ' + L.map(c => C[c.k].nom).join(', ') : 'Un espion révèle 1 carte'; };
 // rappel court du passif de chaque joueur, avec son état du moment
-const pasEtat = p => ({ feu: ['duel', 'Manche perdue : brûle une carte'], eau: ['tresor', 'Manche gagnée : +1 carte'], plante: ['rac', '1 Pokémon reste à chaque manche'], elek: ['orage', p.charge ? `Chargeur : +5 encore ${p.charge} fois` : p.first ? 'Prochain Pokémon : +5' : '+5 déjà utilisé', !p.charge && !p.first], combat: ['berserk', 'K.O. : la rage monte'], fee: ['charme', 'Pokémon charmé : +2'], spectre: ['hantise', `Défausse : ${p.disc.filter(c => !C[c.k].spe).length} Pokémon`], glace: ['alerte', (D || X)?.G?.weather.c ? 'Il grêle : +2 en Contact' : 'Grêle : +2 en Contact', !(D || X)?.G?.weather.c], dragon: ['royal', 'Gagne les égalités'] })[p.type].reduce((h, x, i) => i === 0 ? `<i>${IC[x]}</i>` : i === 1 ? h + `<span>${x}</span>` : x ? h.replace('<i>', '<i class="vide">') : h, '');
+const pasEtat = p => ({ feu: ['duel', 'Manche perdue : brûle une carte'], eau: ['tresor', 'Manche gagnée : +1 carte'], plante: ['rac', '1 Pokémon reste à chaque manche'], elek: ['orage', p.charge ? `Chargeur : +5 encore ${p.charge} fois` : p.first ? 'Prochain Pokémon : +5' : '+5 déjà utilisé', !p.charge && !p.first], combat: ['berserk', 'K.O. : la rage monte'], fee: ['charme', 'Pokémon charmé : +2'], spectre: ['hantise', `Défausse : ${p.disc.filter(c => !C[c.k].spe).length} Pokémon`], tenebres: ['espion', vus(p)], acier: ['rempart', p.first ? 'Prochain Pokémon : +3, bouclier' : 'Bouclier déjà donné', !p.first], glace: ['alerte', (D || X)?.G?.weather.c ? 'Il grêle : +2 en Contact' : 'Grêle : +2 en Contact', !(D || X)?.G?.weather.c], dragon: ['royal', 'Gagne les égalités'] })[p.type].reduce((h, x, i) => i === 0 ? `<i>${IC[x]}</i>` : i === 1 ? h + `<span>${x}</span>` : x ? h.replace('<i>', '<i class="vide">') : h, '');
 // le sol peint du type de chaque joueur, sous ses trois rangées ; celui d'en face est retourné
 const terrain = (t, cl = '') => `<span class="ter ${cl}" style="--t:var(--ter-${t})"></span>`;
 let seen = new Set(), seenId = 0;
 function draw() {
   const G = D.G, me = D.me, op = 1 - me, my = G.turn === me && !G.fin && !G.over && !D.mull, sc = [E.score(G, 0), E.score(G, 1)];
   if (seenId !== D.id) { seen = new Set(); seenId = D.id; }
-  const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span class="qui">${p.av ? rond(p.av) : ''}${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${'<i></i>'.repeat(p.hand.length)}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="pasf" style="--c:var(--${p.type})" title="${T[p.type].pas}">${pasEtat(p)}</div><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
-  const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''} ${p.gel?.[r] ? 'gelee' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}${p.rage?.[r] ? ', en rage' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => card(c.k, { pw: P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
+  const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span class="qui">${p.av ? rond(p.av) : ''}${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${p.hand.map(c => (G.p[me].vu || []).includes(c.u) ? `<i class="vue1" style="background-image:url(${im(C[c.k].spe ? c.k : C[c.k].id, 'webp')})" title="${C[c.k].nom}"></i>` : '<i></i>').join('')}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="pasf" style="--c:var(--${p.type})" title="${T[p.type].pas}">${pasEtat(p)}</div><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
+  const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''} ${p.gel?.[r] ? 'gelee' : ''} ${p.inde?.[r] ? 'inde' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}${p.rage?.[r] ? ', en rage' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => c.ca && i !== me ? dosHtml(c, seen.has(c.u) ? '' : 'pop') : card(c.k, { pw: c.ca ? E.base(c) + c.b : P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
   const W = Object.keys(G.weather).map(r => ({ c: 'grele', d: 'brume', s: 'sable' }[r]));
   const sx = $('.hand')?.scrollLeft || 0;
   app.innerHTML = `<div class="duel"><div class="left">${pl(op)}<div class="wea ${W.length ? '' : 'sec'}">${W.length ? W.map(k => `<img src="${im(k, 'webp')}" alt="${SPE[k].nom}" title="${SPE[k].nom}">`).join('') + (W.length === 1 ? `<span class="wn">${SPE[W[0]].nom}</span>` : '') : `Manche ${G.round}, ciel dégagé`}</div>${pl(me)}</div>
@@ -528,7 +547,7 @@ const handSorted = () => $$('.hand .card').map(e => +e.dataset.h);
 // ce que donnerait un coup : on le joue sur une copie du duel
 function previ(a) {
   const G = D.G, me = D.me; if (!mine() || !E.legal(G, a)) return null;
-  const H = JSON.parse(JSON.stringify(G)), av = [E.score(G, me), E.score(G, 1 - me)]; E.act(H, a);
+  const H = JSON.parse(JSON.stringify(G)), av = [E.score(G, me), E.score(G, 1 - me)]; H.sim = 1; E.act(H, a);
   return { moi: [av[0], E.score(H, me)], lui: [av[1], E.score(H, 1 - me)], ko: H.ev.filter(e => e.t === 'ko').map(e => C[e.k].nom + (e.i === me ? ' (à toi)' : '')) };
 }
 const signe = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0';
@@ -555,7 +574,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 33;
+const VERSION = 34;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {
@@ -608,7 +627,7 @@ addEventListener('click', e => {
   if (d.disc) { const L = D.G.p[d.disc].disc; return popup(`<h3>Défausse</h3><div class="grid">${L.map(c => card(c.k, { tag: 'div', st: '--h:120px' })).join('') || 'Vide pour l’instant.'}</div><button class="btn lite" data-x="shut">Fermer</button>`); }
   if (d.lead) { const i = +d.lead, L = LEAD[D.G.p[i].lead], ok = i === D.me && mine() && E.canLeader(D.G, i); return popup(`<img src="${im(L.id, 'webp')}" alt="" class="gleader" data-id="${L.id}"><h2>${L.nom}</h2><p><strong>${L.pw} :</strong> ${L.txt} Utilisable une fois par duel, à la place d’une carte.</p>${ok && !L.rang && !E.leadPick(D.G, i) ? previHtml(previ({ t: 'leader' })) : ''}<div class="acts">${ok ? L.rang ? rageLead() : '<button class="btn red" data-x="lead">Utiliser</button>' : ''}<button class="btn lite" data-x="shut">Fermer</button></div><p><strong>Passif ${T[D.G.p[i].type].nom} :</strong> ${T[D.G.p[i].type].pas}</p><div class="pasf" style="--c:var(--${D.G.p[i].type})">${pasEtat(D.G.p[i])}</div>`); }
   if (d.h) { if (small() && D && !D.mull) ficheMain(+d.h); return; }                                   // main : gérée par le glisser ci-dessous
-  if (b.closest('.board') && D) { const sel = D.sel, r = b.closest('.row'); if (sel != null) { const k = D.G.p[D.me].hand.find(c => c.u === sel)?.k; if (r.classList.contains('ok')) return tryPlay(sel, r.dataset.row, C[k].coeur && d.u ? +d.u : undefined); } if (d.u) { const i = +r.dataset.side, c = D.G.p[i].rows[r.dataset.row].find(c => c.u === +d.u); if (small()) fiche(d.k, '', { c, pw: E.rowPow(D.G, i, r.dataset.row)[c.u] }); else info(d.k, null, c); } return; }
+  if (b.closest('.board') && D) { const sel = D.sel, r = b.closest('.row'); if (sel != null) { const k = D.G.p[D.me].hand.find(c => c.u === sel)?.k; if (r.classList.contains('ok')) return tryPlay(sel, r.dataset.row, C[k].coeur && d.u ? +d.u : undefined); } if (d.u) { const i = +r.dataset.side, c = D.G.p[i].rows[r.dataset.row].find(c => c.u === +d.u); if (c.ca && i !== D.me) return toast('Carte cachée : elle se retournera quand tu passeras'); if (small()) fiche(d.k, '', { c, pw: E.rowPow(D.G, i, r.dataset.row)[c.u] }); else info(d.k, null, c); } return; }
   if (d.x?.includes(':')) {
     const [a, x, y] = d.x.split(':');
     if (a === 'emo') { shut(); const n = Date.now(); if (n - (N.te || 0) < 1500 || !Net.send) return; N.te = n; Net.send({ t: 'emo', n: x }); return emo(x, true); }

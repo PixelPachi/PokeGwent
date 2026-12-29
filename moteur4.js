@@ -3,7 +3,7 @@
 if (typeof require !== 'undefined' && typeof E === 'undefined') Object.assign(globalThis, require('./engine.js'));
 const PTS = [3, 2, 1, 0], MANCHES4 = 3;
 // capacités et pouvoirs qui demandent de choisir un adversaire
-const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation'];
+const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion', 'racket'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation', 'cauchemar', 'absorbe', 'echange', 'temps'];
 const M4 = {
   // js : [{type, lead, cards (liste), nom}] ; duo : les places 0 et 2 jouent contre 1 et 3
   create(js, seed, duo) {
@@ -28,15 +28,15 @@ const M4 = {
   },
   act(G, a) {
     if (!M4.legal(G, a)) return false; const i = G.turn, p = G.p[i], al = M4.allie(G, i); G.ev = [];
-    if (a.t === 'pass') { p.passed = true; G.ev.push({ t: 'pass', i }); }
+    if (a.t === 'pass') { p.passed = true; G.ev.push({ t: 'pass', i }); for (const j of M4.rivaux(G, i)) E.revele(G, j); }
     else if (a.t === 'play' && G.duo && a.vs === al) {       // un boost offert à son allié
       const [c] = p.hand.splice(p.hand.findIndex(c => c.u === a.u), 1); G.p[al].horn[C[c.k].boost] = 1; p.disc.push(c); G.ev.push({ t: 'play', i, k: c.k, sur: al });
     } else {
       const j = M4.cible(G, i, a), V = M4.vue(G, i, j); E.act(V, a);
       G.seed = V.seed; G.uid = V.uid; G.weather = V.weather; const loin = G.ev;
-      G.ev = [...V.ev.map(e => e.i == null ? e : { ...e, i: e.i ? j : i }), ...loin]; const e = G.ev.find(e => e.t === 'play' || e.t === 'leader'); if (e && M4.doitViserK(e, p)) e.vs = j;
+      G.ev = [...V.ev.map(e => e.i == null ? e : { ...e, i: e.i ? j : i, ...(e.o != null && { o: e.o ? j : i }) }), ...loin]; const e = G.ev.find(e => e.t === 'play' || e.t === 'leader'); if (e && M4.doitViserK(e, p)) e.vs = j;
     }
-    G.p.forEach((q, k) => { if (!q.passed && !q.hand.length && !M4.canLeader(G, k)) { q.passed = true; G.ev.push({ t: 'pass', i: k, vide: 1 }); } });
+    G.p.forEach((q, k) => { if (!q.passed && !q.hand.length && !M4.canLeader(G, k)) { q.passed = true; G.ev.push({ t: 'pass', i: k, vide: 1 }); for (const j of M4.rivaux(G, k)) E.revele(G, j); } });
     if (G.p.every(q => q.passed)) G.fin = true; else do G.turn = (G.turn + 1) % 4; while (G.p[G.turn].passed);
     return true;
   },
