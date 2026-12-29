@@ -198,7 +198,7 @@ function draw4() {
   <div class="bas4"><div class="act4"><span class="st">${etat}</span><button class="btn red" data-t4="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-t4="menu">Menu</button></div><div class="hand">${[...moi.hand].sort((a, b) => !!C[a.k].spe - !!C[b.k].spe || C[a.k].pow - C[b.k].pow || (a.k < b.k ? -1 : 1)).map(c => card(c.k, { at: `data-h4="${c.u}"` })).join('')}</div></div>
   <div class="right"><div class="info"></div><div class="log">${X.log.slice(0, 5).map(esc).join('<br>')}</div></div></div>`;
   for (const p of G.p) for (const r of RS) for (const c of p.rows[r]) seen4.add(c.u);
-  $('.hand').scrollLeft = sx; fit(); marque4();
+  $('.hand').scrollLeft = sx; fit(); marque4(); if (touche1) ambiance();
   if (S.snd) for (const id of [...moi.hand.map(c => C[c.k].id), ...G.p.map(p => LEAD[p.lead].id)]) if (id) charge(id);
 }
 // ---- jouer une carte ----

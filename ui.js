@@ -58,19 +58,22 @@ async function cri(id, vol = .55) {
   if (!S.snd || !id) return;
   try { const b = await charge(id); if (!b || !S.snd) return; const a = audio(); if (a.state !== 'running') a.resume().catch(() => {}); const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(a.destination); s.start(); FX.dernier = id; } catch {}
 }
-// ---- musique : trois thèmes originaux (mus/), en boucle. Durée exacte de chaque boucle, en secondes ----
-const BOUCLE = { taverne: 54.339625, duel: 55.384625, champion: 41.739125 };
+// ---- musique (mus/), en boucle : Lands d'Alex-Productions (menus), Echoes of Valor d'Alexander Nakarada (combats),
+// Refusing the Ultimatum d'Arthur Vyncke (manche décisive). Début et fin de chaque boucle, en secondes (mus2.py) ----
+const BOUCLE = { lands: [3, 171.2], valeur: [4, 188.45], ultimatum: [2, 93.72] };
 const mus = { nom: null, src: null, g: null, jeton: 0 };
 function musique(nom) {
   if (!S.mus) nom = null; if (mus.nom === nom) return; mus.nom = nom; const j = ++mus.jeton;
   if (mus.src) { const { src, g } = mus, t = audio().currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 1.2); try { src.stop(t + 1.3); } catch {} mus.src = null; }
   if (!nom) return;
   fetch(`mus/${nom}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => audio().decodeAudioData(b)).then(b => {
-    if (j !== mus.jeton) return; const a = audio(), s = a.createBufferSource(), g = a.createGain(), t = a.currentTime; s.buffer = b; s.loop = true; s.loopStart = .15; s.loopEnd = .15 + BOUCLE[nom];
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + 1.5); s.connect(g).connect(a.destination); s.start(0, .33); Object.assign(mus, { src: s, g });
+    if (j !== mus.jeton) return; const a = audio(), s = a.createBufferSource(), g = a.createGain(), t = a.currentTime; s.buffer = b; s.loop = true; [s.loopStart, s.loopEnd] = BOUCLE[nom];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + 1.5); s.connect(g).connect(a.destination); s.start(); Object.assign(mus, { src: s, g });
   }).catch(() => { if (j === mus.jeton) mus.nom = null; });
 }
-const ambiance = () => musique(X ? X.G ? X.co != null && DUOS[X.co].f.some(i => DRS[i].boss) ? 'champion' : 'duel' : 'taverne' : D ? D.ctx.mode === 'adv' && FOES[D.ctx.foe]?.boss ? 'champion' : 'duel' : 'taverne');
+// manche décisive : à deux ou en équipes, plus qu'une Poké Ball de chaque côté ; chacun pour soi, la dernière manche
+const decisive = G => G.p.length > 2 && !G.duo ? G.round >= MANCHES4 : G.p.every(p => p.gems <= 1);
+const ambiance = () => { const G = (D || X)?.G; musique(!G ? 'lands' : decisive(G) ? 'ultimatum' : 'valeur'); };
 // le navigateur n'autorise le son qu'après un premier appui
 let touche1 = false; for (const t of ['pointerup', 'keydown']) addEventListener(t, () => { touche1 = true; if (S.mus) { const a = audio(); if (a.state !== 'running') a.resume().catch(() => {}); } setTimeout(ambiance, 60); });
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (touche1) ac.resume().catch(() => {}); });
@@ -195,7 +198,7 @@ const collec = () => { const tot = Object.values(C).reduce((a, c) => a + c.n, 0)
 function home() {
   D = null; shut(); const f = FOES[SV().step], neuf = !SV().types.length;
   const b = (go, t, d, c = '') => `<button class="mb ${c}" data-go="${go}">${go === 'coop' ? sv('<circle cx="8" cy="7" r="3"/><circle cx="16" cy="7" r="3"/><path d="M3 20v-3a5 5 0 0 1 9-3 5 5 0 0 1 9 3v3M9 20h6"/>') : go === 'quatre' ? sv('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>') : (NAVI.find(n => n[0] === go) || NAVI[1])[2]}<b>${t}</b><span>${d}</span></button>`;
-  app.innerHTML = `<div class="home">${badge(monProf())}<h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${Net.ok ? b('coop', 'Histoire en coop', S.coop.types.length ? S.coop.step < DUOS.length ? `Étape ${S.coop.step + 1} sur ${DUOS.length}` : 'Terminée, bravo !' : 'À deux contre deux dresseurs') : ''}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('quatre', 'Table à quatre', 'Chacun pour soi ou 2 contre 2')}${b('decks', 'Decks', `${SV().types.length + S.free.length} deck${SV().types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.</small></div>`;
+  app.innerHTML = `<div class="home">${badge(monProf())}<h1>PokéGwent</h1><div class="hm ${S.duel ? 'six' : ''}">${S.duel ? b('resume', 'Reprendre le duel', `Contre ${esc(S.duel.G.p[1].nom)}, manche ${S.duel.G.round}`, 'or') : ''}${b('adv', neuf ? 'Commencer l’aventure' : 'Aventure', neuf ? 'Choisis ton premier deck' : f ? `Prochain duel : ${f.nom}` : 'Terminée, bravo !', S.duel ? '' : 'or')}${Net.ok ? b('coop', 'Histoire en coop', S.coop.types.length ? S.coop.step < DUOS.length ? `Étape ${S.coop.step + 1} sur ${DUOS.length}` : 'Terminée, bravo !' : 'À deux contre deux dresseurs') : ''}${b('quick', 'Duel rapide', 'Contre l’ordinateur')}${Net.ok ? b('online', 'Duel à deux', 'En ligne, avec un code') : ''}${b('quatre', 'Table à quatre', 'Chacun pour soi ou 2 contre 2')}${b('decks', 'Decks', `${SV().types.length + S.free.length} deck${SV().types.length + S.free.length > 1 ? 's' : ''}, ${collec()[0]} cartes`)}${b('rules', 'Règles', 'Capacités, types et rangées')}</div><div class="pied"><button data-go="exploits">Exploits ${S.ex.length} / ${EXPL.length}</button><button data-x="sauver">Sauvegarde</button><button data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button></div><small>Jeu de fan non officiel.<br>Musiques : « Lands » d’Alex-Productions, « Echoes of Valor » d’Alexander Nakarada, « Refusing the Ultimatum » d’Arthur Vyncke.</small></div>`;
 }
 // barre de navigation (en haut sur ordinateur, en bas sur téléphone) et titre de la page
 const head = (t, x = '', k = '') => `<nav class="navi" aria-label="Menu">${NAVI.map(([g, n, i]) => `<button data-go="${g}" ${g === k ? 'class="on" aria-current="page"' : ''}>${i}<span>${n}</span></button>`).join('')}</nav><div class="top"><h2>${t}</h2>${x}</div>`;
@@ -498,7 +501,7 @@ function draw() {
   <div class="right"><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer la manche</button><div class="info"></div><div class="log">${D.log.slice(0, 5).map(esc).join('<br>')}</div>${D.ctx.net ? '<button class="btn" data-x="emos">Réagir</button>' : ''}<div class="tools"><button class="btn" data-x="snd">Son : ${S.snd ? 'oui' : 'non'}</button><button class="btn" data-x="mus">Musique : ${S.mus ? 'oui' : 'non'}</button><button class="btn" data-x="quit">Quitter</button></div></div></div>`;
   for (const p of G.p) for (const r of RS) for (const c of p.rows[r]) seen.add(c.u);
   if (small()) $('.pl.me').insertAdjacentHTML('beforeend', `<div class="tools"><span class="st">${my ? 'À toi de jouer' : G.p[me].passed ? 'Tu as passé' : 'L’adversaire joue…'}</span><button class="btn red" data-x="pass" ${my ? '' : 'disabled'}>Passer</button><button class="btn" data-x="menu">Menu</button></div>`);
-  $('.hand').scrollLeft = sx; fit(); mark();
+  $('.hand').scrollLeft = sx; fit(); mark(); if (touche1) ambiance();
   // les cris de la main et des leaders sont prêts à l'avance, pour partir sans retard
   if (S.snd) for (const id of [...G.p[me].hand, ...(D.ctx.net ? [] : G.p[op].hand)].map(c => C[c.k].id).concat(G.p.map(p => LEAD[p.lead].id))) if (id) charge(id);
 }
