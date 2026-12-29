@@ -416,7 +416,7 @@ const LEAD = {
   zeraora:  { id: 807, t: 'elek', nom: 'Zeraora', pw: 'Poing Plasma', fx: 'brule', txt: 'Détruit le Pokémon adverse le plus puissant.' },
   fulguris: { id: 642, t: 'elek', nom: 'Fulguris', pw: 'Chargeur', fx: 'charge', txt: 'Tes 2 prochains Pokémon de cette manche gagnent +5 (sauf un Légendaire).' },
   shifours: { id: 892, t: 'combat', nom: 'Shifours', pw: 'Poing de Colère', fx: 'rage', rang: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche.' },
-  koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +8.' },
+  koraidon: { id: 1007, t: 'combat', nom: 'Koraidon', pw: 'Cri de Guerre', fx: 'fureur', txt: 'Un de tes berserkers entre en rage et gagne +6.' },
   marshadow:{ id: 802, t: 'combat', nom: 'Marshadow', pw: 'Vol de Rage', fx: 'reviens', txt: 'Ranime un Pokémon de ta défausse (sauf un Légendaire). Si c’est un berserker, il revient enragé.' },
   xerneas:  { id: 716, t: 'fee', nom: 'Xerneas', pw: 'Géo-Contrôle', fx: 'coeurs', txt: 'Donne un cœur au Pokémon le plus puissant de chaque rangée adverse.' },
   magearna: { id: 801, t: 'fee', nom: 'Magearna', pw: 'Cœur d’Âme', fx: 'ame', txt: 'Un Pokémon adverse de puissance 6 ou moins rejoint aussitôt ton camp (sauf un Légendaire).' },

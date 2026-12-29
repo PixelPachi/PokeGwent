@@ -221,7 +221,7 @@ const E = {
       if (L.fx === 'reprise') { const x = p.disc.findIndex(c => c.u === a.target); p.hand.push(p.disc.splice(x, 1)[0]); }
       if (L.fx === 'vol') { const x = o.disc.findIndex(c => c.u === a.target); E.put(G, i, o.disc.splice(x, 1)[0]); }
       if (L.fx === 'rage') E.rageRow(G, i, a.row);
-      if (L.fx === 'fureur') for (const r of RS) for (const c of p.rows[r]) if (c.u === a.target) { E.enrage(G, i, c); c.b += 8; }
+      if (L.fx === 'fureur') for (const r of RS) for (const c of p.rows[r]) if (c.u === a.target) { E.enrage(G, i, c); c.b += 6; }
       if (L.fx === 'reviens') { const x = p.disc.findIndex(c => c.u === a.target), c = p.disc.splice(x, 1)[0]; E.put(G, i, c); if (RS.some(r => p.rows[r].includes(c))) E.enrage(G, i, c); }
       if (L.fx === 'coeurs') for (const r of RS) { const t = E.best(G, 1 - i, [r]); if (t) E.coeur(G, i, t.c.u); }
       if (L.fx === 'ame') E.coeur(G, i, a.target, undefined, 2);
