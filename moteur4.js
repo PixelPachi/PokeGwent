@@ -3,7 +3,7 @@
 if (typeof require !== 'undefined' && typeof E === 'undefined') Object.assign(globalThis, require('./engine.js'));
 const PTS = [3, 2, 1, 0], MANCHES4 = 3;
 // capacités et pouvoirs qui demandent de choisir un adversaire
-const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion', 'racket', 'telek'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation', 'cauchemar', 'absorbe', 'echange', 'temps', 'formes', 'souffle'];
+const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion', 'racket', 'telek', 'dard', 'gaz', 'choc', 'pics', 'seisme'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation', 'cauchemar', 'absorbe', 'echange', 'temps', 'formes', 'souffle', 'typhon', 'infini', 'aspire', 'injecte', 'pangee'];
 const M4 = {
   // js : [{type, lead, cards (liste), nom}] ; duo : les places 0 et 2 jouent contre 1 et 3
   create(js, seed, duo) {

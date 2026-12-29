@@ -149,7 +149,7 @@ const RAW = `
 445|Carchacrok|9|c|dragon|444|duel||0
 329|Vibraninf|5|d|dragon||||1
 330|Libégon|6|d|dragon|329|orage||0
-334|Altaria|6|s|dragon||soin||1
+334|Altaria|6|s|dragon|333|soin||1
 704|Mucuscule|2|s|dragon||tresor||1
 705|Colimucus|5|s|dragon|704|||1
 706|Muplodocus|8|s|dragon|705|rempart||0
@@ -335,7 +335,7 @@ const RAW = `
 968|Ferdeter|7|d|acier||royal||1
 999|Mordudor|2|s|acier||tresor||1
 1000|Gromago|9|s|acier|999|pillage||0
-823|Corvaillus|9|d|acier||armure||0
+823|Corvaillus|9|d|acier|822|armure||0
 385|Jirachi|10|s|acier||heros||0
 63|Abra|2|d|psy||teleport|2|2
 64|Kadabra|5|d|psy|63|telek||1
@@ -351,6 +351,51 @@ const RAW = `
 574|Scrutella|3|c|psy|||3|3
 575|Mesmérella|5|c|psy|574|||1
 576|Sidérella|8|c|psy|575|telek||0
+821|Minisange|3|d|vol||horde|3|3
+822|Bleuseille|6|d|vol|821|formation||1
+396|Étourmi|3|c|vol|||2|2
+397|Étourvol|5|c|vol|396|formation||1
+398|Étouraptor|8|c|vol|397|pillage||1
+163|Hoothoot|4|s|vol||altitude|2|1
+164|Noarfang|7|s|vol|163|berceuse||1
+278|Goélise|4|s|vol||bourrasque|2|1
+279|Bekipan|7|s|vol|278|tresor||1
+940|Zapétrel|5|d|vol||altitude|2|1
+941|Fulgulairo|9|d|vol|940|tir||1
+962|Lestombaile|7|c|vol||altitude||1
+973|Flamenroule|6|s|vol||formation||1
+142|Ptéra|8|c|vol||tir||1
+333|Tylton|4|s|vol||formation|2|1
+23|Abo|3|c|poison||dard|2|2
+24|Arbok|8|c|poison|23|dard||1
+41|Nosferapti|2|d|poison||horde|3|3
+42|Nosferalto|7|d|poison|41|pillage||1
+169|Nostenfer|10|d|poison|42|dard||0
+88|Tadmorv|4|s|poison|||2|2
+89|Grotadmorv|9|s|poison|88|gaz||0
+109|Smogo|3|d|poison||dard|2|1
+110|Smogogo|8|d|poison|109|gaz||1
+32|Nidoran♂|3|c|poison|||2|2
+33|Nidorino|7|c|poison|32|dard||1
+34|Nidoking|10|c|poison|33|choc||0
+336|Séviper|7|c|poison||choc||1
+451|Rapion|5|s|poison||pics||1
+452|Drascore|9|s|poison|451|pics||0
+27|Sabelette|3|c|sol|||2|2
+28|Sablaireau|7|c|sol|27|mouvant||1
+50|Taupiqueur|2|d|sol||enfoui|2|2
+51|Triopikeur|7|d|sol|50|enfoui||1
+104|Osselait|3|s|sol||fouille||1
+105|Ossatueur|7|s|sol|104|tir||0
+231|Phanpy|3|c|sol|||2|2
+232|Donphan|8|c|sol|231|seisme||0
+322|Chamallot|3|s|sol|||2|2
+323|Camérupt|8|s|sol|322|seisme||0
+449|Hippopotas|4|c|sol||mouvant||1
+450|Hippodocus|8|c|sol|449|tempete||0
+529|Rototaupe|3|d|sol||fouille||1
+530|Minotaupe|9|d|sol|529|enfoui||0
+207|Scorplane|5|s|sol||mouvant||1
 335|Mangriff|5|c|n||revanche||0
 52|Miaouss|3|s|n||tresor|2|0
 53|Persian|6|c|n|52|pillage||0
@@ -416,7 +461,7 @@ for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, po
   for (const l of RAW.trim().split('\n')) { const p = l.split('|'), c = C[p[0]]; if (p[7] && c.k !== '172') continue; c.n = !aSuite.has(c.k) || c.ab === 'espion' ? 1 : c.evo ? c.ab ? 1 : 2 : c.ab ? 2 : 3; }
 }
 // Neutres pensés pour certains types : jouables partout, mais bien meilleurs là
-const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'] };
+const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'], 396: ['vol'], 397: ['vol'], 398: ['vol'], 163: ['vol'], 164: ['vol'], 333: ['vol'] };
 for (const k in AMI) C[k].ami = AMI[k];
 const SPE = {
   grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },
@@ -481,6 +526,17 @@ const AB = {
   vision: ['Clairvoyance', 'Regarde les 3 prochaines cartes de ton deck et prends-en une. Ton Pokémon le plus faible en main retourne sous le deck.'],
   teleport:['Téléport', 'S’il devait être K.O., il revient dans ta main.'],
   riposte:['Riposte', 'Quand il est K.O., il inflige 6 dégâts au Pokémon adverse le plus puissant.'],
+  formation:['Formation', 'Gagne +2 par rangée de ton terrain où tu as au moins un Pokémon.'],
+  altitude:['Altitude', 'Tant qu’il est seul dans sa rangée, aucune attaque ne peut le toucher.'],
+  bourrasque:['Bourrasque', 'Chasse toutes les météos, et gagne +4 par météo chassée.'],
+  dard:   ['Dard-Venin', 'Donne 1 dose de poison au Pokémon le plus puissant de la rangée d’en face. Chaque dose lui retire 2, et la 3e le met K.O.'],
+  gaz:    ['Gaz Toxik', 'Donne 1 dose de poison à tous les Pokémon de la rangée d’en face. Chaque dose retire 2, et la 3e met K.O.'],
+  choc:   ['Choc Venin', 'Vise le Pokémon adverse qui a le plus de doses : 2 dégâts, et 3 de plus par dose.'],
+  pics:   ['Pics Toxik', 'Piège la rangée d’en face : le prochain Pokémon que l’adversaire y pose reçoit 2 doses de poison.'],
+  enfoui: ['Enfoui', 'Se cache sous terre et ne compte pas cette manche. Il surgit au début de la suivante avec +5. À la manche décisive, il se pose normalement.'],
+  mouvant:['Sables Mouvants', 'Tant qu’il est là, chaque Pokémon que l’adversaire pose dans la rangée d’en face perd 3.'],
+  seisme: ['Séisme', 'Inflige 2 dégâts à tous les Pokémon de la rangée d’en face, sauf ceux de type Vol.'],
+  fouille:['Fouille', 'Déterre la dernière carte spéciale de ta défausse et la reprend en main (sauf Rappel).'],
   revanche:['Revanche', 'Gagne +4 en arrivant si tu as perdu la manche précédente.'],
   elan:   ['Élan', 'Gagne +4 si c’est le premier Pokémon que tu poses dans la manche.'],
   paresse:['Paresse', 'Avec le passif Plante, c’est toujours lui qui reste sur le terrain. À la manche suivante, il vaut 8 de plus.'],
@@ -502,25 +558,30 @@ const T = {
   psy:    { nom: 'Psy', col: '#9b3fb5', deep: '#451a55', pas: 'À chaque manche, le premier Pokémon posé par un adversaire arrive avec 5 de moins : tu l’avais vu venir.' },
   tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 1 de moins chez l’adversaire, et tu vois une carte de sa main.' },
   acier:  { nom: 'Acier', col: '#7f8fa0', deep: '#3a4652', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +3 et un bouclier, qui annule la prochaine attaque qui le vise.' },
+  vol:    { nom: 'Vol', col: '#7ba6bd', deep: '#2f4c5c', pas: 'Tes Pokémon Vol se posent dans la rangée de ton choix. Dans une rangée vide, ils gagnent +2.' },
+  poison: { nom: 'Poison', col: '#7a9a2a', deep: '#33420f', pas: 'Chaque Pokémon Poison que tu poses donne 1 dose au Pokémon adverse le plus puissant. Un K.O. par poison donne 1 dose à toute sa rangée, et le premier de chaque manche te fait piocher 1 carte.' },
+  sol:    { nom: 'Sol', col: '#b5713a', deep: '#573213', pas: 'Au début des manches suivantes, le Pokémon Sol le plus faible de ton deck surgit sur ton terrain avec +2.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Doubles types officiels : la carte va aussi dans ces decks. Les types pas encore dans le jeu sont déjà prévus :
 // dès qu'ils sont ajoutés à T, leurs cartes les rejoignent toutes seules (en attendant, ils sont dans c.prevu)
 const DOUBLE = {
-  n: '759 780',
+  feu: '322 323',
+  combat: '973',
+  n: '759 780 396 397 398 163 164 333',
   plante: '597 598 898',
-  eau: '400 79 80',
+  eau: '400 79 80 278 279',
   fee: '39 40',
   spectre: '999 1000',
-  tenebres: '275 302 559 560 658',
-  acier: '303 395 624 625 679 680 681 707 777 884 957 958 959 983 1018',
+  tenebres: '275 302 559 560 658 962 452',
+  acier: '303 395 624 625 679 680 681 707 777 884 957 958 959 983 1018 530',
   dragon: '10007 10023',
   psy: '102 103 121 122 124 150 151 280 281 282 307 308 374 375 376 380 381 385 436 437 439 786 898 936 10193',
-  vol: '177 178 6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823',
+  vol: '177 178 6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823 41 42 169 207',
   poison: '1 2 3 43 44 45 69 70 71 72 73 92 93 94 315 407 453 848 849 1025',
-  sol: '95 208 220 221 246 247 329 330 389 443 444 445 473 551 552 553 622 623 1003',
-  roche: '95 219 246 247 248 304 305 306 410 411 703',
-  insecte: '123 212 214 742 743'
+  sol: '95 208 220 221 246 247 329 330 389 443 444 445 473 551 552 553 622 623 1003 34',
+  roche: '95 219 246 247 248 304 305 306 410 411 703 142',
+  insecte: '123 212 214 742 743 451'
 };
 for (const t in DOUBLE) for (const k of DOUBLE[t].split(' ')) { const c = C[k]; if (t === 'n') c.t.unshift('n'); else if (T[t]) c.t.push(t); else (c.prevu ||= []).push(t); }
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
@@ -559,6 +620,15 @@ const LEAD = {
   solgaleo: { id: 791, t: 'acier', nom: 'Solgaleo', pw: 'Choc Météore', fx: 'egide', rang: 1, txt: 'Choisis une de tes rangées : ses Pokémon gagnent +5 et un bouclier.' },
   registeel:{ id: 379, t: 'acier', nom: 'Registeel', pw: 'Corps d’Acier', fx: 'indes', rang: 1, txt: 'Choisis une de tes rangées : ses Pokémon gagnent +5. Jusqu’à la fin de la manche, elle ignore la météo et aucune attaque ne peut la toucher.' },
   dialga:   { id: 483, t: 'acier', nom: 'Dialga', pw: 'Hurle-Temps', fx: 'temps', txt: 'Remonte le temps : le dernier Pokémon posé par l’adversaire dans son camp retourne sous son deck (sauf un Légendaire). Tu pioches aussi 1 carte.' },
+  boreas:   { id: 641, t: 'vol', nom: 'Boréas', pw: 'Typhon Hivernal', fx: 'typhon', rang: 1, txt: 'Choisis une rangée adverse : chacun de ses Pokémon perd 1 par Pokémon présent dans cette rangée, 4 au maximum (sauf un Légendaire).' },
+  amovenus: { id: 905, t: 'vol', nom: 'Amovénus', pw: 'Typhon Passionné', fx: 'essaim', txt: 'Tous tes Pokémon gagnent +1 par rangée que tu occupes : +3 si tu en as partout.' },
+  shayminc: { id: 10006, t: 'vol', nom: 'Shaymin Céleste', pw: 'Fulmigraine', fx: 'envol', txt: 'Jusqu’à la fin de la manche, chaque Pokémon que tu poses gagne +3.' },
+  ethernatos:{ id: 890, t: 'poison', nom: 'Éthernatos', pw: 'Laser Infinimax', fx: 'infini', txt: 'Donne 1 dose de poison à tous les Pokémon adverses.' },
+  zeroid:   { id: 793, t: 'poison', nom: 'Zéroïd', pw: 'Parasite', fx: 'aspire', txt: 'Se nourrit du poison : ton Pokémon le plus puissant gagne +4 par dose présente dans le camp adverse.' },
+  mandrillon:{ id: 804, t: 'poison', nom: 'Mandrillon', pw: 'Dard Mortel', fx: 'injecte', txt: 'Donne 2 doses de poison au Pokémon adverse de ton choix (sauf un Légendaire).' },
+  groudon:  { id: 383, t: 'sol', nom: 'Groudon', pw: 'Lame Pangéenne', fx: 'pangee', txt: 'Inflige 2 dégâts à tous les Pokémon adverses, sauf ceux de type Vol.' },
+  demeteros:{ id: 645, t: 'sol', nom: 'Démétéros', pw: 'Terre Fertile', fx: 'fertile', rang: 1, txt: 'Rend une de tes rangées fertile : jusqu’à la fin de la manche, tous ses Pokémon gagnent +1 à chaque carte que tu joues.' },
+  zygarde:  { id: 718, t: 'sol', nom: 'Zygarde', pw: 'Rassemblement', fx: 'cellules', txt: 'Ton Pokémon le plus puissant gagne +2 par Pokémon de ton terrain, 14 au maximum.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'ascension', clear: 1, txt: 'Dissipe les météos et double la puissance de ton Pokémon le plus puissant (+15 au maximum, sauf un Légendaire).' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
   kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
@@ -608,7 +678,12 @@ const FOES = [
   { nom: 'Cynthia', d: 63, t: 'tenebres', lead: 'darkrai', lv: 3, dk: 3, img: 445, boss: 1, dit: 'Montre-moi ce que tes Pokémon t’ont appris.' },
   { nom: 'Tarak', d: 68, t: 'acier', lead: 'dialga', lv: 3, dk: 3, img: 823, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' },
   { nom: 'Clément', d: 72, t: 'psy', lead: 'deoxys', lv: 3, dk: 2, img: 178, boss: 1, dit: 'Sous le masque, je vois déjà ton prochain coup.' },
-  { nom: 'Morgane', d: 73, t: 'psy', lead: 'necrozma', lv: 3, dk: 3, img: 65, boss: 1, dit: 'J’ai rêvé de ce duel il y a trois ans. Tu perdais.' }
+  { nom: 'Morgane', d: 73, t: 'psy', lead: 'necrozma', lv: 3, dk: 3, img: 65, boss: 1, dit: 'J’ai rêvé de ce duel il y a trois ans. Tu perdais.' },
+  { nom: 'Albert', d: 74, t: 'vol', lead: 'boreas', lv: 3, dk: 2, img: 164, boss: 1, dit: 'Le ciel appartient à ceux qui osent sauter.' },
+  { nom: 'Strykna', d: 76, t: 'poison', lead: 'mandrillon', lv: 3, dk: 2, img: 110, boss: 1, dit: 'Ma musique est toxique. Mes Pokémon aussi !' },
+  { nom: 'Cayenn', d: 78, t: 'sol', lead: 'demeteros', lv: 3, dk: 2, img: 450, boss: 1, dit: 'Regarde où tu mets les pieds, chéri.' },
+  { nom: 'Alizée', d: 75, t: 'vol', lead: 'amovenus', lv: 3, dk: 3, img: 334, boss: 1, dit: 'Tu sens cette brise ? Elle t’annonce ta défaite.' },
+  { nom: 'Koga', d: 77, t: 'poison', lead: 'ethernatos', lv: 3, dk: 3, img: 169, boss: 1, dit: 'Le poison ne se voit pas. Il se compte.' }
 ];
 // dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
 const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
@@ -651,10 +726,12 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   FOES.find(f => f.d === 70),
   FOES.find(f => f.d === 71),
   FOES.find(f => f.d === 72),
-  FOES.find(f => f.d === 73)
+  FOES.find(f => f.d === 73),
+  ...[74, 75, 76, 77, 78].map(d => FOES.find(f => f.d === d)),
+  { nom: 'Carolina', t: 'vol', lead: 'shayminc', lv: 3, dk: 2, img: 279 }
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
-// neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier) ou un duo (4 Blanche et Norman) ou un type (5 Psy)
+// neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier) ou un duo (4 Blanche et Norman) ou un type (5 Psy ; 6 Vol, Poison et Sol)
 // v0 : place de l'étape dans la première version, qui en comptait 13 (pour les parties déjà commencées)
 const DUOS = [
   { nom: 'Le marché du village', f: [0, 1], v0: 0, dit: 'Léo et Paul défendent la place du marché.' },
@@ -663,6 +740,7 @@ const DUOS = [
   { nom: 'Le phare dans la tempête', f: [29, 30], dit: 'Quand Jasmine allume le phare, Arthur lâche les vagues.' },
   { nom: 'Le cimetière dans la brume', f: [54, 57], dk: 0, neuf: 1, dit: 'Alistair se cache, Ophélie pleure. Et sous la terre, ça gratte.' },
   { nom: 'L’embuscade', f: [31, 32], dit: 'Jessie vous distrait. James vide vos poches. En principe.' },
+  { nom: 'Le perchoir du guet', f: [79, 74], dk: 0, neuf: 6, dit: 'Carolina repère, Albert plonge.' },
   { nom: 'La tour de garde', f: [4, 5], v0: 2, dit: 'Lem a branché toute la garnison de Major Bob.' },
   { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
   { nom: 'La forge du bras de fer', f: [33, 34], dit: 'Charles bat le fer, Cornélia bat tout le monde.' },
@@ -672,12 +750,14 @@ const DUOS = [
   { nom: 'Le camp des bûcherons', f: [51, 52], dit: 'Grégoire abat les arbres. Berthe les porte.' },
   { nom: 'Le relais des voleurs', f: [65, 69], dk: 1, neuf: 3, dit: 'Mars a pris vos bourses. Leaf jure qu’elle n’a rien vu.' },
   { nom: 'Le laboratoire ardent', f: [8, 9], v0: 4, dit: 'Max apporte la lave, Auguste pose les questions.' },
+  { nom: 'La fosse aux serpents', f: [76, 52], dk: 1, neuf: 6, dit: 'Strykna chante. Berthe couvre le bruit avec ses poings.' },
   { nom: 'La nuit des étincelles', f: [47, 48], dit: 'Il raconte l’histoire, elle allume le ciel.' },
   { nom: 'La ferme aux Écrémeuh', f: [70, 71], dk: 3, neuf: 4, dit: 'Blanche trait ses Écrémeuh. Norman attend que Monaflèmit se lève.' },
   { nom: 'La forge des cimes', f: [10, 11], v0: 5, dit: 'La foudre d’Inezia attise le feu d’Adriane.' },
   { nom: 'La lisière foudroyée', f: [12, 13], v0: 6, dit: 'Flo et Tanguy ne perdent jamais ensemble.' },
   { nom: 'Le pont du rival', f: [66, 67], dk: 1, neuf: 3, dit: 'Blue bloque le passage. Dianthéa trouve ça très théâtral.' },
   { nom: 'La boîte à musique', f: [49, 50], dit: 'Nikolaï remonte le ressort, Colombe ne s’arrête plus.' },
+  { nom: 'Les galeries oubliées', f: [78, 33], dk: 1, neuf: 6, dit: 'Charles creuse. Cayenn sait déjà ce qui dort dessous.' },
   { nom: 'Le cloître des éclairs', f: [37, 38], dit: 'La lame d’Aliénor, les poings de Barnabé.' },
   { nom: 'Le nid des dragons', f: [14, 15], v0: 7, dit: 'Iris ouvre la voie, Sandra ferme la marche.' },
   { nom: 'Les jumeaux du col', f: [39, 40], dit: 'Aurore brûle, Boréal gèle. Ne les séparez pas.' },
@@ -691,6 +771,7 @@ const DUOS = [
   { nom: 'La chambre des coffres', f: [62, 65], neuf: 3, dit: 'Giovanni compte ses pièces. Il en manque : les vôtres.' },
   { nom: 'La tour des songes', f: [73, 42], dk: 2, neuf: 5, dit: 'Morgane voit l’avenir. Percila dort, et le voit mieux.' },
   { nom: 'Le bal des fées', f: [23, 24], dk: 2, v0: 11, dit: 'Gardez vos Pokémon près de vous.' },
+  { nom: 'Le jardin des ombres', f: [77, 75], dk: 2, neuf: 6, dit: 'Alizée porte le vent. Koga y glisse son poison.' },
   { nom: 'Le manoir hanté', f: [56, 55], neuf: 1, dit: 'Kiméra donne un bal. Agatha garde la porte.' },
   { nom: 'Les ruines étoilées', f: [63, 64], neuf: 3, dit: 'Cynthia lit les ruines, Pierre en garde les pierres.' },
   { nom: 'La salle du trône', f: [45, 46], dit: 'Lysandre veut un monde plus beau. Elsa-Mina le veut pour elle.' },
