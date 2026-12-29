@@ -3,7 +3,7 @@
 if (typeof require !== 'undefined' && typeof E === 'undefined') Object.assign(globalThis, require('./engine.js'));
 const PTS = [3, 2, 1, 0], MANCHES4 = 3;
 // capacités et pouvoirs qui demandent de choisir un adversaire
-const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion', 'racket'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation', 'cauchemar', 'absorbe', 'echange', 'temps'];
+const VISE = ['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel', 'charme', 'voix', 'explose', 'espion', 'racket', 'telek'], VISEFX = ['brule', 'vol', 'vortex', 'foudre', 'lame', 'permu', 'coeurs', 'ame', 'glaciation', 'cauchemar', 'absorbe', 'echange', 'temps', 'formes', 'souffle'];
 const M4 = {
   // js : [{type, lead, cards (liste), nom}] ; duo : les places 0 et 2 jouent contre 1 et 3
   create(js, seed, duo) {
@@ -17,7 +17,7 @@ const M4 = {
   camp: (G, i) => E.score(G, i) + (G.duo ? E.score(G, (i + 2) % 4) : 0),
   // le rival le plus haut : cible par défaut
   tete: (G, i) => M4.rivaux(G, i).reduce((a, b) => E.score(G, b) > E.score(G, a) ? b : a),
-  vue(G, i, j) { const h = G.hist[G.hist.length - 1]; return { seed: G.seed, uid: G.uid, round: G.round, turn: 0, weather: G.weather, over: null, ev: [], hist: h ? [{ w: h.perd[i] ? 1 : 0 }] : [], p: [G.p[i], G.p[j]], vue: { i, tous: G.p, g: G } }; },
+  vue(G, i, j) { const h = G.hist[G.hist.length - 1]; return { seed: G.seed, uid: G.uid, round: G.round, turn: 0, weather: G.weather, dist: (G.dist ||= {}), over: null, ev: [], hist: h ? [{ w: h.perd[i] ? 1 : 0 }] : [], p: [G.p[i], G.p[j]], vue: { i, tous: G.p, g: G } }; },
   doitViser(G, i, a) { if (a.t === 'leader') return VISEFX.includes(LEAD[G.p[i].lead].fx); const c = G.p[i].hand.find(c => c.u === a.u), d = c && C[c.k]; return !!d && (!!d.coeur || VISE.includes(d.ab)); },
   canLeader: (G, i) => !G.over && M4.rivaux(G, i).some(j => E.canLeader(M4.vue(G, i, j), 0)),
   cible(G, i, a) { return M4.rivaux(G, i).includes(a.vs) ? a.vs : M4.tete(G, i); },
@@ -28,7 +28,7 @@ const M4 = {
   },
   act(G, a) {
     if (!M4.legal(G, a)) return false; const i = G.turn, p = G.p[i], al = M4.allie(G, i); G.ev = [];
-    if (a.t === 'pass') { p.passed = true; G.ev.push({ t: 'pass', i }); for (const j of M4.rivaux(G, i)) E.revele(G, j); }
+    if (a.t === 'pass') { M4.futur(G, i); p.passed = true; G.ev.push({ t: 'pass', i }); for (const j of M4.rivaux(G, i)) E.revele(G, j); }
     else if (a.t === 'play' && G.duo && a.vs === al) {       // un boost offert à son allié
       const [c] = p.hand.splice(p.hand.findIndex(c => c.u === a.u), 1); G.p[al].horn[C[c.k].boost] = 1; p.disc.push(c); G.ev.push({ t: 'play', i, k: c.k, sur: al });
     } else {
@@ -36,10 +36,12 @@ const M4 = {
       G.seed = V.seed; G.uid = V.uid; G.weather = V.weather; const loin = G.ev;
       G.ev = [...V.ev.map(e => e.i == null ? e : { ...e, i: e.i ? j : i, ...(e.o != null && { o: e.o ? j : i }) }), ...loin]; const e = G.ev.find(e => e.t === 'play' || e.t === 'leader'); if (e && M4.doitViserK(e, p)) e.vs = j;
     }
-    G.p.forEach((q, k) => { if (!q.passed && !q.hand.length && !M4.canLeader(G, k)) { q.passed = true; G.ev.push({ t: 'pass', i: k, vide: 1 }); for (const j of M4.rivaux(G, k)) E.revele(G, j); } });
+    G.p.forEach((q, k) => { if (!q.passed && !q.hand.length && !M4.canLeader(G, k)) { M4.futur(G, k); q.passed = true; G.ev.push({ t: 'pass', i: k, vide: 1 }); for (const j of M4.rivaux(G, k)) E.revele(G, j); } });
     if (G.p.every(q => q.passed)) G.fin = true; else do G.turn = (G.turn + 1) % 4; while (G.p[G.turn].passed);
     return true;
   },
+  // passer déclenche les Presciences encore en attente, sur le rival le plus haut
+  futur(G, i) { const j = M4.tete(G, i), V = M4.vue(G, i, j); E.futur(V, 0, 1); G.seed = V.seed; G.ev.push(...V.ev.map(e => e.i == null ? e : { ...e, i: e.i ? j : i })); },
   doitViserK: (e, p) => e.t === 'leader' ? VISEFX.includes(LEAD[p.lead].fx) : !!C[e.k].coeur || VISE.includes(C[e.k].ab),
   // classement : rang de chaque joueur (0 = premier) ; à égalité, un deck Dragon passe devant
   rangs(s, dr) { return s.map((x, i) => s.filter((y, j) => j !== i && (y > x || y === x && dr[j] && !dr[i])).length); },
@@ -65,7 +67,7 @@ const M4 = {
         if (L.length) { const c = L.reduce((a, b) => C[b.k].pow < C[a.k].pow ? b : a); o.hand.splice(o.hand.indexOf(c), 1); o.disc.push(c); e.pas.push({ i, k: c.k, t: 'feu', vs: V[0] }); E.chute(G, V[0], c, x => e.pas.push(x)); }
       }
     });
-    G.weather = {}; G.round++;
+    G.weather = {}; G.dist = {}; G.round++;
     const deb = G.duo ? e.w < 0 ? (G.turn + 1) % 4 : (e.w + 2 * (G.round % 2)) % 4 : e.rang.indexOf(0); G.turn = deb;
     G.p.forEach((q, k) => { if (!q.hand.length && !M4.canLeader(G, k)) q.passed = true; });
     if (G.p.every(q => q.passed)) G.fin = true; else while (G.p[G.turn].passed) G.turn = (G.turn + 1) % 4;
@@ -73,7 +75,7 @@ const M4 = {
   // l'ordinateur raisonne en duel contre le rival le plus haut, en tenant compte des alliés
   ia(G, lv) {
     const i = G.turn, R = M4.rivaux(G, i), j = M4.tete(G, i), dernier = G.duo ? 0 : G.round >= MANCHES4 ? 1 : 2, h = G.hist[G.hist.length - 1];
-    const V = { seed: G.seed, uid: G.uid, round: G.round, turn: 0, weather: G.weather, over: null, ev: [], hist: h ? [{ w: h.perd[i] ? 1 : 0 }] : [], bonus: G.duo ? [E.score(G, (i + 2) % 4), E.score(G, (j + 2) % 4)] : [0, 0],
+    const V = { seed: G.seed, uid: G.uid, round: G.round, turn: 0, weather: G.weather, dist: (G.dist ||= {}), over: null, ev: [], hist: h ? [{ w: h.perd[i] ? 1 : 0 }] : [], bonus: G.duo ? [E.score(G, (i + 2) % 4), E.score(G, (j + 2) % 4)] : [0, 0],
       p: [{ ...G.p[i], gems: dernier || G.p[i].gems }, { ...G.p[j], gems: dernier || G.p[j].gems, passed: R.every(r => G.p[r].passed) }] };
     let a = aiMove(V, lv); if (a.t !== 'pass') a = { ...a, vs: j };
     if (!M4.legal(G, a)) a = { t: 'pass' };

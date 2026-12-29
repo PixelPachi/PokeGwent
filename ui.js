@@ -17,6 +17,8 @@ const IC = {
   rac: sv('<path d="M12 21c0-6 1-9 5-13M12 21c0-5-2-7-5-9"/><path d="M17 8c-5 1-6-2-5-6 4 0 7 2 5 6zM7 12c1-4-1-6-5-6 0 4 2 6 5 6z"/>'), bo: sv('<path d="M6 4h12l4 6-10 11L2 10zM2 10h20"/>'),
   embuscade: sv('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><path d="M4 4l16 16"/>'), racket: sv('<path d="M4 8h13l-4-4M20 16H7l4 4"/>'), tempete: sv('<path d="M4 5h16M6 10h12M8 15h8M11 20h3"/>'),
   armure: sv('<path d="M7 3 3 6v5l3 1v9h12v-9l3-1V6l-4-3c-1 3-9 3-10 0z"/>'), forge: sv('<path d="M3 9h12c0 3 3 4 6 4-1 2-4 3-7 3v2l3 3H7l3-3v-2C6 16 4 13 3 9z"/><path d="M14 5l3-3M17 6l3-1"/>'), assemblage: sv('<circle cx="7" cy="7" r="4"/><circle cx="17" cy="7" r="4"/><circle cx="12" cy="17" r="4"/><path d="M10 9l1 4M14 9l-1 4"/>'),
+  telek: sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v4M9 4l3-3 3 3M12 22v-4M9 20l3 3 3-3"/><path d="M4 8c-2 3-2 5 0 8M20 8c2 3 2 5 0 8"/>'), futur: sv('<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/>'), vision: sv('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  teleport: sv('<path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 16a4 4 0 1 1 4-4"/><path d="M17 17l4 4M21 17v4h-4"/>'), riposte: sv('<path d="M20 5v6a4 4 0 0 1-4 4H4"/><path d="M8 11l-4 4 4 4"/>'), distorsion: sv('<path d="M7 4v14M4 7l3-3 3 3M17 20V6M14 17l3 3 3-3"/>'),
   revanche: sv('<path d="M4 4l10 10M14 9l-5 5M4 4v5M4 4h5"/><path d="M20 12a8 8 0 0 1-13 6M7 22v-4h4"/>'), elan: sv('<path d="M3 7h9M3 12h6M3 17h9"/><path d="M12 5l8 7-8 7"/>'),
   paresse: sv('<path d="M4 7h7l-7 8h7"/><path d="M14 4h6l-6 7h6"/><path d="M3 20h18"/>'), terrier: sv('<path d="M2 20h5a5 5 0 0 1 10 0h5"/><path d="M12 11V3M9 6l3-3 3 3"/>'), voile: sv('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'),
   alerte: sv('<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"/>'), chasse: sv('<path d="M3 18c5 0 9-3 18-12M15 5l6 1-2 6"/><path d="M4 22h12M7 8h.1M11 5h.1"/>'), gel: sv('<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>'),
@@ -28,19 +30,19 @@ const IC = {
 // ---- sauvegarde (dans ce navigateur) ----
 // Co : vrai quand on est dans l'histoire en coop, qui a sa propre partie (S.coop : cartes, decks, progression)
 let Co = false; const SV = () => Co ? S.coop : S;
-const KEY = 'pokegwent1'; let S = { v: 1, bl: 2, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1 } };
+const KEY = 'pokegwent1'; let S = { v: 1, bl: 2, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, v7: 1 } };
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, bl: 0, ...j }; } catch {}
 // anciennes parties : les Danse-Lames en trop deviennent les nouveaux boosts, sans rien perdre
 function migre(o) {
   const n = o.own?.danse || 0; if (n > 1) { o.own.danse = 1; o.own.verrou = 1; if (n > 2) o.own.main = 1; }
   for (const d of [...Object.values(o.decks || {}), ...(o.free || []).map(z => z.cards)]) { const x = d.danse || 0; if (x > 1) { d.danse = 1; d.verrou = 1; if (x > 2) d.main = 1; } }
   if (o.duel && JSON.stringify(o.duel).split('"danse"').length > 3) o.duel = null;   // duel commencé avec l'ancienne règle
-  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) 36 avec Ténèbres et Acier (v5) et 37 avec Blanche et Norman (v6). On retrouve la même étape
+  // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) 36 avec Ténèbres et Acier (v5) 37 avec Blanche et Norman (v6) et 39 avec Psy (v7). On retrouve la même étape
   // nouveaux venus sur le chemin en solo : Blanche à la 9e place (bl 1), Norman à la 19e (bl 2)
   for (const [v, i] of [[1, 8], [2, 18]]) if ((o.bl || 0) < v) { if (o.step > i) o.step++; if (o.duel?.ctx?.foe >= i) o.duel.ctx.foe++; o.bl = v; }
-  const c = o.coop; if (c && !c.v6) {
-    const v = c.v5 ? 3 : c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
-    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = c.v6 = 1;
+  const c = o.coop; if (c && !c.v7) {
+    const v = c.v6 ? 4 : c.v5 ? 3 : c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
+    c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = c.v6 = c.v7 = 1;
   }
   return o;
 }
@@ -96,7 +98,7 @@ function card(k, o = {}) {
   return `<${g} class="${['card', d.evo && !aSuite.has(k) && 'fin', d.spe && 'spe', d.hero && 'hero', 'o-' + (d.t.find(t => t !== 'n') || 'n'), o.rg && 'enr', o.cls].filter(Boolean).join(' ')}" style="${tyc(d)}${o.st || ''}" data-k="${k}" ${o.at || ''} aria-label="${f.nom}${o.rg ? ', enragé' : ''}${d.spe ? '' : ', puissance ' + pw}"><img src="${im(d.spe ? d.k : f.id, 'webp')}" alt="" draggable="false">${d.spe ? '' : `<span class="pw ${pw > f.pow ? 'up' : pw < f.pow ? 'dn' : ''}">${pw}</span>`}<span class="ics">${d.spe ? '' : `<i class="ic r">${IC[d.row]}</i>`}${d.ab ? `<i class="ic a">${IC[d.ab]}</i>` : ''}${d.evo ? `<i class="ic e">${IC.evo}</i>` : ''}</span>${o.mk || ''}${o.co ? `<span class="co" title="Porte un cœur">${IC.charme}</span>` : ''}${o.qt ? `<span class="qt">${o.qt}</span>` : ''}<span class="nm">${f.nom}</span></${g}>`;
 }
 // marques des passifs et des pouvoirs de leader sur une carte posée : classe d'habillage et pastilles
-const marques = c => [[c.rac, 'rac', IC.rac, 'Resté de la manche d’avant'], [c.rv, 'rac', IC.revenant, 'Déjà revenu une fois'], [c.e, 'stat', '+' + c.e, 'Bonus du passif Électrik'], [c.bo, 'bou', IC.bo, 'Bouclier'], [c.ch, 'ch', IC.charme, 'Charmé'], [c.gl, 'gel', IC.gel, 'Gelé : aucun bonus'], [c.ar, 'arm', '<b>' + c.ar + '</b>', 'Armure restante'], [c.ca, 'cache', IC.embuscade, 'Caché : ton adversaire ne le voit pas']].filter(m => m[0]);
+const marques = c => [[c.rac, 'rac', IC.rac, 'Resté de la manche d’avant'], [c.rv, 'rac', IC.revenant, 'Déjà revenu une fois'], [c.e, 'stat', '+' + c.e, 'Bonus du passif Électrik'], [c.bo, 'bou', IC.bo, 'Bouclier'], [c.ch, 'ch', IC.charme, 'Charmé'], [c.gl, 'gel', IC.gel, 'Gelé : aucun bonus'], [c.fu, 'fu', '<b>' + c.fu + '</b>', 'Prescience : cartes à jouer avant l’attaque'], [c.ar, 'arm', '<b>' + c.ar + '</b>', 'Armure restante'], [c.ca, 'cache', IC.embuscade, 'Caché : ton adversaire ne le voit pas']].filter(m => m[0]);
 // carte d'embuscade vue par l'autre camp : on ne montre que son dos
 const dosHtml = (c, cls) => `<div class="card dosc ${cls}" data-u="${c.u}" aria-label="Carte cachée"></div>`;
 const mkHtml = c => { const M = marques(c); return M.length ? `<span class="mk">${M.map(m => `<i class="m-${m[1]}" title="${m[3]}">${m[2]}</i>`).join('')}</span>` : ''; };
@@ -183,7 +185,7 @@ function lireCode(t) {
   const lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], n = {};
   const partie = (j, max) => { const types = (Array.isArray(j?.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), own = cartes(j?.own); return { own, types, step: nb(j?.step, max), last: types.includes(j?.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])) }; };
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel', 'rage', 'charme', 'coop'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
-  return migre({ v: 1, bl: 2, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5, v6: +!!j.coop?.v6 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
+  return migre({ v: 1, bl: 2, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5, v6: +!!j.coop?.v6, v7: +!!j.coop?.v7 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
     free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) });
 }
 const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
@@ -344,6 +346,7 @@ const MECA = {
   glace: () => '<b>La Grêle :</b> elle ne touche que la rangée Contact, mais des deux côtés. Tes Pokémon Glace y gagnent +2, les autres tombent à 1. Zénith fait tout disparaître : garde de quoi la relancer.',
   tenebres: () => '<b>La ruse :</b> une carte en Embuscade se pose face cachée et ne compte pas encore. L’adversaire se croit devant, il passe, et elle se retourne avec +4. Racket prend une carte de sa main contre ta plus faible, et tes espions t’en montrent une.',
   acier: () => '<b>La forteresse :</b> un bouclier annule une attaque entière, l’armure absorbe les dégâts petit à petit. Forge rapporte bien plus sur un Pokémon protégé : pose d’abord ton blindé, puis forge. Métang et Métalosse vont chercher leur pré-évolution jusque dans ton deck.',
+  psy: () => '<b>L’esprit :</b> tu joues avec le temps et l’espace. La Distorsion renverse une rangée des deux côtés : joues-y tes petits Pokémon, l’adversaire regrettera ses gros. La Télékinésie arrache un Pokémon à sa rangée doublée ou l’envoie dans la météo. Une Prescience frappe plus tard, mais elle part aussi quand tu passes : elle n’est jamais perdue.',
   spectre: () => '<b>La défausse :</b> elle travaille pour toi. Hantise renforce une rangée tant que la carte y repose, Cortège y compte ses semblables, et un Revenant en ressort la première fois. Dès le début du combat, change donc les cartes que tu veux y envoyer. Attention : Soin et Rayon Spectral en retirent des cartes, donc aussi leurs bonus.'
 };
 function rules() {
@@ -392,7 +395,7 @@ function say(ev) {
     if (e.t === 'play' && e.i !== toi && ev.some(x => x.t === 'cache')) { out.push(`${nm(e.i)} pose une carte cachée…`); continue; }
     if (e.t === 'play') Z().log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
     if (e.t === 'pass') out.push(e.vide ? vb(e.i, 'n’as plus de cartes', 'n’a plus de cartes') : vb(e.i, 'passes', 'passe'));
-    if (e.t === 'tir') { const m = `${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? Z().log.unshift(m) : out.push(m); }
+    if (e.t === 'tir') { const m = `${e.futur ? 'La prescience de ' : ''}${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? Z().log.unshift(m) : out.push(m); }
     if (e.t === 'duel') out.push(`Duel : ${n} contre ${C[e.k2].nom} !`);
     if (e.t === 'poison') out.push(`${C[e.k2].nom} est empoisonné`);
     if (e.t === 'gel' && !e.rg) out.push(`${C[e.k2].nom} est gelé !`); else if (e.t === 'gel' && ev.find(x => x.t === 'gel') === e) out.push(`La rangée ${ROW[e.rg]} gèle !`);
@@ -406,6 +409,11 @@ function say(ev) {
     if (e.t === 'cauchemar' && ev.find(x => x.t === 'cauchemar') === e) out.push(`La rangée ${ROW[e.rg]} s’endort…`);
     if (e.t === 'temps') out.push(`${e.ca ? 'La carte cachée' : n} retourne sous le deck`);
     if (e.t === 'echange') out.push(`Échange : ${C[e.k2].nom} contre ${n} !`);
+    if (e.t === 'telek') { if (!e.vent) out.push(`${n} déplace ${C[e.k2].nom}${e.rg ? ' en ' + ROW[e.rg] : ''} : −${e.n}`); else if (ev.find(x => x.vent) === e) out.push(`La rangée est soufflée vers ${ROW[e.rg]} !`); }
+    if (e.t === 'premo') out.push(`Passif Psy : ${n} était attendu, −5`);
+    if (e.t === 'distord') out.push(`Distorsion en ${ROW[e.rg]} : les faibles deviennent forts !`);
+    if (e.t === 'teleport') { out.push(`${n} se téléporte dans ${e.i === toi ? 'ta main' : 'sa main'} !`); snd('evo'); }
+    if (e.t === 'rend' && e.i === toi) out.push(`${n} retourne sous ton deck`);
     if (e.t === 'voile') out.push(e.n ? `${n} : le brouillard est déjà là, 1 carte piochée` : `${n} fait tomber le Brouillard !`);
     if (e.t === 'elan' || e.t === 'revanche') out.push(`${AB[e.t][0]} : ${n} gagne +${e.n}`);
     if (e.t === 'terrier') { out.push(`${n} creuse et ressort sur le terrain !`); snd('evo'); }
@@ -486,7 +494,7 @@ function over() {
 // les cartes de la main adverse qu'un espion Ténèbres a vues, tant qu'elles y sont encore
 const vus = p => { const G = (D || X).G, L = p === G.p[Z().me] ? G.p.filter(q => q !== p).flatMap(q => q.hand).filter(c => (p.vu || []).includes(c.u)) : []; return L.length ? 'Vu : ' + L.map(c => C[c.k].nom).join(', ') : 'Un espion révèle 1 carte'; };
 // rappel court du passif de chaque joueur, avec son état du moment
-const pasEtat = p => ({ feu: ['duel', 'Manche perdue : brûle une carte'], eau: ['tresor', 'Manche gagnée : +1 carte'], plante: ['rac', '1 Pokémon reste à chaque manche'], elek: ['orage', p.charge ? `Chargeur : +5 encore ${p.charge} fois` : p.first ? 'Prochain Pokémon : +5' : '+5 déjà utilisé', !p.charge && !p.first], combat: ['berserk', 'K.O. : la rage monte'], fee: ['charme', 'Pokémon charmé : +2'], spectre: ['hantise', `Défausse : ${p.disc.filter(c => !C[c.k].spe).length} Pokémon`], tenebres: ['espion', vus(p)], acier: ['rempart', p.first ? 'Prochain Pokémon : +3, bouclier' : 'Bouclier déjà donné', !p.first], glace: ['alerte', (D || X)?.G?.weather.c ? 'Il grêle : +2 en Contact' : 'Grêle : +2 en Contact', !(D || X)?.G?.weather.c], dragon: ['royal', 'Gagne les égalités'] })[p.type].reduce((h, x, i) => i === 0 ? `<i>${IC[x]}</i>` : i === 1 ? h + `<span>${x}</span>` : x ? h.replace('<i>', '<i class="vide">') : h, '');
+const pasEtat = p => ({ feu: ['duel', 'Manche perdue : brûle une carte'], eau: ['tresor', 'Manche gagnée : +1 carte'], plante: ['rac', '1 Pokémon reste à chaque manche'], elek: ['orage', p.charge ? `Chargeur : +5 encore ${p.charge} fois` : p.first ? 'Prochain Pokémon : +5' : '+5 déjà utilisé', !p.charge && !p.first], combat: ['berserk', 'K.O. : la rage monte'], fee: ['charme', 'Pokémon charmé : +2'], spectre: ['hantise', `Défausse : ${p.disc.filter(c => !C[c.k].spe).length} Pokémon`], tenebres: ['espion', vus(p)], psy: ['vision', p.premo ? 'Vision déjà accomplie' : 'Prochain Pokémon adverse : −5', !!p.premo], acier: ['rempart', p.first ? 'Prochain Pokémon : +3, bouclier' : 'Bouclier déjà donné', !p.first], glace: ['alerte', (D || X)?.G?.weather.c ? 'Il grêle : +2 en Contact' : 'Grêle : +2 en Contact', !(D || X)?.G?.weather.c], dragon: ['royal', 'Gagne les égalités'] })[p.type].reduce((h, x, i) => i === 0 ? `<i>${IC[x]}</i>` : i === 1 ? h + `<span>${x}</span>` : x ? h.replace('<i>', '<i class="vide">') : h, '');
 // le sol peint du type de chaque joueur, sous ses trois rangées ; celui d'en face est retourné
 const terrain = (t, cl = '') => `<span class="ter ${cl}" style="--t:var(--ter-${t})"></span>`;
 let seen = new Set(), seenId = 0;
@@ -494,7 +502,7 @@ function draw() {
   const G = D.G, me = D.me, op = 1 - me, my = G.turn === me && !G.fin && !G.over && !D.mull, sc = [E.score(G, 0), E.score(G, 1)];
   if (seenId !== D.id) { seen = new Set(); seenId = D.id; }
   const pl = i => { const p = G.p[i], L = LEAD[p.lead], can = i === me && my && E.canLeader(G, i); return `<div class="pl ${i === me ? 'me' : ''} ${sc[i] > sc[1 - i] ? 'win' : ''}" style="--d:${T[p.type].deep}"><div class="who"><span class="qui">${p.av ? rond(p.av) : ''}${esc(p.nom)}</span><span class="gems" aria-label="${p.gems} vies">${[1, 2].map(n => `<i class="${p.gems >= n ? '' : 'no'}"></i>`).join('')}</span></div><div class="sc" aria-label="Score">${sc[i]}</div>${i === op ? `<div class="backs" aria-hidden="true">${p.hand.map(c => (G.p[me].vu || []).includes(c.u) ? `<i class="vue1" style="background-image:url(${im(C[c.k].spe ? c.k : C[c.k].id, 'webp')})" title="${C[c.k].nom}"></i>` : '<i></i>').join('')}</div>` : ''}<button class="ldr ${p.used ? 'used' : ''} ${can ? 'can' : ''}" data-lead="${i}"><img src="${im(L.id, 'webp')}" alt=""><span><b>${L.nom}</b><br>${p.used ? 'Déjà utilisé' : L.pw}</span></button><div class="pasf" style="--c:var(--${p.type})" title="${T[p.type].pas}">${pasEtat(p)}</div><div class="nb"><span>Main : ${p.hand.length}</span><span>Deck : ${p.deck.length}</span><button data-disc="${i}">Défausse : ${p.disc.length}</button></div><div class="st">${p.passed ? 'A passé' : G.turn === i && !D.mull && !G.fin ? i === me ? 'À toi de jouer' : 'Réfléchit…' : ''}</div></div>`; };
-  const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''} ${p.gel?.[r] ? 'gelee' : ''} ${p.inde?.[r] ? 'inde' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}${p.rage?.[r] ? ', en rage' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => c.ca && i !== me ? dosHtml(c, seen.has(c.u) ? '' : 'pop') : card(c.k, { pw: c.ca ? E.base(c) + c.b : P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
+  const row = (i, r, n) => { const P = E.rowPow(G, i, r), p = G.p[i], w = G.weather[r]; return `<div class="row ${p.horn[r] ? 'horn' : ''} ${p.rage?.[r] ? 'rage' : ''} ${p.abri?.[r] ? 'abri' : ''} ${p.gel?.[r] ? 'gelee' : ''} ${p.inde?.[r] ? 'inde' : ''} ${G.dist?.[r] ? 'disto' : ''}" style="--c:var(--${p.type});--r:var(--r${n})" data-row="${r}" data-side="${i}"><div class="rh" title="${ROW[r]}${p.horn[r] ? ', puissance doublée' : ''}${p.rage?.[r] ? ', en rage' : ''}"><span class="ricon">${IC[r]}</span><b>${E.rowSum(G, i, r)}</b></div><div class="cards">${p.rows[r].map(c => c.ca && i !== me ? dosHtml(c, seen.has(c.u) ? '' : 'pop') : card(c.k, { pw: c.ca ? E.base(c) + c.b : P[c.u], rg: c.rg, co: c.co, mk: mkHtml(c), cls: [seen.has(c.u) ? '' : 'pop', ...marques(c).map(m => 'a-' + m[1]), c.psn ? 'psn' : '', c.slp ? 'slp' : ''].join(' '), at: `data-u="${c.u}"` })).join('')}</div>${w ? `<span class="wx ${r}"></span>` : ''}</div>`; };
   const W = Object.keys(G.weather).map(r => ({ c: 'grele', d: 'brume', s: 'sable' }[r]));
   const sx = $('.hand')?.scrollLeft || 0;
   app.innerHTML = `<div class="duel"><div class="left">${pl(op)}<div class="wea ${W.length ? '' : 'sec'}">${W.length ? W.map(k => `<img src="${im(k, 'webp')}" alt="${SPE[k].nom}" title="${SPE[k].nom}">`).join('') + (W.length === 1 ? `<span class="wn">${SPE[W[0]].nom}</span>` : '') : `Manche ${G.round}, ciel dégagé`}</div>${pl(me)}</div>
@@ -512,7 +520,7 @@ const selCard = () => mine() && D.sel != null ? D.G.p[D.me].hand.find(c => c.u =
 function mark() {
   const c = selCard(), d = c && C[c.k], me = D.me;
   $$('.hand .card').forEach(e => e.classList.toggle('sel', !!c && +e.dataset.h === c.u));
-  $$('.row').forEach(e => { const i = +e.dataset.side, r = e.dataset.row, ok = !!c && c.k !== 'rappel' && (d.coeur ? i !== me && E.charmables(D.G, i).some(z => z.r === r) : d.choix ? i === me && E.peutRow(D.G.p[me], r) : d.boost ? i === me && r === d.boost && !D.G.p[me].horn[r] : d.meteo ? d.meteo === r : d.spe ? true : r === d.row && i === (d.ab === 'espion' ? 1 - me : me)); e.classList.toggle('ok', ok); if (ok) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else e.removeAttribute('tabindex'); });
+  $$('.row').forEach(e => { const i = +e.dataset.side, r = e.dataset.row, ok = !!c && c.k !== 'rappel' && (d.coeur ? i !== me && E.charmables(D.G, i).some(z => z.r === r) : d.choix ? i === me && E.peutChoix(D.G, me, c.k, r) : d.boost ? i === me && r === d.boost && !D.G.p[me].horn[r] : d.meteo ? d.meteo === r : d.spe ? true : r === d.row && i === (d.ab === 'espion' ? 1 - me : me)); e.classList.toggle('ok', ok); if (ok) { e.tabIndex = 0; e.setAttribute('role', 'button'); } else e.removeAttribute('tabindex'); });
   $$('.gt-p').forEach(e => e.remove());
   if (c && c.k !== 'rappel') { const vu = new Set(); $$('.row.ok').forEach(e => { if (d.meteo || d.spe && !d.boost && !d.choix) { if (vu.size) return; vu.add(1); } const p = coup(c, e.dataset.row); if (p) e.insertAdjacentHTML('beforeend', `<em class="gt-p ${gain(p) < 0 ? 'm' : ''}">${signe(gain(p))}</em>`); }); }
   info(c ? c.k : null, c);
@@ -520,13 +528,13 @@ function mark() {
 function fit() { for (const z of $$('.cards,.hand')) { const k = [...z.children], n = k.length; if (n < 2 || (z.className === 'hand' && innerWidth <= 760)) continue; const w = k[0].offsetWidth, s = getComputedStyle(z), W = z.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), g = Math.min(z.className === 'hand' ? 8 : 5, (W - n * w) / (n - 1)); k.forEach((e, i) => { if (i) e.style.marginLeft = g + 'px'; }); } }
 function info(k, sel, onBoard) {
   const z = $('.right .info'); if (!z) return;
-  z.innerHTML = k ? (sel ? previHtml(coup(sel)) + `<p style="font-size:15px"><b>${C[k].coeur ? 'Touche le Pokémon à charmer.' : C[k].choix ? 'Choisis la rangée à mettre en rage.' : 'Reclique la carte pour la jouer.'}</b></p>` : '') + card(k, { tag: 'div', rg: onBoard?.rg }) + desc(k, onBoard) + '' : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
+  z.innerHTML = k ? (sel ? previHtml(coup(sel)) + `<p style="font-size:15px"><b>${C[k].coeur ? 'Touche le Pokémon à charmer.' : C[k].choix ? k === 'distorsion' ? 'Choisis la rangée à renverser, des deux côtés.' : 'Choisis la rangée à mettre en rage.' : 'Reclique la carte pour la jouer.'}</b></p>` : '') + card(k, { tag: 'div', rg: onBoard?.rg }) + desc(k, onBoard) + '' : `<p><b>Ton passif ${T[D.G.p[D.me].type].nom} :</b> ${T[D.G.p[D.me].type].pas}</p><p><b>Passif adverse ${T[D.G.p[1 - D.me].type].nom} :</b> ${T[D.G.p[1 - D.me].type].pas}</p><p>Glisse une carte sur le plateau pour la jouer, ou survole-la pour la lire.</p>`;
 }
 const mine = () => D && !D.mull && !D.busy && D.G.turn === D.me && !D.G.fin && !D.G.over;
 // joue la carte u ; row / target viennent de l'endroit où elle est déposée
 function tryPlay(u, row, target) {
   if (!mine()) return; const p = D.G.p[D.me], c = p.hand.find(c => c.u === u), d = C[c.k];
-  if (d.choix && !row) { D.sel = u; mark(); return toast('Choisis la rangée à mettre en rage'); }
+  if (d.choix && !row) { D.sel = u; mark(); return toast(c.k === 'distorsion' ? 'Choisis la rangée à renverser' : 'Choisis la rangée à mettre en rage'); }
   if (d.boost && p.horn[d.boost]) { D.sel = u; mark(); return toast(`Ta rangée ${ROW[d.boost]} est déjà doublée`); }
   if (c.k === 'rite') return p.deck.length ? rite(p, s => doAct({ t: 'play', u, target: s[0], t2: s[1] })) : toast('Ton deck est vide');
   if (c.k === 'rappel' && target == null) { const L = RS.flatMap(r => p.rows[r]).filter(o => !C[o.k].hero); return L.length ? choose('Qui reprends-tu en main ?', L, t => doAct({ t: 'play', u, target: t })) : toast('Aucun Pokémon à rappeler'); }
@@ -535,6 +543,7 @@ function tryPlay(u, row, target) {
     const L = E.charmables(D.G, 1 - D.me); if (!L.length && d.coeur) { D.sel = null; mark(); return toast('Aucun Pokémon à charmer'); }
     if (L.length === 1) target = L[0].c.u; else if (L.length) return choose('Qui reçoit un cœur ?', L.sort((a, b) => (b.c.co || 0) - (a.c.co || 0)).map(z => ({ ...z.c, pw: z.v })), t => doAct({ t: 'play', u, target: t }), 'Le cœur rose montre ceux qui en ont déjà un : ils te rejoindront.');
   }
+  if (d.ab === 'vision' && target == null && p.deck.length) return choose('Quelle carte prends-tu ?', p.deck.slice(0, 3), t => doAct({ t: 'play', u, target: t }));
   const a = { t: 'play', u, row, target }; if (E.legal(D.G, a)) doAct(a); else { D.sel = null; mark(); toast('Impossible ici'); }
 }
 let chCb; function choose(t, L, cb, sous = '') { chCb = cb; popup(`<h3>${t}</h3>${sous && L.some(c => c.co) ? `<p>${sous}</p>` : ''}<div class="grid">${L.map(c => card(c.k, { rg: c.rg, pw: c.pw, co: c.co, at: `data-ch="${c.u}"` })).join('')}</div><button class="btn lite" data-x="shut">Annuler</button>`); }
@@ -544,7 +553,8 @@ function rite(p, cb, s = [], last) {
   const f = c => ({ revenant: 0, terrier: 0, appel: 1, hantise: 2, cortege: 3 })[C[c.k].ab] ?? (C[c.k].spe ? 6 : C[c.k].hero ? 5 : 4), L = [...p.deck].sort((a, b) => f(a) - f(b) || C[b.k].pow - C[a.k].pow || (a.k < b.k ? -1 : 1)); R2 = { p, cb, s };
   popup(`<h3>Quelles cartes envoies-tu dans ta défausse ?</h3><p>Choisis-en jusqu’à 2. Celles qui ont un pouvoir de défausse sont en premier.</p><div class="acts"><button class="btn red" data-x="rite" ${s.length ? '' : 'disabled'}>${s.length ? `Défausser ${s.length} carte${s.length > 1 ? 's' : ''}` : 'Choisis une carte'}</button><button class="btn lite" data-x="shut">Annuler</button></div><div id="mi" style="max-width:480px;min-height:60px">${last ? `<strong>${C[last].nom}</strong>${desc(last)}` : ''}</div><div class="grid">${L.map(c => card(c.k, { cls: s.includes(c.u) ? 'sel' : '', at: `data-ri="${c.u}"` })).join('')}</div>`);
 }
-const rageLead = () => RS.filter(r => E.peutLead(D.G, D.me, r)).map(r => `<button class="btn red" data-x="lrow:${r}">${ROW[r]} (${signe(gain(previ({ t: 'leader', row: r })))})</button>`).join('');
+const nomRow = (r, l = LEAD[(D || X).G.p[(D || X).me].lead]) => l.formes?.[r] || ROW[r];
+const rageLead = () => RS.filter(r => E.peutLead(D.G, D.me, r)).map(r => `<button class="btn red" data-x="lrow:${r}">${nomRow(r)} (${signe(gain(previ({ t: 'leader', row: r })))})</button>`).join('');
 function useLead() { const G = D.G, L = E.leadPick(G, D.me); if (L) choose('Quel Pokémon choisis-tu ?', L, u => doAct({ t: 'leader', target: u })); else { shut(); doAct({ t: 'leader' }); } }
 
 // fiche d'une carte de la main : lire, jouer, ou passer à la voisine
@@ -561,7 +571,7 @@ const previHtml = p => p ? `<div class="previ"><span>Toi <b>${p.moi[0]} → ${p.
 const coup = (c, row) => c.k === 'rappel' || c.k === 'rite' || C[c.k].choix && !row ? null : previ({ t: 'play', u: c.u, row });
 function ficheMain(u) {
   const c = D.G.p[D.me].hand.find(c => c.u === u); if (!c) return shut(); D.sel = u; mark();
-  const go = !mine() ? '' : C[c.k].choix ? RS.filter(r => E.peutRow(D.G.p[D.me], r)).map(r => `<button class="btn red" data-x="play:${u}:${r}">Rage en ${ROW[r]} (${signe(gain(coup(c, r)))})</button>`).join('') : C[c.k].boost && D.G.p[D.me].horn[C[c.k].boost] ? `<button class="btn red" disabled>Rangée déjà doublée</button>` : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
+  const go = !mine() ? '' : C[c.k].choix ? RS.filter(r => E.peutChoix(D.G, D.me, c.k, r)).map(r => `<button class="btn red" data-x="play:${u}:${r}">${c.k === 'distorsion' ? 'Renverser' : 'Rage en'} ${ROW[r]} (${signe(gain(coup(c, r)))})</button>`).join('') : C[c.k].boost && D.G.p[D.me].horn[C[c.k].boost] ? `<button class="btn red" disabled>Rangée déjà doublée</button>` : `<button class="btn red" data-x="play:${u}">Jouer cette carte</button>`;
   fiche(c.k, go, { pages: handSorted().length > 1, prev: previHtml(coup(c)) });
 }
 // ---- duel à deux ----
@@ -579,7 +589,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 39;
+const VERSION = 40;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && cnt(d.cards).ok;

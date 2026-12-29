@@ -6,7 +6,7 @@
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(polices/texte-800.woff2)}
 @font-face{font-family:"Alegreya Sans";font-weight:900;font-display:swap;src:url(polices/texte-900.woff2)}
 /* Taverne médiévale : bois sombre, cuir, laiton et parchemin. Les images arrivent par des variables posées par ui.js. */
-:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--combat:#a02846;--spectre:#23807d;--glace:#4a9cc4;--tenebres:#6e5a86;--acier:#7f8fa0;--fee:#c2559b;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
+:root{color-scheme:dark;--nuit:#1b120c;--bois1:#2c1e15;--creme:#fbeed3;--parch:#f2e3c2;--encre:#2a1a0e;--laiton:#e3bd62;--sceau:#b3261e;--line:#c8ad7a;--feu:#d9431e;--eau:#1f78d1;--plante:#2f9145;--elek:#c98f00;--dragon:#6a5cd6;--combat:#a02846;--spectre:#23807d;--glace:#4a9cc4;--tenebres:#6e5a86;--psy:#9b3fb5;--acier:#7f8fa0;--fee:#c2559b;--n:#8a7a66;--titre:"Grenze Gotisch","Alegreya Sans",serif;--gros:"Alegreya Sans",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body,#app{height:100%}
 body{margin:0;background:var(--nuit) var(--bois) center/520px;color:var(--creme);font:500 18px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -405,3 +405,7 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .m-cache{background:#5b4480}.m-arm{background:#5f6f80;color:#fff}.m-arm b{font-size:.8em;line-height:1}
 .row.inde{box-shadow:inset 0 0 0 3px #dfe9f2,inset 0 0 30px 4px #aebccb80}
 .backs i.vue1{background-size:cover;background-position:center;outline:2px solid #b79be0;z-index:1}
+/* Psy */
+.row.disto{box-shadow:inset 0 0 0 3px #d85cff,inset 0 0 34px 6px #a13fd080}
+.row.disto .cards{background:repeating-linear-gradient(60deg,#d85cff22 0 12px,#0000 12px 30px)}
+.m-fu{background:#7d2f9c;color:#fff}.m-fu b{font-size:.8em;line-height:1}

@@ -337,6 +337,20 @@ const RAW = `
 1000|Gromago|9|s|acier|999|pillage||0
 823|Corvaillus|9|d|acier||armure||0
 385|Jirachi|10|s|acier||heros||0
+63|Abra|2|d|psy||teleport|2|2
+64|Kadabra|5|d|psy|63|telek||1
+65|Alakazam|8|d|psy|64|vision||0
+79|Ramoloss|3|s|psy||futur|2|1
+80|Flagadoss|7|s|psy|79|futur||0
+96|Soporifik|3|s|psy||berceuse||1
+97|Hypnomade|6|s|psy|96|berceuse||0
+177|Natu|2|d|psy||vision||1
+178|Xatu|6|d|psy|177|futur||1
+196|Mentali|6|d|psy|133|telek||1
+202|Qulbutoké|5|c|psy||riposte||1
+574|Scrutella|3|c|psy|||3|3
+575|Mesmérella|5|c|psy|574|||1
+576|Sidérella|8|c|psy|575|telek||0
 335|Mangriff|5|c|n||revanche||0
 52|Miaouss|3|s|n||tresor|2|0
 53|Persian|6|c|n|52|pillage||0
@@ -416,6 +430,7 @@ const SPE = {
   hydromel:{ nom: 'Hydromel', t: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
   attrait: { nom: 'Attraction', t: ['fee'], n: 2, s: 1, coeur: 1, txt: 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp.' },
   rite:    { nom: 'Rite Funèbre', t: ['spectre'], n: 1, s: 1, txt: 'Choisis jusqu’à 2 cartes de ton deck : elles rejoignent ta défausse.' },
+  distorsion:{ nom: 'Distorsion', t: ['psy'], n: 2, s: 1, choix: 1, txt: 'Choisis une rangée : des deux côtés et jusqu’à la fin de la manche, les plus faibles deviennent les plus forts. Un Pokémon à 2 en vaut 9, un Pokémon à 9 en vaut 2 (sauf un Légendaire). Les bonus restent.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
@@ -461,6 +476,11 @@ const AB = {
   armure: ['Armure', 'Arrive avec 4 d’armure : les dégâts et le poison l’entament avant sa puissance.'],
   forge:  ['Forge', 'Donne +3 à ton autre Pokémon le plus puissant, ou +5 s’il a un bouclier ou de l’armure.'],
   assemblage:['Assemblage', 'Si sa pré-évolution n’est pas sur ton terrain, elle vient de ton deck, ou sinon de ta main, pour fusionner avec lui.'],
+  telek:  ['Télékinésie', 'Inflige 2 dégâts au plus puissant de la rangée d’en face, puis le déplace dans la rangée où il gêne le plus son camp.'],
+  futur:  ['Prescience', 'Prépare une attaque : à ta 2e carte jouée ensuite, ou dès que tu passes, elle inflige 5 dégâts au Pokémon adverse le plus puissant.'],
+  vision: ['Clairvoyance', 'Regarde les 3 prochaines cartes de ton deck et prends-en une. Ton Pokémon le plus faible en main retourne sous le deck.'],
+  teleport:['Téléport', 'S’il devait être K.O., il revient dans ta main.'],
+  riposte:['Riposte', 'Quand il est K.O., il inflige 6 dégâts au Pokémon adverse le plus puissant.'],
   revanche:['Revanche', 'Gagne +4 en arrivant si tu as perdu la manche précédente.'],
   elan:   ['Élan', 'Gagne +4 si c’est le premier Pokémon que tu poses dans la manche.'],
   paresse:['Paresse', 'Avec le passif Plante, c’est toujours lui qui reste sur le terrain. À la manche suivante, il vaut 8 de plus.'],
@@ -479,6 +499,7 @@ const T = {
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
+  psy:    { nom: 'Psy', col: '#9b3fb5', deep: '#451a55', pas: 'À chaque manche, le premier Pokémon posé par un adversaire arrive avec 5 de moins : tu l’avais vu venir.' },
   tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 1 de moins chez l’adversaire, et tu vois une carte de sa main.' },
   acier:  { nom: 'Acier', col: '#7f8fa0', deep: '#3a4652', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +3 et un bouclier, qui annule la prochaine attaque qui le vise.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
@@ -488,14 +509,14 @@ const T = {
 const DOUBLE = {
   n: '759 780',
   plante: '597 598 898',
-  eau: '400',
+  eau: '400 79 80',
   fee: '39 40',
   spectre: '999 1000',
   tenebres: '275 302 559 560 658',
   acier: '303 395 624 625 679 680 681 707 777 884 957 958 959 983 1018',
   dragon: '10007 10023',
   psy: '102 103 121 122 124 150 151 280 281 282 307 308 374 375 376 380 381 385 436 437 439 786 898 936 10193',
-  vol: '6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823',
+  vol: '177 178 6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823',
   poison: '1 2 3 43 44 45 69 70 71 72 73 92 93 94 315 407 453 848 849 1025',
   sol: '95 208 220 221 246 247 329 330 389 443 444 445 473 551 552 553 622 623 1003',
   roche: '95 219 246 247 248 304 305 306 410 411 703',
@@ -529,6 +550,9 @@ const LEAD = {
   artikodin:{ id: 144, t: 'glace', nom: 'Artikodin', pw: 'Blizzard', fx: 'blizzard', txt: 'Déclenche la Grêle.' },
   regice:   { id: 378, t: 'glace', nom: 'Regice', pw: 'Ère Glaciaire', fx: 'glaciation', rang: 1, txt: 'Choisis une rangée adverse : elle gèle jusqu’à la fin de la manche. Ses Pokémon, déjà posés ou à venir, ne comptent plus que pour leur puissance de base (sauf les Légendaires).' },
   blizzeval:{ id: 896, t: 'glace', nom: 'Blizzeval', pw: 'Lance de Glace', fx: 'lance', txt: 'Tes Pokémon en Contact gagnent +4.' },
+  deoxys:   { id: 386, t: 'psy', nom: 'Deoxys', pw: 'Changeforme', fx: 'formes', rang: 1, formes: { c: 'Attaque', d: 'Vitesse', s: 'Défense' }, txt: 'Choisis sa forme. Attaque : 7 dégâts au Pokémon adverse le plus puissant. Vitesse : pioche 2 cartes, puis ton Pokémon le plus faible en main retourne sous le deck. Défense : tes 3 Pokémon les plus puissants gagnent +2 et un bouclier.' },
+  necrozma: { id: 800, t: 'psy', nom: 'Necrozma', pw: 'Prisme Noir', fx: 'distord', rang: 1, txt: 'Met une rangée en Distorsion, des deux côtés : les plus faibles deviennent les plus forts jusqu’à la fin de la manche. Ton Pokémon le plus puissant de cette rangée gagne ensuite +6.' },
+  lugia:    { id: 249, t: 'psy', nom: 'Lugia', pw: 'Aéroblast', fx: 'souffle', rang: 1, txt: 'Souffle toute une rangée adverse vers la suivante (Contact, Distance, Soutien, puis Contact) : ses Pokémon perdent 3 (sauf un Légendaire).' },
   darkrai:  { id: 491, t: 'tenebres', nom: 'Darkrai', pw: 'Trou Noir', fx: 'cauchemar', rang: 1, txt: 'Choisis une rangée adverse : tous ses Pokémon s’endorment, et leur puissance est divisée par deux (sauf les Légendaires).' },
   yveltal:  { id: 717, t: 'tenebres', nom: 'Yveltal', pw: 'Mort-Ailes', fx: 'absorbe', txt: 'Inflige 2 dégâts aux 3 Pokémon adverses les plus puissants, et ton Pokémon le plus puissant gagne +1 pour chacun.' },
   dechaine: { id: 10086, t: 'tenebres', nom: 'Hoopa Déchaîné', pw: 'Furie Dimension', fx: 'echange', txt: 'Échange ton Pokémon le plus faible contre un Pokémon adverse de puissance 8 ou moins (sauf un Légendaire).' },
@@ -582,7 +606,9 @@ const FOES = [
   { nom: 'Giovanni', d: 62, t: 'tenebres', lead: 'yveltal', lv: 3, dk: 2, img: 53, boss: 1, dit: 'Tout s’achète. Le reste, je le prends.' },
   { nom: 'Pierre Rochard', d: 64, t: 'acier', lead: 'registeel', lv: 3, dk: 3, img: 376, boss: 1, dit: 'La patience polit toutes les pierres.' },
   { nom: 'Cynthia', d: 63, t: 'tenebres', lead: 'darkrai', lv: 3, dk: 3, img: 445, boss: 1, dit: 'Montre-moi ce que tes Pokémon t’ont appris.' },
-  { nom: 'Tarak', d: 68, t: 'acier', lead: 'dialga', lv: 3, dk: 3, img: 823, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' }
+  { nom: 'Tarak', d: 68, t: 'acier', lead: 'dialga', lv: 3, dk: 3, img: 823, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' },
+  { nom: 'Clément', d: 72, t: 'psy', lead: 'deoxys', lv: 3, dk: 2, img: 178, boss: 1, dit: 'Sous le masque, je vois déjà ton prochain coup.' },
+  { nom: 'Morgane', d: 73, t: 'psy', lead: 'necrozma', lv: 3, dk: 3, img: 65, boss: 1, dit: 'J’ai rêvé de ce duel il y a trois ans. Tu perdais.' }
 ];
 // dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
 const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
@@ -601,7 +627,7 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   { nom: 'Aurore', t: 'feu', lead: 'victini', lv: 3, dk: 2, img: 609 },
   { nom: 'Boréal', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 334 },
   { nom: 'Hélio', t: 'dragon', lead: 'giratina', lv: 3, dk: 2, img: 715 },
-  { nom: 'Percila', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282 },
+  { nom: 'Percila', t: 'psy', lead: 'lugia', lv: 3, dk: 2, img: 282 },
   { nom: 'N', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 709 },
   { nom: 'Roy', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 2, img: 884 },
   { nom: 'Lysandre', t: 'feu', lead: 'hooh', lv: 3, dk: 3, img: 59, boss: 1 },
@@ -623,10 +649,12 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   FOES.find(f => f.d === 68),
   { nom: 'Leaf', t: 'plante', lead: 'ogerpon', lv: 3, dk: 1, img: 3 },
   FOES.find(f => f.d === 70),
-  FOES.find(f => f.d === 71)
+  FOES.find(f => f.d === 71),
+  FOES.find(f => f.d === 72),
+  FOES.find(f => f.d === 73)
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
-// neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier) ou un duo (4 Blanche et Norman)
+// neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier) ou un duo (4 Blanche et Norman) ou un type (5 Psy)
 // v0 : place de l'étape dans la première version, qui en comptait 13 (pour les parties déjà commencées)
 const DUOS = [
   { nom: 'Le marché du village', f: [0, 1], v0: 0, dit: 'Léo et Paul défendent la place du marché.' },
@@ -639,6 +667,7 @@ const DUOS = [
   { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
   { nom: 'La forge du bras de fer', f: [33, 34], dit: 'Charles bat le fer, Cornélia bat tout le monde.' },
   { nom: 'Les cuisines du château', f: [35, 36], dit: 'Une soupe, un dessert, et vous voilà battus.' },
+  { nom: 'Le théâtre des masques', f: [72, 48], dk: 1, neuf: 5, dit: 'Ambroise raconte la fin. Clément la connaît déjà.' },
   { nom: 'Le lac gelé', f: [58, 60], dk: 1, neuf: 2, dit: 'Igor allume le feu, Gladys refuse de s’en approcher.' },
   { nom: 'Le camp des bûcherons', f: [51, 52], dit: 'Grégoire abat les arbres. Berthe les porte.' },
   { nom: 'Le relais des voleurs', f: [65, 69], dk: 1, neuf: 3, dit: 'Mars a pris vos bourses. Leaf jure qu’elle n’a rien vu.' },
@@ -660,6 +689,7 @@ const DUOS = [
   { nom: 'Le tournoi des lices', f: [53, 20], dit: 'Solène a choisi Bastien comme champion.' },
   { nom: 'Le col des avalanches', f: [59, 61], neuf: 2, dit: 'Watson descend des sommets. Frédo n’en est jamais parti.' },
   { nom: 'La chambre des coffres', f: [62, 65], neuf: 3, dit: 'Giovanni compte ses pièces. Il en manque : les vôtres.' },
+  { nom: 'La tour des songes', f: [73, 42], dk: 2, neuf: 5, dit: 'Morgane voit l’avenir. Percila dort, et le voit mieux.' },
   { nom: 'Le bal des fées', f: [23, 24], dk: 2, v0: 11, dit: 'Gardez vos Pokémon près de vous.' },
   { nom: 'Le manoir hanté', f: [56, 55], neuf: 1, dit: 'Kiméra donne un bal. Agatha garde la porte.' },
   { nom: 'Les ruines étoilées', f: [63, 64], neuf: 3, dit: 'Cynthia lit les ruines, Pierre en garde les pierres.' },
