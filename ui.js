@@ -28,14 +28,16 @@ const IC = {
 // ---- sauvegarde (dans ce navigateur) ----
 // Co : vrai quand on est dans l'histoire en coop, qui a sa propre partie (S.coop : cartes, decks, progression)
 let Co = false; const SV = () => Co ? S.coop : S;
-const KEY = 'pokegwent1'; let S = { v: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1 } };
-try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, ...j }; } catch {}
+const KEY = 'pokegwent1'; let S = { v: 1, bl: 1, own: {}, types: [], free: [], st: {}, ex: [], decks: {}, leads: {}, wins: {}, step: 0, snd: true, mus: true, coop: { own: {}, types: [], decks: {}, leads: {}, wins: {}, step: 0, v2: 1, v3: 1, v4: 1, v5: 1 } };
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...S, bl: 0, ...j }; } catch {}
 // anciennes parties : les Danse-Lames en trop deviennent les nouveaux boosts, sans rien perdre
 function migre(o) {
   const n = o.own?.danse || 0; if (n > 1) { o.own.danse = 1; o.own.verrou = 1; if (n > 2) o.own.main = 1; }
   for (const d of [...Object.values(o.decks || {}), ...(o.free || []).map(z => z.cards)]) { const x = d.danse || 0; if (x > 1) { d.danse = 1; d.verrou = 1; if (x > 2) d.main = 1; } }
   if (o.duel && JSON.stringify(o.duel).split('"danse"').length > 3) o.duel = null;   // duel commencé avec l'ancienne règle
   // l'histoire en coop a grandi : 13 étapes, puis 27 (v2), 29 avec Spectre (v3), 31 avec Glace (v4) et 36 avec Ténèbres et Acier (v5). On retrouve la même étape
+  // Blanche s'est installée à la 9e place du chemin en solo
+  if (!o.bl) { if (o.step > 7) o.step++; if (o.duel?.ctx?.foe > 7) o.duel.ctx.foe++; o.bl = 1; }
   const c = o.coop; if (c && !c.v5) {
     const v = c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
     c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = 1;
@@ -181,7 +183,7 @@ function lireCode(t) {
   const lead = (t, l) => o(LEAD, l) && LEAD[l].t === t ? l : leadsOf(t)[0], n = {};
   const partie = (j, max) => { const types = (Array.isArray(j?.types) ? j.types : []).filter((t, i, a) => o(T, t) && a.indexOf(t) === i), own = cartes(j?.own); return { own, types, step: nb(j?.step, max), last: types.includes(j?.last) ? j.last : types[0], wins: Object.fromEntries(types.map(t => [t, nb(j.wins?.[t], 1e6)])), leads: Object.fromEntries(types.map(t => [t, lead(t, j.leads?.[t])])), decks: Object.fromEntries(types.map(t => [t, Object.fromEntries(Object.entries(cartes(j.decks?.[t], t)).map(([k, v]) => [k, Math.min(v, own[k] || 0)]).filter(e => e[1]))])) }; };
   for (const [k, v] of Object.entries(j.st || {})) if (['win', 'parf', 'evo', 'evo3', 'ecra', 'dodo', 'ko', 'pil', 'ami', 'duel', 'rage', 'charme', 'coop'].includes(k)) n[k] = nb(v, 1e6); n.types = (Array.isArray(j.st?.types) ? j.st.types : []).filter(t => o(T, t));
-  return migre({ v: 1, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
+  return migre({ v: 1, bl: 1, ...partie(j, FOES.length), coop: { ...partie(j.coop, DUOS.length), v2: +!!j.coop?.v2, v3: +!!j.coop?.v3, v4: +!!j.coop?.v4, v5: +!!j.coop?.v5 }, pseudo: String(j.pseudo || '').trim().slice(0, 12), avatar: im(j.avatar, 'webp') ? String(j.avatar) : undefined, titre: EXPL.some(e => e.id === j.titre) ? j.titre : '', snd: j.snd !== false, mus: j.mus !== false, tuto: true, 
     free: (Array.isArray(j.free) ? j.free : []).slice(0, 60).filter(z => z && o(T, z.t)).map(z => ({ t: z.t, lead: lead(z.t, z.lead), nom: String(z.nom || 'Deck').slice(0, 24), cards: cartes(z.cards, z.t) })), st: n, ex: (Array.isArray(j.ex) ? j.ex : []).filter(e => EXPL.some(x => x.id === e)) });
 }
 const sauvegarde = () => { const { duel, ...o } = S; popup(`<h3>Sauvegarde</h3><p>Ta partie reste dans ce navigateur. Copie ce code pour la retrouver sur un autre appareil.</p><textarea id="sv" readonly rows="3" aria-label="Ton code">${enCode(o)}</textarea><button class="btn red" data-x="copier">Copier mon code</button><p>Tu as déjà un code ? Colle-le ici. Il remplacera la partie de cet appareil.</p><textarea id="sv2" rows="3" aria-label="Code à charger" placeholder="Colle ton code"></textarea><div class="acts"><button class="btn" data-x="charger">Charger ce code</button><button class="btn lite" data-x="shut">Fermer</button></div>`); };
@@ -223,11 +225,11 @@ function adv() {
   }
   const f = FOES[SV().step], [l, tot] = collec();
   app.innerHTML = `<div class="page">${head('Aventure', sousAv(0), 'adv')}
-  ${f ? `<section class="suivant" style="--c:var(--${f.t})"><img src="${portrait(noDr(SV().step))}" alt=""><div><p>${f.boss ? 'Prochain champion' : 'Prochain adversaire'}</p><h3>${f.nom}</h3><q>${f.dit}</q><p class="chips"><span>${T[f.t].nom}</span><span>Leader ${LEAD[f.lead].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><button class="btn red" data-foe="${SV().step}">Affronter</button></div></section>` : '<section class="suivant fini"><div><h3>Tu as battu tout le monde !</h3><p>Rejoue les duels pour finir ta collection.</p></div></section>'}
+  ${f ? `<section class="suivant" style="--c:var(--${colT(f)})"><img src="${portrait(noDr(SV().step))}" alt=""><div><p>${f.boss ? 'Prochain champion' : 'Prochain adversaire'}</p><h3>${f.nom}</h3><q>${f.dit}</q><p class="chips"><span>${nomT(f)}</span><span>Leader ${LEAD[f.lead].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><button class="btn red" data-foe="${SV().step}">Affronter</button></div></section>` : '<section class="suivant fini"><div><h3>Tu as battu tout le monde !</h3><p>Rejoue les duels pour finir ta collection.</p></div></section>'}
   <div class="jauges">${jauge(SV().step, FOES.length, 'Dresseurs battus')}${jauge(l, tot, 'Collection')}<button class="jb" data-go="exploits">${jauge(S.ex.length, EXPL.length, 'Exploits')}</button></div>
-  <h3 class="st3">Le chemin</h3><div class="path">${FOES.map((f, i) => { const l = i > SV().step; return `<button class="foe ${f.boss ? 'boss' : ''} ${l ? 'lock' : i < SV().step ? 'done' : 'now'}" style="--c:var(--${f.t})" ${l ? 'disabled' : ''} data-foe="${i}"><img src="${l ? im('dos', 'webp') : portrait(noDr(i))}" alt=""><i class="no">${f.boss ? IC.heros : i + 1}</i><span><b>${l ? f.boss ? 'Champion' : 'Dresseur' : f.nom}</b>${T[f.t].nom}</span></button>`; }).join('')}</div></div>`;
+  <h3 class="st3">Le chemin</h3><div class="path">${FOES.map((f, i) => { const l = i > SV().step; return `<button class="foe ${f.boss ? 'boss' : ''} ${l ? 'lock' : i < SV().step ? 'done' : 'now'}" style="--c:var(--${colT(f)})" ${l ? 'disabled' : ''} data-foe="${i}"><img src="${l ? im('dos', 'webp') : portrait(noDr(i))}" alt=""><i class="no">${f.boss ? IC.heros : i + 1}</i><span><b>${l ? f.boss ? 'Champion' : 'Dresseur' : f.nom}</b>${nomT(f)}</span></button>`; }).join('')}</div></div>`;
 }
-const noDr = i => FOES[i]?.d ?? i, portrait = i => im('dr' + i, 'webp') || im(DRS[i].img, 'webp');
+const noDr = i => DRS.indexOf(FOES[i]), nomT = f => f.norm ? 'Normal' : T[f.t].nom, colT = f => f.norm ? 'n' : f.t, portrait = i => im('dr' + i, 'webp') || im(DRS[i].img, 'webp');
 let pre = {};
 function deckPick(title, go, extra = '') {           // choix du deck avant un duel
   if (!SV().types.includes(pre.t)) pre.t = SV().last && SV().types.includes(SV().last) ? SV().last : SV().types[0];
@@ -235,7 +237,7 @@ function deckPick(title, go, extra = '') {           // choix du deck avant un d
   popup(`${extra}<div class="tuiles">${SV().types.map(t => { const c = cnt(SV().decks[t]); return tuile({ t, on: t === pre.t, img: LEAD[SV().leads[t]].id, nom: T[t].nom, sous: c.ok ? `Puissance ${c.p}` : 'À compléter', at: `data-pt="${t}"` }); }).join('')}</div>${c.ok ? '' : `<p class="bad">Ce deck n’est pas valable : il faut au moins ${MIN_U} Pokémon et ${MAX_S} spéciales au plus.</p>`}<div class="acts"><button class="btn red" data-x="go" ${c.ok ? '' : 'disabled'}>Combattre</button><button class="btn lite" data-x="modif">Modifier ce deck</button><button class="btn lite" data-x="shut">Annuler</button></div>`, 'duelbox');
   pre.again = () => deckPick(title, go, extra); pre.go = () => { SV().last = pre.t; go({ type: pre.t, lead: SV().leads[pre.t], cards: flat(SV().decks[pre.t]), nom: 'Toi' }); };
 }
-const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, av: im('dr' + noDr(i), 'webp') ? 'dr' + noDr(i) : String(f.img), cards: flat(autoDeck(f.t, pool(f.t, f.dk), C[f.img] && inType(f.img, f.t) ? [String(f.img)] : f.fort || [])) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${f.t})"><img src="${portrait(noDr(i))}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${T[f.t].nom}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
+const foePick = i => { const f = FOES[i]; deckPick('Avec quel deck ?', d => start([d, { type: f.t, lead: f.lead, nom: f.nom, av: im('dr' + noDr(i), 'webp') ? 'dr' + noDr(i) : String(f.img), cards: flat(deckDe(f)) }], { mode: 'adv', foe: i, lv: f.lv }), `<div class="face" style="--c:var(--${colT(f)})"><img src="${portrait(noDr(i))}" alt=""><div><h2>${f.nom}</h2><p>« ${f.dit} »</p><p class="chips"><span>${nomT(f)}</span><span>${['', 'Facile', 'Moyen', 'Difficile'][f.lv]}</span></p><p><b>${LEAD[f.lead].nom} :</b> ${LEAD[f.lead].txt}</p><p><b>Passif${f.norm ? ' ' + T[f.t].nom : ''} :</b> ${T[f.t].pas}</p></div></div><h3>Avec quel deck ?</h3>`); };
 
 // ---- duel rapide ----
 let Q = { a: 'feu', b: 'eau', la: 'hooh', lb: 'kyogre', lv: 2 };
@@ -472,7 +474,7 @@ function over() {
     acts = `<button class="btn red" data-go="adv">Retour à l’aventure</button><button class="btn lite" data-foe="${c.foe}">${w ? 'Rejouer' : 'Réessayer'}</button>`;
     if (w) {
       const f = FOES[c.foe], first = c.foe === SV().step; if (first) SV().step++;
-      extra += recompense(G.p[0].type, f.boss ? [f.t] : [], first);
+      extra += recompense(G.p[0].type, f.boss && !f.norm ? [f.t] : [], first);
       acts += '<button class="btn lite" data-go="decks">Mes decks</button>';
       save();
     }
@@ -577,7 +579,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 35;
+const VERSION = 36;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 const okDeck = d => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= C[k].n) && cnt(d.cards).ok;
 function netMsg(m) {

@@ -347,6 +347,11 @@ function autoDeck(t, P, force = []) {
   let s = 0; for (const k of ['hydromel', 'attrait', 'rite', ...(t === 'glace' ? ['grele'] : []), ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && !D[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' ? 2 : 1, 6 - s); s += D[k]; }
   return D;
 }
+// deck d'un dresseur de l'histoire (norm : seulement des Pokémon et des cartes spéciales neutres, sans Légendaire)
+function deckDe(f, dk = f.dk) {
+  let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(P).filter(([k]) => C[k].t.length === 1 && C[k].t[0] === 'n' && !C[k].hero && k !== '151'));
+  return autoDeck(f.t, P, C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []);
+}
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
 const flat = D => Object.keys(D).sort().flatMap(k => Array(D[k]).fill(k));
 // 5 cartes gagnées : 3 du type t et 2 autres. On ne reçoit que des exemplaires manquants ;
@@ -440,4 +445,4 @@ function aiMove(G, lv) {
   }
   return best[0].v < -3 && !must ? { t: 'pass' } : best[0].a;
 }
-if (typeof module !== 'undefined') module.exports = { E, rewards, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
+if (typeof module !== 'undefined') module.exports = { E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };

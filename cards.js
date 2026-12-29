@@ -529,6 +529,7 @@ const FOES = [
   { nom: 'Major Bob', t: 'elek', lead: 'electhor', lv: 2, dk: 1, img: 26, boss: 1, dit: 'Garde-à-vous ! Tu vas prendre le jus !' },
   { nom: 'Jardinière Rose', t: 'plante', lead: 'celebi', lv: 2, dk: 1, img: 45, dit: 'Ce qui est planté ici reste ici.' },
   { nom: 'Erika', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 71, boss: 1, dit: 'Oh, je m’étais assoupie. On commence ?' },
+  { nom: 'Blanche', d: 70, t: 'fee', norm: 1, lead: 'diancie', lv: 2, dk: 2, img: 241, boss: 1, dit: 'Écrémeuh est la plus mignonne ! Si je perds, je pleure…' },
   { nom: 'Max', t: 'feu', lead: 'heatran', lv: 2, dk: 1, img: 219, dit: 'La terre s’étendra. La lave, elle, est déjà là.' },
   { nom: 'Auguste', t: 'feu', lead: 'hooh', lv: 2, dk: 1, img: 59, boss: 1, dit: 'Une question : aimes-tu la chaleur ?' },
   { nom: 'Inezia', t: 'elek', lead: 'fulguris', lv: 2, dk: 1, img: 405, dit: 'Attention les yeux : ça va éblouir.' },
@@ -546,6 +547,7 @@ const FOES = [
   { nom: 'Lilie', t: 'fee', lead: 'diancie', lv: 3, dk: 2, img: 36, dit: 'Je vais faire de mon mieux. Ne sois pas trop dur !' },
   { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
   { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' },
+  // norm : dresseur qui ne joue que des Pokémon Normal. t ne sert alors qu'à son leader et à son passif
   // d : numéro du portrait, quand il ne suit pas l'ordre du chemin
   { nom: 'Alistair', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, boss: 1, dit: 'Euh… Tu ne les vois pas ? Ils sont juste derrière toi.' },
   { nom: 'Agatha', d: 55, t: 'spectre', lead: 'lunala', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Encore un gamin qui se croit doué. Approche.' },
@@ -596,7 +598,8 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   ...[62, 63, 64, 65, 66].map(d => FOES.find(f => f.d === d)),
   { nom: 'Dianthéa', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282 },
   FOES.find(f => f.d === 68),
-  { nom: 'Leaf', t: 'plante', lead: 'ogerpon', lv: 3, dk: 1, img: 3 }
+  { nom: 'Leaf', t: 'plante', lead: 'ogerpon', lv: 3, dk: 1, img: 3 },
+  FOES.find(f => f.d === 70)
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
 // neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier)
