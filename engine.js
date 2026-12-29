@@ -47,13 +47,16 @@ const E = {
     const p = G.p[i], L = p.rows[r], out = {}, abri = p.type === 'dragon' || !!p.abri?.[r] || L.some(c => C[c.k].ab === 'rempart'), orage = Object.keys(G.weather).length > 0, hante = p.disc.filter(o => C[o.k].ab === 'hantise' && C[o.k].row === r).length * 2;
     for (const c of L) {
       const d = C[c.k]; if (d.hero) { out[c.u] = d.pow; continue; }
-      const ba = E.base(c); let v = Math.max(0, ba + c.b);
+      const ba = E.base(c), froid = G.weather[r] && r === 'c' && p.type === 'glace' && d.t.includes('glace'); let v = Math.max(0, ba + c.b);
       if (d.ab === 'sommeil' && p.passed) v += E.reveil(c);
       if (d.ab === 'vengeur') v += Math.min(6, p.disc.filter(o => !C[o.k].spe).length);
       if (d.ab === 'royal') v += L.length - 1;
       if (d.ab === 'orage' && orage) v += 4;
+      if (d.ab === 'chasse' && G.weather.c) v += 4;
+      if (froid) v += 2;   // passif Glace
       if (c.slp) v = Math.ceil(v / 2);
-      const gele = G.weather[r] && !abri && d.ab !== 'orage'; if (gele) v = Math.min(1, v);
+      const gele = G.weather[r] && !abri && d.ab !== 'orage' && !froid; if (gele) v = Math.min(1, v);
+      if (c.gl) { out[c.u] = Math.min(v, ba); continue; }   // gelé : plus aucun bonus
       if (d.ab === 'lien') v *= L.filter(o => C[o.k].ab === 'lien' && C[o.k].grp === d.grp).length;
       if (d.ab === 'cortege') v *= 1 + p.disc.filter(o => o.k === c.k).length;
       v += L.filter(o => o !== c && C[o.k].ab === 'moral').length + hante;
@@ -98,6 +101,7 @@ const E = {
     if (d.ab === 'tir') { G.ev.push({ ...ev, n: 3 }); E.hit(G, o, t, 3); }
     if (d.ab === 'poison') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.psn = G.vue ? G.vue.i + 1 : 1; }
     if (d.ab === 'berceuse') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.slp = 1; }
+    if (d.ab === 'gel') { G.ev.push(ev); if (!E.pare(G, o, t.c)) t.c.gl = 1; }
     if (d.ab === 'pillage') { G.ev.push(ev); c.b += 2; E.hit(G, o, t, 2); }
     if (d.ab === 'duel') { const v = E.rowPow(G, i, d.row)[c.u]; G.ev.push(ev); if (v >= t.v) E.kill(G, o, t.r, t.c.u); if (v <= t.v) E.kill(G, i, d.row, c.u); }
   },
@@ -118,10 +122,11 @@ const E = {
     if (d.ab === 'copie') { let m = 0; for (const z of G.vue?.tous || G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero) m = Math.max(m, E.base(x) + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
     if (G.vue && side !== i) c.par = G.vue.i;
     q.rows[d.row].push(c);
-    if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage'].includes(d.ab)) E.strike(G, i, c);
+    if (['tir', 'triple', 'duel', 'poison', 'berceuse', 'pillage', 'gel'].includes(d.ab)) E.strike(G, i, c);
     if (d.ab === 'charme') { const L = E.charmables(G, 1 - i), t = L.find(z => z.c.u === target) || L.find(z => z.c.co) || L[0]; if (t) E.coeur(G, i, t.c.u, c.u); }
     if (d.ab === 'voix') for (const u of G.p[1 - i].rows[d.row].filter(z => !C[z.k].hero).map(z => z.u)) E.coeur(G, i, u, c.u);
     if (d.rage && q.rage?.[d.row]) E.enrage(G, side, c);
+    if (d.ab === 'alerte') { const n = G.weather.c ? 1 : 0; if (n) E.draw(G, i, 1); G.weather.c = 1; G.ev.push({ t: 'alerte', i, k: c.k, n }); }
     if (d.ab === 'cri') for (const o of p.rows[d.row]) E.enrage(G, i, o);
     if (d.ab === 'espion') { E.draw(G, i, 2); G.ev.push({ t: 'espion', i, k: c.k }); }
     if (d.ab === 'offrande') { const L = E.creuse(G, i, 3); if (L.length) G.ev.push({ t: 'offrande', i, k: c.k, n: L.length, L: L.map(o => o.k) }); }
@@ -163,9 +168,14 @@ const E = {
     if (L.fx === 'rayon') return E.petits(p).length > 0;
     if (L.fx === 'funebre') return E.funebre(p).length > 1 && p.deck.length > 0;
     if (L.fx === 'trou') return p.deck.length > 0;
+    if (L.fx === 'blizzard') return !G.weather.c;
+    if (L.fx === 'lance') return p.rows.c.some(c => !C[c.k].hero);
+    if (L.fx === 'glaciation') return E.agel(G, i).length > 0;
     if (L.fx === 'gel') return !(G.weather.c && G.weather.d);
     return false;
   },
+  // Ère Glaciaire : ceux qui ne sont pas encore gelés
+  agel(G, i) { return E.charmables(G, 1 - i).filter(t => !t.c.gl); },
   petits(p) { return E.revivable(p).filter(c => C[c.k].pow <= 5).sort((a, b) => C[b.k].pow - C[a.k].pow || a.u - b.u).slice(0, 2); },
   // Chevauchée Funèbre : les 2 Pokémon de la main à défausser
   funebre(p) { const f = c => ({ revenant: 0, appel: p.deck.some(o => o.k === c.k) ? 0 : 3, hantise: 1, cortege: 2 })[C[c.k].ab] ?? 3; return p.hand.filter(c => !C[c.k].spe && !C[c.k].hero).sort((a, b) => f(a) - f(b) || C[a.k].pow - C[b.k].pow || a.u - b.u).slice(0, 2); },
@@ -220,6 +230,9 @@ const E = {
       if (L.fx === 'rayon') for (const c of E.petits(p)) { const x = p.disc.indexOf(c); if (x < 0) continue; p.disc.splice(x, 1); G.ev.push({ t: 'soin', i, k: c.k, from: c.u }); E.put(G, i, c); }
       if (L.fx === 'funebre') { const D = E.funebre(p); for (const c of D) { p.hand.splice(p.hand.indexOf(c), 1); p.disc.push(c); } G.ev.push({ t: 'offrande', i, k: D[0].k, n: D.length, L: D.map(o => o.k) }); for (const c of D) E.chute(G, i, c); E.draw(G, i, 3); }
       if (L.fx === 'trou') { const D = E.creuse(G, i, 3); if (D.length) G.ev.push({ t: 'offrande', i, k: D[0].k, n: D.length, L: D.map(o => o.k) }); E.draw(G, i, 1); }
+      if (L.fx === 'blizzard') G.weather.c = 1;
+      if (L.fx === 'lance') for (const c of p.rows.c) if (!C[c.k].hero) c.b += 4;
+      if (L.fx === 'glaciation') for (const t of E.agel(G, i)) { G.ev.push({ t: 'gel', i, to: t.c.u, k2: t.c.k }); if (!E.pare(G, 1 - i, t.c)) t.c.gl = 1; }
       if (L.fx === 'gel') G.weather.c = G.weather.d = 1;
       if (L.clear) G.weather = {};
     } else if (a.t === 'play') {
@@ -287,7 +300,7 @@ const MIN_U = 22, MAX_S = 10;
 const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.s : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
-  const val = k => { const c = C[k]; let v = c.rage ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5 }[c.ab] || 0; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; return v; };
+  const val = k => { const c = C[k]; let v = c.rage ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5 }[c.ab] || 0; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; if (t === 'glace' && c.t.includes('glace') && c.row === 'c') v += .5; return v; };
   // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
   const utile = k => { const s = Object.keys(P).filter(z => C[z].evo === k); return C[k].ab || !s.length ? P[k] : Math.min(P[k], Math.max(1, s.reduce((a, z) => a + P[z], 0))); };
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
@@ -298,7 +311,7 @@ function autoDeck(t, P, force = []) {
   // les deux boosts des rangées les plus fournies du deck
   const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
   const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
-  let s = 0; for (const k of ['hydromel', 'attrait', 'rite', ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' ? 2 : 1, 6 - s); s += D[k]; }
+  let s = 0; for (const k of ['hydromel', 'attrait', 'rite', ...(t === 'glace' ? ['grele'] : []), ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && !D[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' ? 2 : 1, 6 - s); s += D[k]; }
   return D;
 }
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
@@ -344,10 +357,11 @@ function aiMove(G, lv) {
     if (d) {
       if (d.ab === 'espion') v = 12 + gain * .5;
       if (d.ab === 'soin' && !E.revivable(p).length) v -= 6;
-      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
+      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, alerte: G.weather.c ? 6 : 1, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
       if (d.ab === 'duel' && gain <= 0) v = -9;
       if (d.hero && !must) v -= 5;
       if (d.spe) v -= 5;
+      if (d.meteo && gain < 6 && !must) v -= 8;
       if (c.k === 'zenith' && !Object.keys(G.weather).length) v = -20;
       if (c.k === 'rite') { const n = p.deck.filter(o => ['revenant', 'appel', 'hantise', 'cortege'].includes(C[o.k].ab)).length; v = gain + (n ? 1 : -9); }
       if (c.k === 'rappel') { const x = RS.flatMap(r => p.rows[r]).find(x => x.u === a.target); v = C[x.k].ab === 'espion' ? 14 : C[x.k].ab === 'soin' ? 3 : -8; }
