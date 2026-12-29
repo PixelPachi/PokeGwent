@@ -288,6 +288,22 @@ const RAW = `
 593|Moyade|7|s|eau spectre|592|hantise||0
 10238|Zorua de Hisui|3|d|n spectre||appel|3|0
 10239|Zoroark de Hisui|6|d|n spectre|10238|copie||0
+335|Mangriff|5|c|n||revanche||0
+52|Miaouss|3|s|n||tresor|2|0
+53|Persian|6|c|n|52|pillage||0
+400|Castorno|6|c|n||rempart||0
+287|Parecool|3|s|n|||2|0
+289|Monaflèmit|6|s|n|287|paresse||0
+263|Zigzaton|3|d|n||elan|2|0
+264|Linéon|6|d|n|263|elan||0
+216|Teddiursa|5|c|n||berserk|2|0
+295|Brouhabam|5|c|n||cri||0
+300|Skitty|2|s|n|||2|0
+301|Delcatty|4|s|n|300|charme||0
+206|Insolourdo|5|c|n||terrier|2|0
+982|Deusolourdo|8|c|n|206|terrier||0
+351|Morphéo|5|d|n||orage||0
+234|Cerfrousse|5|c|n||voile||0
 302|Ténéfix|4|c|spectre||espion||1
 10007|Giratina Originel|10|c|spectre||heros||0
 898|Sylveroy|10|d|spectre||heros||0
@@ -327,7 +343,7 @@ for (const l of RAW.trim().split('\n')) {
 // Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
 const RAGE = {
   56: [[57, 'Colossinge', 11], [979, 'Courrousinge', 16]], 447: [[448, 'Lucario', 13]], 759: [[760, 'Chelours', 14]], 739: [[740, 'Crabominable', 13]],
-  674: [[675, 'Pandarbare', 13]], 453: [[454, 'Coatox', 13]], 296: [[297, 'Hariyama', 13]]
+  674: [[675, 'Pandarbare', 13]], 453: [[454, 'Coatox', 13]], 296: [[297, 'Hariyama', 13]], 216: [[217, 'Ursaring', 11], [10272, 'Ursaking Lune Vermeille', 16]]
 };
 for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
 // Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
@@ -336,6 +352,9 @@ for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, po
   const aSuite = new Set(Object.values(C).map(c => c.evo).filter(Boolean));
   for (const l of RAW.trim().split('\n')) { const p = l.split('|'), c = C[p[0]]; if (p[7] && c.k !== '172') continue; c.n = !aSuite.has(c.k) || c.ab === 'espion' ? 1 : c.evo ? c.ab ? 1 : 2 : c.ab ? 2 : 3; }
 }
+// Neutres pensés pour certains types : jouables partout, mais bien meilleurs là
+const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'] };
+for (const k in AMI) C[k].ami = AMI[k];
 const SPE = {
   grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },
   brume:   { nom: 'Brouillard', n: 2, s: 1, meteo: 'd', txt: 'Tous les Pokémon en rangée Distance, des deux côtés, tombent à 1.' },
@@ -387,6 +406,11 @@ const AB = {
   revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
   appel:  ['Illusion', 'Quand il rejoint ta défausse, même en fin de manche, toutes ses copies de ton deck arrivent sur le terrain.'],
   offrande:['Offrande', 'Envoie 3 Pokémon de ton deck dans ta défausse, d’abord ceux qui y ont un pouvoir : Revenant, Illusion, Hantise ou Cortège.'],
+  revanche:['Revanche', 'Gagne +4 en arrivant si tu as perdu la manche précédente.'],
+  elan:   ['Élan', 'Gagne +4 si c’est le premier Pokémon que tu poses dans la manche.'],
+  paresse:['Paresse', 'Avec le passif Plante, c’est toujours lui qui reste sur le terrain. À la manche suivante, il vaut 8 de plus.'],
+  terrier:['Terrier', 'S’il est défaussé depuis ta main ou ton deck, il creuse et ressort aussitôt sur le terrain.'],
+  voile:  ['Voile de brume', 'En arrivant, il déclenche le Brouillard. S’il y en a déjà, tu pioches 1 carte.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 const T = {
