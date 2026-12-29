@@ -51,7 +51,7 @@ const RAW = `
 55|Akwakwak|6|d|eau|54|||1
 120|Stari|3|d|eau||tresor||1
 121|Staross|7|d|eau|120|explose||0
-131|Lokhlass|7|s|eau||moral||0
+131|Lokhlass|7|s|eau glace||moral||0
 134|Aquali|6|s|eau|133|soin||0
 183|Marill|3|s|eau fee||lien|3|2
 223|Rémoraid|4|d|eau||espion||1
@@ -292,6 +292,30 @@ const RAW = `
 10007|Giratina Originel|10|c|spectre||heros||0
 898|Sylveroy|10|d|spectre||heros||0
 1025|Pêchaminus|10|s|spectre||heros||0
+220|Marcacrin|3|c|glace||tresor||1
+221|Cochignon|6|c|glace|220|||1
+473|Mammochon|9|c|glace|221|duel||0
+361|Stalgamin|4|c|glace||chasse|3|3
+362|Oniglali|7|c|glace|361|explose||0
+478|Momartik|8|s|glace spectre|361|gel||0
+459|Blizzi|4|d|glace plante||chasse||1
+460|Blizzaroi|8|d|glace plante|459|alerte||0
+582|Sorbébé|4|d|glace||automate||1
+583|Sorboul|6|d|glace|582|||1
+584|Sorbouboul|8|d|glace|583|tir||0
+613|Polarhume|5|c|glace||||1
+614|Polagriffe|9|c|glace|613|chasse||0
+712|Grelaçon|5|c|glace||||1
+713|Séracrawl|9|c|glace|712|rempart||0
+471|Givrali|8|d|glace|133|gel||0
+10103|Goupix d’Alola|5|d|glace||alerte||2
+10104|Feunard d’Alola|8|d|glace fee|10103|alerte||0
+124|Lippoutou|7|s|glace||soin||1
+215|Farfuret|4|c|glace||espion||1
+461|Dimoret|8|c|glace|215|pillage||0
+1002|Baojian|10|c|glace||heros||0
+10023|Kyurem Blanc|10|d|glace||heros||0
+10193|Sylveroy du Froid|10|s|glace||heros||0
 `;
 
 const C = {};                       // toutes les cartes, par clé
@@ -355,6 +379,9 @@ const AB = {
   cri:    ['Cri de guerre', 'Fait entrer en rage tous les berserkers de sa rangée.'],
   charme: ['Charme', 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp avec toute sa puissance.'],
   voix:   ['Voix Enjôleuse', 'Donne un cœur à tous les Pokémon de la rangée d’en face. Au 2e cœur, ils rejoignent ton camp.'],
+  alerte: ['Alerte Neige', 'En arrivant, il déclenche la Grêle. S’il grêle déjà, tu pioches 1 carte.'],
+  chasse: ['Chasse-Neige', 'Tant qu’il grêle, il gagne +4, quelle que soit sa rangée.'],
+  gel:    ['Gel', 'Gèle le Pokémon adverse le plus puissant de sa rangée (sauf un Légendaire) : jusqu’à la fin de la manche, il ne compte plus que pour sa puissance de base, sans aucun bonus.'],
   hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +2 (sauf un Légendaire).'],
   cortege:['Cortège', 'Sa puissance est multipliée par ses semblables dans ta défausse : ×2 avec un, ×3 avec deux.'],
   revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
@@ -370,6 +397,7 @@ const T = {
   combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. Quand tu perds une manche, ta rangée Contact commence la suivante en rage.' },
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
+  glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
@@ -396,6 +424,9 @@ const LEAD = {
   lunala:   { id: 792, t: 'spectre', nom: 'Lunala', pw: 'Rayon Spectral', fx: 'rayon', txt: 'Ranime les 2 Pokémon les plus puissants de ta défausse parmi ceux de puissance 5 ou moins.' },
   spectreval:{ id: 897, t: 'spectre', nom: 'Spectreval', pw: 'Chevauchée Funèbre', fx: 'funebre', txt: 'Défausse 2 Pokémon de ta main (d’abord ceux qui ont un pouvoir de défausse, puis les plus faibles), et pioche 3 cartes.' },
   hoopa:    { id: 720, t: 'spectre', nom: 'Hoopa', pw: 'TrouDimensionnel', fx: 'trou', txt: 'Envoie 3 Pokémon de ton deck dans ta défausse, puis pioche 1 carte.' },
+  artikodin:{ id: 144, t: 'glace', nom: 'Artikodin', pw: 'Blizzard', fx: 'blizzard', txt: 'Déclenche la Grêle.' },
+  regice:   { id: 378, t: 'glace', nom: 'Regice', pw: 'Ère Glaciaire', fx: 'glaciation', rang: 1, txt: 'Choisis une rangée adverse : elle gèle jusqu’à la fin de la manche. Ses Pokémon, déjà posés ou à venir, ne comptent plus que pour leur puissance de base (sauf les Légendaires).' },
+  blizzeval:{ id: 896, t: 'glace', nom: 'Blizzeval', pw: 'Lance de Glace', fx: 'lance', txt: 'Tes Pokémon en Contact gagnent +4.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'ascension', clear: 1, txt: 'Dissipe les météos et double la puissance de ton Pokémon le plus puissant (+15 au maximum, sauf un Légendaire).' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
   kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
@@ -431,7 +462,9 @@ const FOES = [
   // d : numéro du portrait, quand il ne suit pas l'ordre du chemin
   { nom: 'Fossoyeur Edmond', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, boss: 1, dit: 'Chez moi, rien ne reste enterré bien longtemps.' },
   { nom: 'Médium Séraphine', d: 55, t: 'spectre', lead: 'lunala', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Ils me disent que tu vas perdre.' },
-  { nom: 'Comte Valdemar', d: 56, t: 'spectre', lead: 'spectreval', lv: 3, dk: 3, img: 94, boss: 1, dit: 'Entre. Mes invités ne repartent jamais.' }
+  { nom: 'Comte Valdemar', d: 56, t: 'spectre', lead: 'spectreval', lv: 3, dk: 3, img: 94, boss: 1, dit: 'Entre. Mes invités ne repartent jamais.' },
+  { nom: 'Patineuse Ingrid', d: 58, t: 'glace', lead: 'artikodin', lv: 3, dk: 2, img: 124, boss: 1, dit: 'Le lac est solide. Toi, je n’en sais rien.' },
+  { nom: 'Sire Norbert', d: 59, t: 'glace', lead: 'blizzeval', lv: 3, dk: 3, img: 614, boss: 1, dit: 'Mon armure n’a pas dégelé depuis dix hivers.' }
 ];
 // dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
 const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
@@ -462,11 +495,14 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   { nom: 'Bûcheron Grégoire', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 389 },
   { nom: 'Lutteuse Berthe', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 115 },
   { nom: 'Chevalière Solène', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 3, img: 612 },
-  ...FOES.filter(f => f.d),
-  { nom: 'Veuve Ophélie', t: 'fee', lead: 'magearna', lv: 2, dk: 0, img: 778 }
+  ...FOES.filter(f => f.d < 57),
+  { nom: 'Veuve Ophélie', t: 'fee', lead: 'magearna', lv: 2, dk: 0, img: 778 },
+  ...FOES.filter(f => f.d > 57),
+  { nom: 'Trappeur Igor', t: 'feu', lead: 'hooh', lv: 2, dk: 1, img: 58 },
+  { nom: 'Baronne Sibylle', t: 'dragon', lead: 'kyurem', lv: 3, dk: 3, img: 887 }
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
-// neuf : étape ajoutée avec le type Spectre
+// neuf : étape ajoutée avec un type (1 Spectre, 2 Glace)
 // v0 : place de l'étape dans la première version, qui en comptait 13 (pour les parties déjà commencées)
 const DUOS = [
   { nom: 'Le marché du village', f: [0, 1], v0: 0, dit: 'Léo et Paul défendent la place du marché.' },
@@ -479,6 +515,7 @@ const DUOS = [
   { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
   { nom: 'La forge du bras de fer', f: [33, 34], dit: 'Qui perd au bras de fer paie la tournée.' },
   { nom: 'Les cuisines du château', f: [35, 36], dit: 'Une soupe, un dessert, et vous voilà battus.' },
+  { nom: 'Le lac gelé', f: [58, 60], dk: 1, neuf: 2, dit: 'Igor allume le feu, Ingrid refuse de s’en approcher.' },
   { nom: 'Le camp des bûcherons', f: [51, 52], dit: 'Grégoire abat les arbres. Berthe les porte.' },
   { nom: 'Le laboratoire ardent', f: [8, 9], v0: 4, dit: 'Théo apporte la lave, Auguste pose les questions.' },
   { nom: 'La nuit des étincelles', f: [47, 48], dit: 'Il raconte l’histoire, elle allume le ciel.' },
@@ -494,6 +531,7 @@ const DUOS = [
   { nom: 'La cour des épreuves', f: [21, 22], v0: 10, dit: 'La force de Faïza, le charme de Lila.' },
   { nom: 'L’observatoire', f: [41, 42], dit: 'Votre défaite est déjà écrite dans les étoiles.' },
   { nom: 'Le tournoi des lices', f: [53, 20], dit: 'Solène a choisi Bastien comme champion.' },
+  { nom: 'Le col des avalanches', f: [59, 61], neuf: 2, dit: 'Sibylle descend des sommets. Norbert n’en est jamais parti.' },
   { nom: 'Le bal des fées', f: [23, 24], dk: 2, v0: 11, dit: 'Gardez vos Pokémon près de vous.' },
   { nom: 'Le manoir hanté', f: [56, 55], neuf: 1, dit: 'Le comte vous attendait. Depuis trois cents ans.' },
   { nom: 'La salle du trône', f: [45, 46], dit: 'Le roi frappe, la reine décide.' },
