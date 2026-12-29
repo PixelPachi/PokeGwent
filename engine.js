@@ -55,7 +55,7 @@ const E = {
       if (d.ab === 'chasse' && G.weather.c) v += 4;
       if (froid) v += 2;   // passif Glace
       if (c.slp) v = Math.ceil(v / 2);
-      const gele = G.weather[r] && !abri && d.ab !== 'orage' && !froid; if (gele) v = Math.min(1, v);
+      const gele = G.weather[r] && !abri && d.ab !== 'orage' && !froid && !(r === 'c' && c.rg); if (gele) v = Math.min(1, v);   // enragé en Contact : la météo ne compte pas
       if (c.gl) { out[c.u] = Math.min(v, ba); continue; }   // gelé : plus aucun bonus
       if (d.ab === 'lien') v *= L.filter(o => C[o.k].ab === 'lien' && C[o.k].grp === d.grp).length;
       if (d.ab === 'cortege') v *= 1 + p.disc.filter(o => o.k === c.k).length;

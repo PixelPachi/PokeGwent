@@ -394,7 +394,7 @@ const T = {
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
   plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
-  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. À la 2e manche, ta rangée Contact commence en rage.' },
+  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. À la 2e manche, ta rangée Contact commence en rage. En Contact, un Pokémon enragé ignore la météo.' },
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
