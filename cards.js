@@ -547,7 +547,7 @@ const C = {};                       // toutes les cartes, par clé
 // types codés mais pas encore ouverts (il manque leurs illustrations) : rien d'eux n'apparaît dans le jeu. Vider la liste pour les ouvrir
 const BIENTOT = [];
 // cartes codées qui attendent leur illustration : invisibles partout dans le jeu. Vider la chaîne pour les ouvrir
-const ATTENTE = new Set('240 170 298 60 61 62 399 187 188 285 406 273 274 840 10166 440 174 288 293 294 360 199 472 589 900 438 338 557 558 347 348 408 409 774 736 737 738 595 596 238 363 364 365 615 872 873 698 699 203 981 190 424 772 773 734 735 659 660 626 924 925 722 723'.split(' '));
+const ATTENTE = new Set();
 for (const l of RAW.trim().split('\n')) {
   if (ATTENTE.has(l.split('|')[0])) continue;
   if (BIENTOT.includes(l.split('|')[4])) continue;
@@ -699,6 +699,7 @@ const T = {
 // Doubles types officiels : la carte va aussi dans ces decks. Les types pas encore dans le jeu sont déjà prévus :
 // dès qu'ils sont ajoutés à T, leurs cartes les rejoignent toutes seules (en attendant, ils sont dans c.prevu)
 const DOUBLE = {
+  elek: '940 941',
   feu: '322 323',
   combat: '973',
   n: '759 780 396 397 398 163 164 333',
