@@ -295,19 +295,19 @@ const RAW = `
 509|Chacripan|3|s|tenebres||espion|1|1
 510|Léopardus|6|s|tenebres|509|racket||0
 827|Goupilou|3|d|tenebres||racket|2|1
-828|Roublenard|6|d|tenebres|827|racket||0
+828|Roublenard|6|d|tenebres|827|racket||1
 197|Noctali|6|d|tenebres|133|embuscade||1
-359|Absol|7|c|tenebres||embuscade||0
+359|Absol|7|c|tenebres||embuscade||1
 246|Embrylex|3|c|tenebres|||2|2
 247|Ymphect|5|c|tenebres|246|rempart||1
 248|Tyranocif|9|c|tenebres|247|tempete||0
 551|Mascaïman|3|d|tenebres||embuscade|2|2
-552|Escroco|5|d|tenebres|551|||0
+552|Escroco|5|d|tenebres|551|||1
 553|Crocorible|8|d|tenebres|552|pillage||0
 570|Zorua|3|s|tenebres||embuscade|2|1
 571|Zoroark|7|s|tenebres|570|copie||0
 624|Scalpion|3|c|tenebres|||3|2
-625|Scalproie|6|c|tenebres|624|||0
+625|Scalproie|6|c|tenebres|624|||1
 983|Scalpereur|9|c|tenebres|625|royal||0
 629|Vostourno|3|s|tenebres||vengeur|2|1
 630|Vaututrice|6|s|tenebres|629|vengeur||0
@@ -391,8 +391,8 @@ for (const l of RAW.trim().split('\n')) {
 }
 // Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
 const RAGE = {
-  56: [[57, 'Colossinge', 11], [979, 'Courrousinge', 16]], 447: [[448, 'Lucario', 13]], 759: [[760, 'Chelours', 14]], 739: [[740, 'Crabominable', 13]],
-  674: [[675, 'Pandarbare', 13]], 453: [[454, 'Coatox', 13]], 296: [[297, 'Hariyama', 13]], 216: [[217, 'Ursaring', 11], [10272, 'Ursaking Lune Vermeille', 16]]
+  56: [[57, 'Colossinge', 12], [979, 'Courrousinge', 17]], 447: [[448, 'Lucario', 14]], 759: [[760, 'Chelours', 15]], 739: [[740, 'Crabominable', 14]],
+  674: [[675, 'Pandarbare', 14]], 453: [[454, 'Coatox', 14]], 296: [[297, 'Hariyama', 14]], 216: [[217, 'Ursaring', 12], [10272, 'Ursaking Lune Vermeille', 17]]
 };
 for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
 // Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
@@ -402,7 +402,7 @@ for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, po
   for (const l of RAW.trim().split('\n')) { const p = l.split('|'), c = C[p[0]]; if (p[7] && c.k !== '172') continue; c.n = !aSuite.has(c.k) || c.ab === 'espion' ? 1 : c.evo ? c.ab ? 1 : 2 : c.ab ? 2 : 3; }
 }
 // Neutres pensés pour certains types : jouables partout, mais bien meilleurs là
-const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'] };
+const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'] };
 for (const k in AMI) C[k].ami = AMI[k];
 const SPE = {
   grele:   { nom: 'Grêle', n: 2, s: 1, meteo: 'c', txt: 'Tous les Pokémon en rangée Contact, des deux côtés, tombent à 1.' },
@@ -455,7 +455,7 @@ const AB = {
   revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
   appel:  ['Illusion', 'Quand il rejoint ta défausse, même en fin de manche, toutes ses copies de ton deck arrivent sur le terrain.'],
   offrande:['Offrande', 'Envoie 3 Pokémon de ton deck dans ta défausse, d’abord ceux qui y ont un pouvoir : Revenant, Illusion, Hantise ou Cortège.'],
-  embuscade:['Embuscade', 'Se pose face cachée et ne compte pas encore. Dès qu’un adversaire passe, il se retourne et gagne +5. Si tous ont déjà passé, il se pose normalement.'],
+  embuscade:['Embuscade', 'Se pose face cachée et ne compte pas encore. Dès qu’un adversaire passe, il se retourne et gagne +4. Si tous ont déjà passé, il se pose normalement.'],
   racket: ['Racket', 'Échange ton Pokémon le plus faible en main contre une carte au hasard de la main adverse.'],
   tempete:['Sable Volant', 'En arrivant, il déclenche la Tempête de sable. S’il y en a déjà une, tu pioches 1 carte.'],
   armure: ['Armure', 'Arrive avec 4 d’armure : les dégâts et le poison l’entament avant sa puissance.'],
@@ -477,10 +477,29 @@ const T = {
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
-  tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 2 de moins chez l’adversaire, et tu vois une carte de sa main.' },
+  tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 1 de moins chez l’adversaire, et tu vois une carte de sa main.' },
   acier:  { nom: 'Acier', col: '#7f8fa0', deep: '#3a4652', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +3 et un bouclier, qui annule la prochaine attaque qui le vise.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
+// Doubles types officiels : la carte va aussi dans ces decks. Les types pas encore dans le jeu sont déjà prévus :
+// dès qu'ils sont ajoutés à T, leurs cartes les rejoignent toutes seules (en attendant, ils sont dans c.prevu)
+const DOUBLE = {
+  n: '759 780',
+  plante: '597 598 898',
+  eau: '400',
+  fee: '39 40',
+  spectre: '999 1000',
+  tenebres: '275 302 559 560 658',
+  acier: '303 395 624 625 679 680 681 707 777 884 957 958 959 983 1018',
+  dragon: '10007 10023',
+  psy: '102 103 121 122 124 150 151 280 281 282 307 308 374 375 376 380 381 385 436 437 439 786 898 936 10193',
+  vol: '6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823',
+  poison: '1 2 3 43 44 45 69 70 71 72 73 92 93 94 315 407 453 848 849 1025',
+  sol: '95 208 220 221 246 247 329 330 389 443 444 445 473 551 552 553 622 623 1003',
+  roche: '95 219 246 247 248 304 305 306 410 411 703',
+  insecte: '123 212 214 742 743'
+};
+for (const t in DOUBLE) for (const k of DOUBLE[t].split(' ')) { const c = C[k]; if (t === 'n') c.t.unshift('n'); else if (T[t]) c.t.push(t); else (c.prevu ||= []).push(t); }
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
 // le 2e s'obtient après 3 victoires avec le type, le 3e après 6.
 const LEAD = {
@@ -509,7 +528,7 @@ const LEAD = {
   regice:   { id: 378, t: 'glace', nom: 'Regice', pw: 'Ère Glaciaire', fx: 'glaciation', rang: 1, txt: 'Choisis une rangée adverse : elle gèle jusqu’à la fin de la manche. Ses Pokémon, déjà posés ou à venir, ne comptent plus que pour leur puissance de base (sauf les Légendaires).' },
   blizzeval:{ id: 896, t: 'glace', nom: 'Blizzeval', pw: 'Lance de Glace', fx: 'lance', txt: 'Tes Pokémon en Contact gagnent +4.' },
   darkrai:  { id: 491, t: 'tenebres', nom: 'Darkrai', pw: 'Trou Noir', fx: 'cauchemar', rang: 1, txt: 'Choisis une rangée adverse : tous ses Pokémon s’endorment, et leur puissance est divisée par deux (sauf les Légendaires).' },
-  yveltal:  { id: 717, t: 'tenebres', nom: 'Yveltal', pw: 'Mort-Ailes', fx: 'absorbe', txt: 'Inflige 2 dégâts aux 3 Pokémon adverses les plus puissants, et donne autant à ton Pokémon le plus puissant.' },
+  yveltal:  { id: 717, t: 'tenebres', nom: 'Yveltal', pw: 'Mort-Ailes', fx: 'absorbe', txt: 'Inflige 2 dégâts aux 3 Pokémon adverses les plus puissants, et ton Pokémon le plus puissant gagne +1 pour chacun.' },
   dechaine: { id: 10086, t: 'tenebres', nom: 'Hoopa Déchaîné', pw: 'Furie Dimension', fx: 'echange', txt: 'Échange ton Pokémon le plus faible contre un Pokémon adverse de puissance 8 ou moins (sauf un Légendaire).' },
   solgaleo: { id: 791, t: 'acier', nom: 'Solgaleo', pw: 'Choc Météore', fx: 'egide', rang: 1, txt: 'Choisis une de tes rangées : ses Pokémon gagnent +5 et un bouclier.' },
   registeel:{ id: 379, t: 'acier', nom: 'Registeel', pw: 'Corps d’Acier', fx: 'indes', rang: 1, txt: 'Choisis une de tes rangées : ses Pokémon gagnent +5. Jusqu’à la fin de la manche, elle ignore la météo et aucune attaque ne peut la toucher.' },
@@ -558,7 +577,7 @@ const FOES = [
   { nom: 'Frédo', d: 59, t: 'glace', lead: 'blizzeval', lv: 3, dk: 3, img: 221, boss: 1, dit: 'J’ai connu bien des hivers. Celui-ci est pour toi.' },
   { nom: 'Mars', d: 65, t: 'tenebres', lead: 'dechaine', lv: 3, dk: 2, img: 510, boss: 1, dit: 'Vide tes poches. Avec le sourire, si possible.' },
   { nom: 'Blue', d: 66, t: 'acier', lead: 'solgaleo', lv: 3, dk: 2, img: 212, boss: 1, dit: 'Tu arrives toujours après moi. À plus !' },
-  { nom: 'Giovanni', d: 62, t: 'tenebres', lead: 'yveltal', lv: 3, dk: 3, img: 53, boss: 1, dit: 'Tout s’achète. Le reste, je le prends.' },
+  { nom: 'Giovanni', d: 62, t: 'tenebres', lead: 'yveltal', lv: 3, dk: 2, img: 53, boss: 1, dit: 'Tout s’achète. Le reste, je le prends.' },
   { nom: 'Pierre Rochard', d: 64, t: 'acier', lead: 'registeel', lv: 3, dk: 3, img: 376, boss: 1, dit: 'La patience polit toutes les pierres.' },
   { nom: 'Cynthia', d: 63, t: 'tenebres', lead: 'darkrai', lv: 3, dk: 3, img: 445, boss: 1, dit: 'Montre-moi ce que tes Pokémon t’ont appris.' },
   { nom: 'Tarak', d: 68, t: 'acier', lead: 'dialga', lv: 3, dk: 3, img: 823, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' }

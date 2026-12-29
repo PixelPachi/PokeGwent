@@ -38,7 +38,7 @@ const E = {
   // Ronflex passe de 2 à 8 en se réveillant, ou à 12 s'il a évolué depuis Goinfrex
   reveil(c) { return c.st.length ? 10 : 6; },
   // Embuscade : quand l'autre camp passe, les cartes cachées du joueur i se retournent. sim : aperçu d'un joueur, on ne dévoile rien
-  revele(G, i) { if (!G.sim) for (const r of RS) for (const c of G.p[i].rows[r]) if (c.ca) { c.ca = 0; c.b += 5; G.ev.push({ t: 'embuscade', i, k: c.k, u: c.u }); } },
+  revele(G, i) { if (!G.sim) for (const r of RS) for (const c of G.p[i].rows[r]) if (c.ca) { c.ca = 0; c.b += 4; G.ev.push({ t: 'embuscade', i, k: c.k, u: c.u }); } },
   rivaux(G, i) { return G.vue ? G.vue.tous.filter((q, x) => x !== G.vue.i && !(G.vue.g.duo && x === (G.vue.i + 2) % 4)) : [G.p[1 - i]]; },
   // puissance écrite sur la carte, en tenant compte de sa forme enragée
   base(c) { const d = C[c.k]; return c.rg ? d.rage[c.rg - 1].pow : d.pow; },
@@ -151,7 +151,7 @@ const E = {
     if (d.ab === 'espion') {
       E.draw(G, i, 2); G.ev.push({ t: 'espion', i, k: c.k });
       // passif Ténèbres : l'espion compte moins, et rapporte une carte vue
-      if (p.type === 'tenebres') { c.b -= 2; const H = q.hand.filter(x => !(p.vu || []).includes(x.u)); if (H.length) { const x = H[Math.floor(E.rnd(G) * H.length)]; (p.vu ||= []).push(x.u); G.ev.push({ t: 'vu', i, o: 1 - i, k: x.k }); } }
+      if (p.type === 'tenebres') { c.b -= 1; const H = q.hand.filter(x => !(p.vu || []).includes(x.u)); if (H.length) { const x = H[Math.floor(E.rnd(G) * H.length)]; (p.vu ||= []).push(x.u); G.ev.push({ t: 'vu', i, o: 1 - i, k: x.k }); } }
     }
     if (d.ab === 'offrande') { const L = E.creuse(G, i, 3); if (L.length) G.ev.push({ t: 'offrande', i, k: c.k, n: L.length, L: L.map(o => o.k) }); }
     if (d.ab === 'horde' && !quiet) {
@@ -246,7 +246,7 @@ const E = {
       if (L.fx === 'masque') { (p.abri ||= {})[a.row] = 1; for (const t of miens()) if (t.r === a.row) t.c.b += 2; }
       if (L.fx === 'charge') p.charge = 2;
       if (L.fx === 'cauchemar') for (const c of [...o.rows[a.row]]) if (!C[c.k].hero && !c.ca && !E.pare(G, 1 - i, c)) { c.slp = 1; G.ev.push({ t: 'cauchemar', i, to: c.u, rg: a.row }); }
-      if (L.fx === 'absorbe') { const S = siens().slice(0, 3), m = miens()[0]; for (const t of S) touche(t, 2); m.c.b += 2 * S.length; }
+      if (L.fx === 'absorbe') { const S = siens().slice(0, 3), m = miens()[0]; for (const t of S) touche(t, 2); m.c.b += S.length; }
       if (L.fx === 'egide' || L.fx === 'indes') { for (const t of miens()) if (t.r === a.row) { t.c.b += 5; if (L.fx === 'egide') t.c.bo = 1; } if (L.fx === 'indes') { (p.inde ||= {})[a.row] = 1; (p.abri ||= {})[a.row] = 1; } }
       if (L.fx === 'temps') { const t = E.dernier(G, i); E.draw(G, i, 1); if (!E.pare(G, 1 - i, t.c)) { o.rows[t.r].splice(o.rows[t.r].indexOf(t.c), 1); for (const s of [t.c, ...t.c.st]) o.deck.push({ u: s.u, k: s.k, b: 0, st: [] }); G.ev.push({ t: 'temps', i, u: t.c.u, k: t.c.k, ca: t.c.ca ? 1 : 0 }); } }
       if (L.fx === 'echange') { const m = miens().pop(), t = siens().find(t => t.c.u === a.target); if (!E.pare(G, 1 - i, t.c)) { const x = p.rows[m.r].indexOf(m.c), y = o.rows[t.r].indexOf(t.c); p.rows[m.r].splice(x, 1); o.rows[t.r].splice(y, 1); p.rows[t.r].push(t.c); o.rows[m.r].push(m.c); G.ev.push({ t: 'echange', i, u: t.c.u, k: t.c.k, u2: m.c.u, k2: m.c.k }); } }
@@ -331,9 +331,13 @@ const E = {
 // pool : {clé: nombre d'exemplaires}. Renvoie {clé: nombre} valable pour ce type.
 const MIN_U = 22, MAX_S = 10;
 const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
-function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.s : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
+// decks de départ : une carte à deux types n'est offerte qu'avec son premier type
+const premier = c => c.t.find(t => t !== 'n') || 'n';
+function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.spe || c.t.length < 2 || premier(c) === t ? c.s : 0 : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
-  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && (t === 'combat' || !c.ami) ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7 }[c.ab] || 0; if (ami) v += 3; else if (['charme', 'cri', 'terrier', 'paresse'].includes(c.ab) && c.ami) v -= c.ab === 'charme' ? 7 : c.ab === 'cri' ? 7 : 2; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; if (t === 'glace' && c.t.includes('glace') && c.row === 'c') v += .5; return v; };
+  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && t === 'combat' ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7 }[c.ab] || 0; if (ami) v += 3;
+    // pouvoirs qui ne valent vraiment que dans leur type
+    const chez = { charme: ['fee', 7], voix: ['fee', 4], cri: ['combat', 7], terrier: ['spectre', 2], paresse: ['plante', 2], hantise: ['spectre', 5], cortege: ['spectre', 4], revenant: ['spectre', 3] }[c.ab]; if (chez && chez[0] !== t) v -= chez[1]; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; if (t === 'glace' && c.t.includes('glace') && c.row === 'c') v += .5; return v; };
   // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
   const utile = k => { const s = Object.keys(P).filter(z => C[z].evo === k); return C[k].ab || !s.length ? P[k] : Math.min(P[k], Math.max(1, s.reduce((a, z) => a + P[z], 0))); };
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
@@ -349,7 +353,7 @@ function autoDeck(t, P, force = []) {
 }
 // deck d'un dresseur de l'histoire (norm : seulement des Pokémon et des cartes spéciales neutres, sans Légendaire)
 function deckDe(f, dk = f.dk) {
-  let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(P).filter(([k]) => C[k].t.length === 1 && C[k].t[0] === 'n' && !C[k].hero && k !== '151'));
+  let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(P).filter(([k]) => C[k].t[0] === 'n' && !C[k].hero && !(C[k].id >= 10000) && k !== '151'));
   const D = autoDeck(f.t, P, f.plus ? Object.keys(f.plus) : C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []);
   // les exemplaires en plus prennent la place des Pokémon les plus faibles
   for (const k in f.plus) for (let n = f.plus[k] - (D[k] || 0); n > 0; n--) {
@@ -378,8 +382,8 @@ function choixMull(G, i) { const h = G.p[i].hand, seen = {}, bad = []; for (cons
  return bad.sort((a, b) => a[0] - b[0]).map(b => b[1]).slice(0, 2);
 }
 const aiMull = (G, i) => E.mulligan(G, i, choixMull(G, i));
-// cartes cachées : l'ordinateur connaît les siennes, et compte 9 pour chacune de celles d'en face
-const cachees = (G, i, miennes) => RS.reduce((a, r) => a + G.p[i].rows[r].reduce((s, c) => s + (c.ca ? miennes ? E.base(c) + c.b + 5 : 9 : 0), 0), 0);
+// cartes cachées : l'ordinateur connaît les siennes, et compte 8 pour chacune de celles d'en face
+const cachees = (G, i, miennes) => RS.reduce((a, r) => a + G.p[i].rows[r].reduce((s, c) => s + (c.ca ? miennes ? E.base(c) + c.b + 4 : 8 : 0), 0), 0);
 const estime = (G, i) => E.score(G, i) + cachees(G, i, true) - E.score(G, 1 - i) - cachees(G, 1 - i);
 function aiMove(G, lv) {
   const i = G.turn, p = G.p[i], o = G.p[1 - i], me = E.score(G, i) + cachees(G, i, true) + (G.bonus?.[i] || 0), op = E.score(G, 1 - i) + cachees(G, 1 - i) + (G.bonus?.[1 - i] || 0), lead = me - op, tie = p.type === 'dragon' && o.type !== 'dragon' ? 0 : 1;
