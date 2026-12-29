@@ -62,7 +62,7 @@ const M4 = {
       if (p.type === 'eau' && e.gagne[i] && p.deck.length) { E.draw(G, i, 1); e.pas.push({ i, t: 'eau' }); }
       if (p.type === 'feu' && e.perd[i]) {                 // le Feu brûle la main du vainqueur
         const V = M4.rivaux(G, i).filter(j => e.gagne[j]).sort((a, b) => s[b] - s[a]), o = V.length && G.p[V[0]], L = o ? o.hand.filter(c => !C[c.k].spe && !C[c.k].hero) : [];
-        if (L.length) { const c = L.reduce((a, b) => C[b.k].pow < C[a.k].pow ? b : a); o.hand.splice(o.hand.indexOf(c), 1); o.disc.push(c); e.pas.push({ i, k: c.k, t: 'feu', vs: V[0] }); }
+        if (L.length) { const c = L.reduce((a, b) => C[b.k].pow < C[a.k].pow ? b : a); o.hand.splice(o.hand.indexOf(c), 1); o.disc.push(c); e.pas.push({ i, k: c.k, t: 'feu', vs: V[0] }); E.chute(G, V[0], c, x => e.pas.push(x)); }
       }
     });
     G.weather = {}; G.round++;

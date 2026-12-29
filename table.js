@@ -124,16 +124,16 @@ function debut4(seed) {
   if (X.hote) X.pl.forEach((p, i) => { if (p.bot) X.mus[i] = 'ia'; });
 }
 function mull4(s = [], last) {
-  X.ms = s; popup(`<h3>Tu peux changer 2 cartes</h3><p>${X.duo ? `Ton allié : <b>${esc(X.pl[(X.me + 2) % 4].nom)}</b>. ` : ''}Touche celles que tu veux remettre dans ton deck.</p><div class="grid">${X.G.p[X.me].hand.map(c => card(c.k, { cls: s.includes(c.u) ? 'sel' : '', at: `data-m4="${c.u}"` })).join('')}</div><div id="mi" style="max-width:480px;min-height:60px">${last ? `<strong>${C[last].nom}</strong>${desc(last)}` : ''}</div><button class="btn red" data-t4="mullok">${s.length ? `Changer ${s.length} carte${s.length > 1 ? 's' : ''}` : 'Garder ma main'}</button>`);
+  X.ms = s; popup(`<h3>Tu peux changer 2 cartes</h3><p>${X.duo ? `Ton allié : <b>${esc(X.pl[(X.me + 2) % 4].nom)}</b>. ` : ''}Touche celles que tu veux ${X.G.p[X.me].type === 'spectre' ? 'envoyer dans ta défausse (passif Spectre)' : 'remettre dans ton deck'}.</p><div class="grid">${X.G.p[X.me].hand.map(c => card(c.k, { cls: s.includes(c.u) ? 'sel' : '', at: `data-m4="${c.u}"` })).join('')}</div><div id="mi" style="max-width:480px;min-height:60px">${last ? `<strong>${C[last].nom}</strong>${desc(last)}` : ''}</div><button class="btn red" data-t4="mullok">${s.length ? `Changer ${s.length} carte${s.length > 1 ? 's' : ''}` : 'Garder ma main'}</button>`);
 }
 const attente4 = noms => { if (X?.mull && X.envoye) popup(`<h3>On attend encore</h3><p>${noms.map(esc).join(', ')}</p>`); };
 function recuMull(i, us) {
   if (!X.mull || X.mus[i]) return; X.mus[i] = us.filter(Number.isInteger).slice(0, 2);
   const r = X.pl.filter((_, k) => !X.mus[k]).map(p => p.nom); if (r.length) { Net.send?.({ t: 'attente', noms: r }); return attente4(r); }
   // les ordinateurs changent leurs cartes les plus faibles
-  const all = X.pl.map((p, k) => X.mus[k] !== 'ia' ? X.mus[k] : X.G.p[k].hand.filter(c => !C[c.k].spe && C[c.k].pow <= 3 && !C[c.k].ab).slice(0, 2).map(c => c.u)); if (X.net) Net.send({ t: 'mulls', all }); finMull(all);
+  const all = X.pl.map((p, k) => X.mus[k] !== 'ia' ? X.mus[k] : choixMull(X.G, k)); if (X.net) Net.send({ t: 'mulls', all }); finMull(all);
 }
-function finMull(all) { if (!X.mull) return; all.forEach((us, i) => E.mulligan(X.G, i, us)); X.mull = false; shut(); draw4(); titre4('Manche 1', X.duo ? '2 manches pour gagner' : '3 / 2 / 1 / 0 points'); tourne(); }
+function finMull(all) { if (!X.mull) return; all.forEach((us, i) => E.mulligan(X.G, i, us)); X.mull = false; shut(); draw4(); say(X.G.ev); X.G.ev = []; titre4('Manche 1', X.duo ? '2 manches pour gagner' : '3 / 2 / 1 / 0 points'); tourne(); }
 // ---- déroulement : une file de messages, traités un par un après les animations ----
 function file4(m) { X.q.push(m); tourne(); }
 async function tourne() {
@@ -166,7 +166,7 @@ function tableau(L) { return `<div class="class4">${L.map(([rg, i, a, b]) => `<d
 const ordre = r => [0, 1, 2, 3].sort((a, b) => r[a] - r[b]), RG = ['1er', '2e', '3e', '4e'];
 function finManche4() {
   const G = X.G; X.pause = true; M4.endRound(G); const e = G.ev.find(e => e.t === 'round'), me = X.me, bien = e.gagne[me]; snd(bien ? 'win' : 'lose');
-  const pas = e.pas.filter(x => x.t !== 'tresor' || x.i === me).map(x => { const n = x.k && C[x.k].nom, q = x.i === me ? 'Toi' : esc(G.p[x.i].nom), ty = T[x.t] ? x.t : 'n'; return `<div class="pasl" style="--c:var(--${ty})"><img src="${im(x.k ? C[x.k].id : LEAD[G.p[x.i].lead].id, 'webp')}" alt=""><p><b>${q} :</b> ${{ plante: `${n} reste sur le terrain.`, eau: '+1 carte pour avoir gagné.', feu: `brûle ${n} dans la main ${x.vs === me ? 'que tu tenais' : 'de ' + esc(G.p[x.vs ?? 0].nom)}.`, tresor: '+1 carte grâce à Trésor.', automate: `${n} revient en main.`, combat: 'la rangée Contact commence en rage.' }[x.t]}</p></div>`; }).join('');
+  const pas = e.pas.filter(x => x.t !== 'tresor' || x.i === me).map(x => { const n = x.k && C[x.k].nom, q = x.i === me ? 'Toi' : esc(G.p[x.i].nom), ty = T[x.t] ? x.t : 'n'; return `<div class="pasl" style="--c:var(--${ty})"><img src="${im(x.k ? C[x.k].id : LEAD[G.p[x.i].lead].id, 'webp')}" alt=""><p><b>${q} :</b> ${{ plante: `${n} reste sur le terrain.`, eau: '+1 carte pour avoir gagné.', feu: `brûle ${n} dans la main ${x.vs === me ? 'que tu tenais' : 'de ' + esc(G.p[x.vs ?? 0].nom)}.`, tresor: '+1 carte grâce à Trésor.', automate: `${n} revient en main.`, appel: `Illusion, ${x.n} ${n} de plus.`, revenant: `${n} revient d’entre les morts.`, combat: 'la rangée Contact commence en rage.' }[x.t]}</p></div>`; }).join('');
   if (G.over) return fin4();
   const moiEq = me % 2, h = G.duo ? `<h2>${e.w < 0 ? 'Manche nulle' : e.w === moiEq ? 'Manche gagnée !' : 'Manche perdue'}</h2><p class="gros">${e.q[moiEq]} à ${e.q[1 - moiEq]}</p>${tableau([me, (me + 2) % 4, (me + 1) % 4, (me + 3) % 4].map(i => ['', i, '', e.s[i]]))}` : `<h2>${RG[e.rang[me]]} de la manche</h2>${tableau(ordre(e.rang).map(i => [RG[e.rang[i]], i, `${e.s[i]} de puissance`, `+${e.pts[i]}`]))}<p><b>Total :</b> ${ordre(G.p.map(p => -p.pts)).map(i => `${esc(G.p[i].nom)} ${G.p[i].pts}`).join(', ')}</p>`;
   popup(`${h}${pas}<button class="btn red" data-t4="suite">Manche suivante</button>`); const id = X.id; X.tm = setTimeout(() => X?.id === id && X.pause && suite4(), 25000);

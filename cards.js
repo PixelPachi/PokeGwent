@@ -27,12 +27,12 @@ const RAW = `
 255|Poussifeu|3|c|feu||||0
 256|Galifeu|5|c|feu combat|255|||0
 257|Braségali|7|c|feu combat|256|duel||0
-607|Funécire|2|s|feu||||0
-608|Mélancolux|4|s|feu|607|poison||0
-609|Lugulabre|6|s|feu|608|vengeur||0
+607|Funécire|2|s|feu spectre||||0
+608|Mélancolux|4|s|feu spectre|607|poison||0
+609|Lugulabre|6|s|feu spectre|608|vengeur||0
 935|Charbambin|3|s|feu||||0
 936|Carmadura|6|d|feu|935|tir||0
-937|Malvalame|6|c|feu|935|duel||0
+937|Malvalame|6|c|feu spectre|935|duel||0
 721|Volcanion|10|c|feu eau||heros||0
 146|Sulfura|10|d|feu||heros||0
 244|Entei|10|c|feu||heros||0
@@ -102,8 +102,8 @@ const RAW = `
 253|Massko|5|d|plante|252|||0
 254|Jungko|7|d|plante|253|tir||0
 275|Tengalice|5|s|plante||pillage||0
-708|Brocélôme|3|c|plante||||0
-709|Desséliande|6|c|plante|708|vengeur||0
+708|Brocélôme|3|c|plante spectre||||0
+709|Desséliande|6|c|plante spectre|708|vengeur||0
 492|Shaymin|10|s|plante||heros||0
 640|Viridium|10|c|plante combat||heros||0
 172|Pichu|2|c|elek|||2|2
@@ -155,9 +155,9 @@ const RAW = `
 706|Muplodocus|8|s|dragon|705|rempart||0
 714|Sonistrelle|3|d|dragon||espion||1
 715|Bruyverne|7|d|dragon|714|||0
-885|Fantyrm|2|d|dragon||horde|3|3
-886|Dispareptil|5|d|dragon|885|||0
-887|Lanssorien|8|d|dragon|886|tir||0
+885|Fantyrm|2|d|dragon spectre||horde|3|3
+886|Dispareptil|5|d|dragon spectre|885|||0
+887|Lanssorien|8|d|dragon spectre|886|tir||0
 621|Drakkarmin|6|c|dragon||||1
 780|Draïeul|6|s|dragon||moral||0
 610|Coupenotte|3|c|dragon||||0
@@ -227,7 +227,7 @@ const RAW = `
 742|Bombydou|3|d|fee||charme|2|1
 743|Rubombelle|6|d|fee|742|soin||0
 764|Guérilande|4|s|fee||soin||1
-778|Mimiqui|3|c|fee||copie||0
+778|Mimiqui|3|c|fee spectre||copie||0
 184|Azumarill|7|c|eau fee|183|duel||0
 546|Doudouvet|3|d|plante fee||espion||1
 547|Farfaduvet|6|d|plante fee|546|||0
@@ -262,7 +262,37 @@ const RAW = `
 233|Porygon2|5|d|n|137|rempart||0
 474|Porygon-Z|7|d|n|233|pillage||0
 151|Mew|7|s|n||heros||0
-150|Mewtwo|15|d|n||heros||0`;
+150|Mewtwo|15|d|n||heros||0
+92|Fantominus|3|d|spectre||||1
+93|Spectrum|6|d|spectre|92|poison||1
+94|Ectoplasma|8|d|spectre|93|berceuse||0
+622|Gringolem|5|s|spectre||||1
+623|Golemastoc|8|s|spectre|622|rempart||0
+679|Monorpale|5|c|spectre||||1
+680|Dimoclès|6|c|spectre|679|hantise||1
+681|Exagide|8|c|spectre|680|duel||0
+355|Skelénox|4|s|spectre||offrande||1
+356|Téraclope|5|s|spectre|355|hantise||1
+477|Noctunoir|9|s|spectre|356|offrande||0
+353|Polichombr|4|d|spectre||cortege|3|2
+354|Branette|7|d|spectre|353|poison||0
+200|Feuforêve|4|d|spectre||hantise||1
+429|Magirêve|6|d|spectre|200|hantise||0
+425|Baudrive|4|d|spectre||revenant||1
+426|Grodrive|7|d|spectre|425|explose||0
+562|Tutafeh|4|s|spectre||revenant||1
+563|Tutankafer|7|s|spectre|562|soin||0
+971|Toutombe|5|c|spectre||cortege|3|3
+972|Tomberro|7|c|spectre|971|vengeur||0
+592|Viskuse|4|s|eau spectre||cortege|3|1
+593|Moyade|7|s|eau spectre|592|hantise||0
+10238|Zorua de Hisui|3|d|n spectre||appel|3|0
+10239|Zoroark de Hisui|6|d|n spectre|10238|copie||0
+302|Ténéfix|4|c|spectre||espion||1
+10007|Giratina Originel|10|c|spectre||heros||0
+898|Sylveroy|10|d|spectre||heros||0
+1025|Pêchaminus|10|s|spectre||heros||0
+`;
 
 const C = {};                       // toutes les cartes, par clé
 for (const l of RAW.trim().split('\n')) {
@@ -324,6 +354,11 @@ const AB = {
   cri:    ['Cri de guerre', 'Fait entrer en rage tous les berserkers de sa rangée.'],
   charme: ['Charme', 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp avec toute sa puissance.'],
   voix:   ['Voix Enjôleuse', 'Donne un cœur à tous les Pokémon de la rangée d’en face. Au 2e cœur, ils rejoignent ton camp.'],
+  hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +3 (sauf un Légendaire).'],
+  cortege:['Cortège', 'Sa puissance est multipliée par ses semblables dans ta défausse : ×2 avec un, ×3 avec deux.'],
+  revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
+  appel:  ['Illusion', 'Quand il rejoint ta défausse, même en fin de manche, toutes ses copies de ton deck arrivent sur le terrain.'],
+  offrande:['Offrande', 'Envoie 3 Pokémon de ton deck dans ta défausse, d’abord ceux qui y ont un pouvoir : Revenant, Illusion, Hantise ou Cortège.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 const T = {
@@ -333,6 +368,7 @@ const T = {
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
   combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. Quand tu perds une manche, ta rangée Contact commence la suivante en rage.' },
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
+  spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Leaders : fx = effet lu par le moteur, row = rangée doublée. Le 1er de chaque type est offert,
@@ -356,6 +392,9 @@ const LEAD = {
   xerneas:  { id: 716, t: 'fee', nom: 'Xerneas', pw: 'Géo-Contrôle', fx: 'coeurs', txt: 'Donne un cœur au Pokémon le plus puissant de chaque rangée adverse.' },
   magearna: { id: 801, t: 'fee', nom: 'Magearna', pw: 'Cœur d’Âme', fx: 'ame', txt: 'Un Pokémon adverse de puissance 6 ou moins rejoint aussitôt ton camp (sauf un Légendaire).' },
   diancie: { id: 719, t: 'fee', nom: 'Diancie', pw: 'Orage Adamantin', fx: 'diamant', txt: 'Tes 3 Pokémon les plus puissants gagnent +2 et un bouclier : il annule la prochaine attaque qui les vise.' },
+  lunala:   { id: 792, t: 'spectre', nom: 'Lunala', pw: 'Rayon Spectral', fx: 'rayon', txt: 'Ranime les 2 Pokémon les plus puissants de ta défausse parmi ceux de puissance 5 ou moins.' },
+  spectreval:{ id: 897, t: 'spectre', nom: 'Spectreval', pw: 'Chevauchée Funèbre', fx: 'funebre', txt: 'Défausse 2 Pokémon de ta main (d’abord ceux qui ont un pouvoir de défausse, puis les plus faibles), et pioche 3 cartes.' },
+  hoopa:    { id: 720, t: 'spectre', nom: 'Hoopa', pw: 'TrouDimensionnel', fx: 'trou', txt: 'Envoie 3 Pokémon de ton deck dans ta défausse, puis pioche 1 carte.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'ascension', clear: 1, txt: 'Dissipe les météos et double la puissance de ton Pokémon le plus puissant (+15 au maximum, sauf un Légendaire).' },
   giratina: { id: 487, t: 'dragon', nom: 'Giratina', pw: 'Revenant', fx: 'vol', txt: 'Ranime de ton côté un Pokémon de la défausse adverse (sauf un Légendaire).' },
   kyurem:   { id: 646, t: 'dragon', nom: 'Kyurem', pw: 'Ère Glaciaire', fx: 'gel', txt: 'Déclenche la Grêle et le Brouillard en même temps.' }
@@ -387,10 +426,14 @@ const FOES = [
   { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' },
   { nom: 'Fleuriste Lila', t: 'fee', lead: 'diancie', lv: 3, dk: 2, img: 282, dit: 'Fais attention, mes Pokémon plaisent beaucoup.' },
   { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
-  { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' }
+  { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' },
+  // d : numéro du portrait, quand il ne suit pas l'ordre du chemin
+  { nom: 'Fossoyeur Edmond', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, boss: 1, dit: 'Chez moi, rien ne reste enterré bien longtemps.' },
+  { nom: 'Médium Séraphine', d: 55, t: 'spectre', lead: 'lunala', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Ils me disent que tu vas perdre.' },
+  { nom: 'Comte Valdemar', d: 56, t: 'spectre', lead: 'spectreval', lv: 3, dk: 3, img: 94, boss: 1, dit: 'Entre. Mes invités ne repartent jamais.' }
 ];
 // dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
-const DRS = [...FOES, { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
+const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
   { nom: 'Boulanger Firmin', t: 'feu', lead: 'hooh', lv: 1, dk: 0, img: 58 },
   { nom: 'Meunière Églantine', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 189 },
   { nom: 'Matelot Yvon', t: 'eau', lead: 'kyogre', lv: 2, dk: 1, img: 72 },
@@ -417,15 +460,19 @@ const DRS = [...FOES, { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
   { nom: 'Danseuse Colombe', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282, boss: 1 },
   { nom: 'Bûcheron Grégoire', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 389 },
   { nom: 'Lutteuse Berthe', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 115 },
-  { nom: 'Chevalière Solène', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 3, img: 612 }
+  { nom: 'Chevalière Solène', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 3, img: 612 },
+  ...FOES.filter(f => f.d),
+  { nom: 'Veuve Ophélie', t: 'fee', lead: 'magearna', lv: 2, dk: 0, img: 778 }
 ];
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
+// neuf : étape ajoutée avec le type Spectre
 // v0 : place de l'étape dans la première version, qui en comptait 13 (pour les parties déjà commencées)
 const DUOS = [
   { nom: 'Le marché du village', f: [0, 1], v0: 0, dit: 'Léo et Paul défendent la place du marché.' },
   { nom: 'Le vieux moulin', f: [27, 28], dit: 'Elle fait la farine, il fait le pain. Ils partagent aussi les victoires.' },
   { nom: 'La fête du port', f: [2, 3], v0: 1, dit: 'L’eau et le feu font spectacle commun.' },
   { nom: 'Le phare dans la tempête', f: [29, 30], dit: 'Quand Nora allume la foudre, Yvon lâche les vagues.' },
+  { nom: 'Le cimetière dans la brume', f: [54, 57], dk: 0, neuf: 1, dit: 'Edmond creuse, Ophélie pleure. Et sous la terre, ça gratte.' },
   { nom: 'L’embuscade', f: [31, 32], dit: 'Margot vous distrait. Gaspard vide vos poches.' },
   { nom: 'La tour de garde', f: [4, 5], v0: 2, dit: 'Hugo a branché toute la garnison de Major Bob.' },
   { nom: 'Les jardins clos', f: [6, 7], v0: 3, dit: 'Ici, tout ce qui pousse obéit à Erika.' },
@@ -447,6 +494,7 @@ const DUOS = [
   { nom: 'L’observatoire', f: [41, 42], dit: 'Votre défaite est déjà écrite dans les étoiles.' },
   { nom: 'Le tournoi des lices', f: [53, 20], dit: 'Solène a choisi Bastien comme champion.' },
   { nom: 'Le bal des fées', f: [23, 24], dk: 2, v0: 11, dit: 'Gardez vos Pokémon près de vous.' },
+  { nom: 'Le manoir hanté', f: [56, 55], neuf: 1, dit: 'Le comte vous attendait. Depuis trois cents ans.' },
   { nom: 'La salle du trône', f: [45, 46], dit: 'Le roi frappe, la reine décide.' },
   { nom: 'Le sommet', f: [18, 17], v0: 12, dit: 'Red vous attend. Peter est revenu l’aider.' }
 ];
