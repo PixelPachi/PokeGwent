@@ -14,7 +14,7 @@ const FX = {
   },
   // l'adversaire montre sa carte en grand avant de la poser
   async reveal(k, vite = 1, qui = '') {
-    const d = C[k], e = this.add(card(k, { tag: 'div' }) + (d.spe ? `<p>${d.txt}</p>` : d.ab ? `<p>${AB[d.ab][0]} : ${AB[d.ab][1]}</p>` : '') + (qui ? `<p>${qui}</p>` : ''), 'revele'), ms = (d.ab || d.spe ? 1700 : 950) * vite;
+    const d = C[k], e = this.add(card(k, { tag: 'div' }) + (d.spe ? `<p>${d.txt}</p>` : d.ab ? `<p>${AB[d.ab][0]} : ${abTxt(d)}</p>` : '') + (qui ? `<p>${qui}</p>` : ''), 'revele'), ms = (d.ab || d.spe ? 1700 : 950) * vite;
     this.go(e, [{ opacity: 0, transform: 'translate(-50%,-120%) rotateY(180deg)' }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .2 }, { opacity: 1, transform: 'translate(-50%,-50%)', offset: .88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.35)' }], ms); await wait(ms - 80);
   },
   shake(n = 9) { document.querySelector('.board')?.animate([0, 1, -1, .7, -.6, .3, 0].map(x => ({ transform: `translate(${x * n}px,${-x * n * .6}px)` })), 420); },

@@ -120,8 +120,8 @@ const RAW = `
 179|Wattouat|3|s|elek||||1
 180|Lainergie|5|s|elek|179|||1
 181|Pharamp|7|s|elek|180|moral||0
-311|Posipi|3|d|elek||lien||1
-312|Négapi|3|d|elek||lien||1
+311|Posipi|3|d|elek||lien|2|1
+312|Négapi|3|d|elek||lien|2|1
 417|Pachirisu|4|c|elek||espion||1
 587|Emolga|5|d|elek||espion||0
 403|Lixy|4|c|elek||||0
@@ -468,6 +468,8 @@ const AB = {
   voile:  ['Voile de brume', 'En arrivant, il déclenche le Brouillard. S’il y en a déjà, tu pioches 1 carte.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
+// texte du pouvoir d'une carte : Posipi et Négapi comptent l'un pour l'autre
+const abTxt = d => d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance est multipliée par le nombre de Posipi et de Négapi dans la rangée, lui compris.' : AB[d.ab][1];
 const T = {
   feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
