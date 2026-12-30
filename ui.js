@@ -24,7 +24,7 @@ const IC = {
   enfoui: sv('<path d="M2 9h20M12 12v8M8 16l4 4 4-4"/><path d="M5 5h.1M10 4h.1M16 5h.1"/>'), mouvant: sv('<path d="M12 12a2 2 0 1 1 2 2 5 5 0 1 1 3-6M12 12a6 6 0 0 0 9 5"/><path d="M3 20h18"/>'), seisme: sv('<path d="M2 12h4l2-6 4 13 3-9 2 4h5"/>'), fouille: sv('<path d="M14 4l6 6-3 3-6-6zM13 9L4 18l2 2 9-9"/><path d="M14 20h7"/>'),
   ponte: sv('<ellipse cx="8" cy="15" rx="4" ry="5"/><ellipse cx="16" cy="13" rx="4" ry="5"/><path d="M12 6V3M9 5l1-2M15 5l-1-2"/>'), cocon: sv('<path d="M12 2v4"/><ellipse cx="12" cy="14" rx="5" ry="8"/><path d="M7.5 11h9M7 15h10M8.5 19h7"/>'), nuee: sv('<circle cx="6" cy="8" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="18" cy="11" r="2"/><circle cx="9" cy="14" r="2"/><circle cx="16" cy="18" r="2"/>'),
   ordre: sv('<path d="M5 9h4l6-4v14l-6-4H5z"/><path d="M18 9a4 4 0 0 1 0 6"/>'), rocher: sv('<path d="M3 20l4-9 5-4 6 5 3 8z"/><path d="M12 7l1 6 5-1M7 11l6 2-2 7"/>'), eboulement: sv('<path d="M3 21L14 4"/><circle cx="13" cy="13" r="3"/><circle cx="18" cy="7" r="2"/><circle cx="18" cy="18" r="2.5"/>'),
-  ralli: sv('<circle cx="7" cy="8" r="3"/><path d="M2 20c0-4 2-6 5-6s5 2 5 6"/><path d="M14 11h7M18 8l3 3-3 3"/>'), trio: sv('<path d="M6 3c8 3 11 9 11 9s-3 6-11 9"/><path d="M6 3v18M2 12h19M18 9l3 3-3 3"/>'),
+  tetegel: sv('<rect x="5" y="3" width="14" height="11" rx="1"/><path d="M13 3l-2 4 3 2-2 5M8 14v4a4 4 0 0 0 8 0v-4"/>'), ralli: sv('<circle cx="7" cy="8" r="3"/><path d="M2 20c0-4 2-6 5-6s5 2 5 6"/><path d="M14 11h7M18 8l3 3-3 3"/>'), trio: sv('<path d="M6 3c8 3 11 9 11 9s-3 6-11 9"/><path d="M6 3v18M2 12h19M18 9l3 3-3 3"/>'),
   fossile: sv('<path d="M12 12a2 2 0 1 1-2-2 4 4 0 1 1-4 4 6 6 0 1 1 7 6"/><path d="M4 4h.1M20 4h.1"/>'), fermete: sv('<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8 12h8"/>'), sediment: sv('<path d="M3 18h18M5 14h14M7 10h10M9 6h6"/>'),
   revanche: sv('<path d="M4 4l10 10M14 9l-5 5M4 4v5M4 4h5"/><path d="M20 12a8 8 0 0 1-13 6M7 22v-4h4"/>'), elan: sv('<path d="M3 7h9M3 12h6M3 17h9"/><path d="M12 5l8 7-8 7"/>'),
   paresse: sv('<path d="M4 7h7l-7 8h7"/><path d="M14 4h6l-6 7h6"/><path d="M3 20h18"/>'), terrier: sv('<path d="M2 20h5a5 5 0 0 1 10 0h5"/><path d="M12 11V3M9 6l3-3 3 3"/>'), voile: sv('<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'),
@@ -106,7 +106,7 @@ const src = d => im(d.spe ? d.k : d.id, 'webp');
 const tyc = d => { const ty = d.t.filter(t => t !== 'n'); return `--c:var(--${ty[0] || 'n'});${ty[1] ? `--c2:var(--${ty[1]});` : ''}`; };
 function card(k, o = {}) {
   const d = C[k], f = o.rg ? d.rage[o.rg - 1] : d, pw = o.pw ?? f.pow, g = o.tag || 'button';
-  return `<${g} class="${['card', d.evo && !aSuite.has(k) && 'fin', d.spe && 'spe', d.hero && 'hero', 'o-' + (d.t.find(t => t !== 'n') || 'n'), o.rg && 'enr', o.cls].filter(Boolean).join(' ')}" style="${tyc(d)}${o.st || ''}" data-k="${k}" ${o.at || ''} aria-label="${f.nom}${o.rg ? ', enragé' : ''}${d.spe ? '' : ', puissance ' + pw}"><img src="${im(d.spe ? d.k : f.id, 'webp')}" alt="" draggable="false">${d.spe ? '' : `<span class="pw ${pw > f.pow ? 'up' : pw < f.pow ? 'dn' : ''}">${pw}</span>`}<span class="ics">${d.spe ? '' : `<i class="ic r">${IC[d.row]}</i>`}${d.ab ? `<i class="ic a">${IC[d.ab]}</i>` : ''}${d.evo ? `<i class="ic e">${IC.evo}</i>` : ''}</span>${o.mk || ''}${o.co ? `<span class="co" title="Porte un cœur">${IC.charme}</span>` : ''}${o.qt ? `<span class="qt">${o.qt}</span>` : ''}<span class="nm">${f.nom}</span></${g}>`;
+  return `<${g} class="${['card', d.evo && !aSuite.has(k) && 'fin', d.spe && 'spe', d.hero && 'hero', 'o-' + (d.t.find(t => t !== 'n') || 'n'), o.rg && d.ab !== 'tetegel' && 'enr', o.cls].filter(Boolean).join(' ')}" style="${tyc(d)}${o.st || ''}" data-k="${k}" ${o.at || ''} aria-label="${f.nom}${o.rg && d.ab !== 'tetegel' ? ', enragé' : ''}${d.spe ? '' : ', puissance ' + pw}"><img src="${im(d.spe ? d.k : f.id, 'webp')}" alt="" draggable="false">${d.spe ? '' : `<span class="pw ${pw > f.pow ? 'up' : pw < f.pow ? 'dn' : ''}">${pw}</span>`}<span class="ics">${d.spe ? '' : `<i class="ic r">${IC[d.row]}</i>`}${d.ab ? `<i class="ic a">${IC[d.ab]}</i>` : ''}${d.evo ? `<i class="ic e">${IC.evo}</i>` : ''}</span>${o.mk || ''}${o.co ? `<span class="co" title="Porte un cœur">${IC.charme}</span>` : ''}${o.qt ? `<span class="qt">${o.qt}</span>` : ''}<span class="nm">${f.nom}</span></${g}>`;
 }
 // marques des passifs et des pouvoirs de leader sur une carte posée : classe d'habillage et pastilles
 const marques = c => [[c.rac, 'rac', IC.rac, 'Resté de la manche d’avant'], [c.rv, 'rac', IC.revenant, 'Déjà revenu une fois'], [c.e, 'stat', '+' + c.e, 'Bonus du passif Électrik'], [c.bo, 'bou', IC.bo, 'Bouclier'], [c.ch, 'ch', IC.charme, 'Charmé'], [c.gl, 'gel', IC.gel, 'Gelé : aucun bonus'], [c.ec, 'ec', '<b>' + c.ec + '</b>', 'Cocon : cartes à jouer avant l’éclosion'], [c.do, 'do', '<b>' + c.do + '</b>', 'Doses de poison : K.O. à 3'], [c.fu, 'fu', '<b>' + c.fu + '</b>', 'Prescience : cartes à jouer avant l’attaque'], [c.ar, 'arm', '<b>' + c.ar + '</b>', 'Armure restante'], [c.ca, 'cache', IC.embuscade, 'Caché : ton adversaire ne le voit pas']].filter(m => m[0]);
@@ -443,6 +443,7 @@ function say(ev) {
     if (e.t === 'vent') out.push(`Passif Vol : ${n} gagne +2`);
     if (e.t === 'aspire') out.push(`Poison dévoré : +${e.n}`);
     if (e.t === 'jeton') out.push(e.k === 'larve' ? `${e.U.length} Larve${e.U.length > 1 ? 's éclosent' : ' éclot'} !` : 'Un Rocher se dresse');
+    if (e.t === 'degel') { out.push(`La glace de ${n} se brise : ${C[e.k].rage[0].nom} !`); snd('evo'); setTimeout(cri, 900, C[e.k].rage[0].id, .4); }
     if (e.t === 'ralli') out.push(`${n} appelle ${C[e.k2].nom} !`);
     if (e.t === 'trio') { out.push('Brindibou et Efflèche appellent Archéduc !'); snd('evo'); }
     if (e.t === 'eclot') { out.push(`${n} éclot : ${C[e.k2].nom} !`); snd('evo'); }
@@ -625,7 +626,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 45;
+const VERSION = 46;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && cnt(d.cards).ok;

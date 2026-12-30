@@ -541,6 +541,14 @@ const RAW = `
 925|Famignol|6|c|n|924|nuee||0
 722|Brindibou|3|d|plante vol||trio|2|0
 723|Efflèche|5|d|plante vol||trio|2|0
+86|Otaria|3|s|eau|||2|0
+87|Lamantine|8|s|eau glace|86|rempart||0
+974|Piétacé|3|c|glace|||2|0
+975|Balbalèze|10|c|glace|974|duel||0
+875|Bekaglaçon|5|c|glace||tetegel|2|0
+837|Charbi|3|c|roche||rocher|2|0
+838|Wagomine|6|d|roche feu|837|sediment||0
+839|Monthracite|10|d|roche feu|838|eboulement||0
 `;
 
 const C = {};                       // toutes les cartes, par clé
@@ -560,7 +568,8 @@ const RAGE = {
   56: [[57, 'Colossinge', 12], [979, 'Courrousinge', 17]], 447: [[448, 'Lucario', 14]], 759: [[760, 'Chelours', 15]], 739: [[740, 'Crabominable', 14]],
   674: [[675, 'Pandarbare', 14]], 453: [[454, 'Coatox', 14]], 296: [[297, 'Hariyama', 14]], 216: [[217, 'Ursaring', 12], [10272, 'Ursaking Lune Vermeille', 17]]
 };
-for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
+RAGE[875] = [[10185, 'Bekaglaçon Tête Dégel', 10]];   // lui ne s'enrage pas : c'est une attaque qui le fait changer (tetegel)
+for (const k in RAGE) if (C[k]) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, pow }));
 // Exemplaires autorisés quand la ligne n'en donne pas : 3 pour une première forme qui peut évoluer
 // (2 si elle a une capacité, 1 si c'est un espion), 2 pour une forme du milieu sans capacité, 1 pour tout le reste.
 {
@@ -571,7 +580,7 @@ for (const k in RAGE) C[k].rage = RAGE[k].map(([id, nom, pow]) => ({ id, nom, po
 const EVO = { 126: 240, 171: 170, 183: 298, 186: 61, 400: 399, 189: 188, 286: 285, 315: 406, 275: 274, 841: 840, 865: 10166, 113: 440, 39: 174, 289: 288, 295: 294, 202: 360, 185: 438, 124: 238 };
 for (const k in EVO) if (C[EVO[k]]) C[k].evo = String(EVO[k]);
 // Ralliement : ces petits Pokémon sans pouvoir en appellent un autre (comme les recrues du Gwent)
-const RALLI = { 37: 58, 349: 129, 54: 79, 69: 43, 309: 311, 403: 179, 66: 532, 307: 296, 173: 175, 209: 303, 682: 868, 92: 200, 607: 425, 574: 96, 95: 74, 88: 109, 27: 104, 167: 165, 610: 443, 633: 570, 246: 551, 374: 436, 613: 220, 300: 52, 240: 218, 60: 186, 399: 19, 273: 722, 293: 56, 338: 337, 363: 220, 298: 39 };
+const RALLI = { 37: 58, 349: 129, 54: 79, 69: 43, 309: 311, 403: 179, 66: 532, 307: 296, 173: 175, 209: 303, 682: 868, 92: 200, 607: 425, 574: 96, 95: 74, 88: 109, 27: 104, 167: 165, 610: 443, 633: 570, 246: 551, 374: 436, 613: 220, 300: 52, 240: 218, 60: 186, 399: 19, 273: 722, 293: 56, 338: 337, 363: 220, 298: 39, 86: 363, 974: 361 };
 for (const k in RALLI) if (C[k] && C[RALLI[k]] && !C[k].ab) { C[k].ab = 'ralli'; C[k].ral = String(RALLI[k]); }
 // Neutres pensés pour certains types : jouables partout, mais bien meilleurs là
 const AMI = { 335: ['feu'], 52: ['eau'], 53: ['eau'], 400: ['eau'], 287: ['plante'], 289: ['plante'], 263: ['elek'], 264: ['elek'], 216: ['combat'], 295: ['combat'], 300: ['fee'], 301: ['fee'], 206: ['spectre'], 982: ['spectre'], 351: ['glace', 'dragon'], 234: ['dragon'], 10238: ['spectre'], 10239: ['spectre'], 39: ['fee'], 40: ['fee'], 759: ['combat'], 780: ['dragon'], 396: ['vol'], 397: ['vol'], 398: ['vol'], 163: ['vol'], 164: ['vol'], 333: ['vol'],
@@ -661,6 +670,7 @@ const AB = {
   cocon:  ['Cocon', 'À la 2e carte que tu joues ensuite, il éclot : son évolution arrive directement de ton deck. S’il n’y en a pas, il gagne +3.'],
   nuee:   ['Nuée', 'Gagne +1 pour 2 autres Pokémon sur ton terrain, Larves comprises.'],
   ordre:  ['Appel d’Ordre', 'Tes autres Pokémon de puissance 4 ou moins gagnent +2, Larves comprises.'],
+  tetegel:['Tête de Gel', 'La première fois qu’on l’attaque, en duel ou autrement, sa glace se brise : il ne subit rien et passe en Tête Dégel (10).'],
   ralli:  ['Ralliement', 'Appelle sur ton terrain le Pokémon indiqué sur sa carte, depuis ton deck ou sinon ta main.'],
   trio:   ['Archers réunis', 'Quand Brindibou et Efflèche sont tous les deux sur ton terrain, Archéduc (8) les rejoint et tire : 3 dégâts au Pokémon adverse le plus puissant. Un seul Archéduc à la fois.'],
   rocher: ['Rocher', 'Dresse un Rocher (3) à côté de lui.'],
