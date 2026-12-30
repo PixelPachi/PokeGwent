@@ -94,7 +94,7 @@ let touche1 = false; for (const t of ['pointerup', 'keydown']) addEventListener(
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (touche1) ac.resume().catch(() => {}); });
 function snd(k) {
   if (!S.snd) return; try { const ac = audio(), t = ac.currentTime;
-    for (const [f, d, l] of { play: [[330, 0, .09]], ko: [[180, 0, .2], [110, .08, .25]], evo: [[440, 0, .1], [554, .09, .1], [740, .18, .22]], win: [[523, 0, .12], [659, .12, .12], [784, .24, .3]], lose: [[330, 0, .18], [262, .18, .35]], lead: [[262, 0, .3], [392, 0, .3], [523, .1, .35]] }[k] || []) {
+    for (const [f, d, l] of { play: [[330, 0, .09]], ko: [[180, 0, .2], [110, .08, .25]], evo: [[440, 0, .1], [554, .09, .1], [740, .18, .22]], win: [[523, 0, .12], [659, .12, .12], [784, .24, .3]], lose: [[330, 0, .18], [262, .18, .35]], lead: [[262, 0, .3], [392, 0, .3], [523, .1, .35]], roc: [[95, 0, .22], [62, .09, .3], [80, .2, .2], [48, .28, .45]], glace: [[1500, 0, .09], [2100, .06, .1], [1250, .13, .16]], metal: [[880, 0, .12], [1320, .01, .22]], eau: [[420, 0, .1], [620, .07, .12]] }[k] || []) {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.12, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + l); o.connect(g).connect(ac.destination); o.start(t + d); o.stop(t + d + l); }
   } catch {}
 }
@@ -403,6 +403,8 @@ function resume() { const z = S.duel; if (!z) return home(); D = { G: z.G, me: 0
 function next() { const G = D.G, id = D.id; if (G.fin) return setTimeout(() => D?.id === id && endRound(), 1100); if (G.over || G.turn === D.me || D.ctx.net) return; setTimeout(() => { if (D?.id === id && !G.fin && G.turn !== D.me) doAct(aiMove(G, D.ctx.lv)); }, 800); }
 const Z = () => D || X;     // duel en cours, ou table à quatre
 const nm = i => i === Z().me ? 'Tu' : Z().G.p[i].nom, vb = (i, a, b) => `${nm(i)} ${i === Z().me ? a : b}`;
+// perte réelle d'un Pokémon touché. Les dégâts passent avant les boosts : doublé, il perd le double
+const perte = e => e.vr == null ? ` : −${e.n}` : e.pv ? '' : e.ko ? ` : −${e.vr}` : !e.vr ? ', sans effet visible' : ` : −${e.vr}` + (e.vr > e.n && e.vr % e.n === 0 ? ` (${e.n}, ${e.vr === 2 * e.n ? 'doublé' : '×' + e.vr / e.n} par son boost)` : '');
 function say(ev) {
   const moi = Z().me; for (const e of ev) { if (e.t === 'ko' && e.i !== moi) st('ko'); if (e.i === moi && e.t === 'evo') { st('evo'); if (C[e.de].evo) st('evo3'); } if (e.i === moi && e.t === 'pillage') st('pil'); if (e.i === moi && e.t === 'rage') st('rage'); if (e.i === moi && e.t === 'charme') st('charme'); }
   const out = [];
@@ -411,7 +413,7 @@ function say(ev) {
     if (e.t === 'play' && e.i !== toi && ev.some(x => x.t === 'cache')) { out.push(`${nm(e.i)} pose une carte cachée…`); continue; }
     if (e.t === 'play') Z().log.unshift(vb(e.i, 'joues', 'joue') + ' ' + n);
     if (e.t === 'pass') out.push(e.vide ? vb(e.i, 'n’as plus de cartes', 'n’a plus de cartes') : vb(e.i, 'passes', 'passe'));
-    if (e.t === 'tir') { const m = `${e.futur ? 'La prescience de ' : ''}${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom} : −${e.n}`; e.lead ? Z().log.unshift(m) : out.push(m); }
+    if (e.t === 'tir') { const m = `${e.futur ? 'La prescience de ' : ''}${e.lead ? LEAD[Z().G.p[e.i].lead].pw : n} touche ${C[e.k2].nom}${perte(e)}`; e.lead ? Z().log.unshift(m) : out.push(m); }
     if (e.t === 'duel') out.push(`Duel : ${n} contre ${C[e.k2].nom} !`);
     if (e.t === 'poison') out.push(`${C[e.k2].nom} est empoisonné`);
     if (e.t === 'gel' && !e.rg) out.push(`${C[e.k2].nom} est gelé !`); else if (e.t === 'gel' && ev.find(x => x.t === 'gel') === e) out.push(`La rangée ${ROW[e.rg]} gèle !`);
@@ -425,7 +427,7 @@ function say(ev) {
     if (e.t === 'cauchemar' && ev.find(x => x.t === 'cauchemar') === e) out.push(`La rangée ${ROW[e.rg]} s’endort…`);
     if (e.t === 'temps') out.push(`${e.ca ? 'La carte cachée' : n} retourne sous le deck`);
     if (e.t === 'echange') out.push(`Échange : ${C[e.k2].nom} contre ${n} !`);
-    if (e.t === 'telek') { if (!e.vent) out.push(`${n} déplace ${C[e.k2].nom}${e.rg ? ' en ' + ROW[e.rg] : ''} : −${e.n}`); else if (ev.find(x => x.vent) === e) out.push(`La rangée est soufflée vers ${ROW[e.rg]} !`); }
+    if (e.t === 'telek') { if (!e.vent) out.push(`${n} déplace ${C[e.k2].nom}${e.rg ? ' en ' + ROW[e.rg] : ''}${perte(e)}`); else if (ev.find(x => x.vent) === e) out.push(`La rangée est soufflée vers ${ROW[e.rg]} !`); }
     if (e.t === 'premo') out.push(`Passif Psy : ${n} était attendu, −5`);
     if (e.t === 'distord') out.push(`Distorsion en ${ROW[e.rg]} : les faibles deviennent forts !`);
     if (e.t === 'teleport') { out.push(`${n} se téléporte dans ${e.i === toi ? 'ta main' : 'sa main'} !`); snd('evo'); }
@@ -454,7 +456,7 @@ function say(ev) {
     if (e.t === 'terrier') { out.push(`${n} creuse et ressort sur le terrain !`); snd('evo'); }
     if (e.t === 'alerte') out.push(e.n ? `${n} : il grêle déjà, 1 carte piochée` : `${n} déclenche la Grêle !`);
     if (e.t === 'berceuse') out.push(`${C[e.k2].nom} s’endort…`);
-    if (e.t === 'pillage') out.push(`${n} vole 2 à ${C[e.k2].nom}`);
+    if (e.t === 'pillage') out.push(`${n} pille ${C[e.k2].nom}${perte(e)}`);
     if (e.t === 'copie') out.push(`${n} imite le plus fort !`);
     if (e.t === 'rage') out.push(`${e.n > 1 ? C[e.k].rage[e.n - 2].nom : n} enrage : ${C[e.k].rage[e.n - 1].nom} !`);
     if (e.t === 'evo') { out.push(`${C[e.de].nom} évolue en ${n} !`); snd('evo'); }
@@ -626,7 +628,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 46;
+const VERSION = 47;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && cnt(d.cards).ok;

@@ -50,7 +50,7 @@ const E = {
   // n doses de poison pour le Pokémon c du joueur i. par : celui qui empoisonne ; à la 3e dose, K.O. (contagion : passif Poison)
   dose(G, i, c, n, par) {
     if (C[c.k].hero || c.ca || !RS.some(r => G.p[i].rows[r].includes(c)) || E.pare(G, i, c)) return;
-    n = Math.min(n, 3 - (c.do || 0)); c.do = (c.do || 0) + n; c.b -= 2 * n; G.ev.push({ t: 'dose', i, to: c.u, k: c.k, n: c.do }); if (c.do < 3 && E.base(c) + c.b + (c.e || 0) > 0) return;
+    n = Math.min(n, 3 - (c.do || 0)); c.do = (c.do || 0) + n; const R = RS.find(r => G.p[i].rows[r].includes(c)), av = E.rowPow(G, i, R)[c.u]; c.b -= 2 * n; G.ev.push({ t: 'dose', i, to: c.u, k: c.k, n: c.do, vr: av - E.rowPow(G, i, R)[c.u] }); if (c.do < 3 && E.base(c) + c.b + (c.e || 0) > 0) return;
     const r = RS.find(r => G.p[i].rows[r].includes(c)), L = G.p[i].rows[r].filter(o => o !== c && !C[o.k].hero); E.kill(G, i, r, c.u);
     if (par?.type === 'poison' && !par.venin && par.deck.length) { par.venin = 1; par.hand.push(par.deck.shift()); G.ev.push({ t: 'venin', i }); }
     if (par?.type === 'poison' && L.length) { G.ev.push({ t: 'contagion', i, rg: r }); for (const o of L) E.dose(G, i, o, 1, par); }
@@ -128,7 +128,12 @@ const E = {
   // le plus puissant (hors Légendaire) dans ces rangées du joueur i : {c, r, v} ou null
   best(G, i, rows = RS) { let o = null; for (const r of rows) { const P = E.rowPow(G, i, r); for (const c of G.p[i].rows[r]) if (!C[c.k].hero && !c.ca && (!o || P[c.u] > o.v)) o = { c, r, v: P[c.u] }; } return o; },
   // inflige n dégâts ; K.O. à 0
-  hit(G, i, t, n) { if (E.pare(G, i, t.c)) return; const ar = Math.min(n, t.c.ar || 0); if (ar) { t.c.ar -= ar; n -= ar; if (!n) return; } t.c.b -= n; if (E.base(t.c) + t.c.b + (t.c.e || 0) <= 0) E.kill(G, i, t.r, t.c.u); },
+  // et note dans l'événement la vraie perte à l'écran (vr) : un Pokémon doublé perd le double. pv : paré, ko : mis K.O.
+  hit(G, i, t, n) {
+    const e = G.ev.findLast(e => e.to === t.c.u || e.t === 'seisme' && e.o === i), L = G.p[i].rows[t.r], v = E.rowPow(G, i, t.r)[t.c.u], P = E.frappe(G, i, t, n), ici = L.includes(t.c), vr = v - (ici ? E.rowPow(G, i, t.r)[t.c.u] : 0);
+    if (!e) return; if (e.t === 'seisme') return void (e.L ||= []).push([t.c.u, vr]); e.vr = vr; if (P) e.pv = 1; if (!ici) e.ko = 1;
+  },
+  frappe(G, i, t, n) { if (E.pare(G, i, t.c)) return true; const ar = Math.min(n, t.c.ar || 0); if (ar) { t.c.ar -= ar; n -= ar; if (!n) return; } t.c.b -= n; if (E.base(t.c) + t.c.b + (t.c.e || 0) <= 0) E.kill(G, i, t.r, t.c.u); },
   // capacités qui visent l'adversaire dès la pose
   strike(G, i, c) {
     if (C[c.k].ab === 'triple') {
@@ -150,10 +155,10 @@ const E = {
     }
     if (d.ab === 'dard') E.dose(G, o, t.c, 1, G.p[i]);
     if (d.ab === 'gaz') for (const x of G.p[o].rows[R].filter(x => !C[x.k].hero && !x.ca)) E.dose(G, o, x, 1, G.p[i]);
-    if (d.ab === 'choc') { const n = 2 + 3 * (t.c.do || 0); G.ev.push({ ...ev, t: 'tir', n }); E.hit(G, o, t, n); }
+    if (d.ab === 'choc') { const n = 2 + 3 * (t.c.do || 0); G.ev.push({ ...ev, t: 'tir', n, an: 'choc' }); E.hit(G, o, t, n); }
     if (d.ab === 'seisme') { G.ev.push({ t: 'seisme', i, k: c.k, rg: R, o }); for (const x of G.p[o].rows[R].filter(x => !C[x.k].hero && !x.ca && !C[x.k].t.includes('vol') && !C[x.k].prevu?.includes('vol'))) E.hit(G, o, { c: x, r: R }, 2); }
-    if (d.ab === 'eboulement') { const n = 1 + G.p[i].rows[R].length; G.ev.push({ ...ev, t: 'tir', n }); E.hit(G, o, t, n); }
-    if (d.ab === 'pillage') { G.ev.push(ev); c.b += 2; E.hit(G, o, t, 2); }
+    if (d.ab === 'eboulement') { const n = 1 + G.p[i].rows[R].length; G.ev.push({ ...ev, t: 'tir', n, an: 'eboulement' }); E.hit(G, o, t, n); }
+    if (d.ab === 'pillage') { G.ev.push({ ...ev, n: 2 }); c.b += 2; E.hit(G, o, t, 2); }
     if (d.ab === 'duel') { const v = E.rowPow(G, i, R)[c.u]; G.ev.push(ev); if (v >= t.v) E.kill(G, o, t.r, t.c.u); if (v <= t.v) E.kill(G, i, R, c.u); }
   },
   // pose un Pokémon sur le terrain et applique sa capacité
@@ -222,7 +227,7 @@ const E = {
       if (p.type === 'tenebres') { c.b -= 1; const H = q.hand.filter(x => !(p.vu || []).includes(x.u)); if (H.length) { const x = H[Math.floor(E.rnd(G) * H.length)]; (p.vu ||= []).push(x.u); G.ev.push({ t: 'vu', i, o: 1 - i, k: x.k }); } }
     }
     if (d.ab === 'offrande') { const L = E.creuse(G, i, 3); if (L.length) G.ev.push({ t: 'offrande', i, k: c.k, n: L.length, L: L.map(o => o.k) }); }
-    if (d.ab === 'ralli') { const z = p.deck.some(o => o.k === d.ral) ? p.deck : p.hand, x = z.findIndex(o => o.k === d.ral); if (x >= 0) { const [o] = z.splice(x, 1); G.ev.push({ t: 'ralli', i, k: c.k, k2: o.k }); E.put(G, i, o); } }
+    if (d.ab === 'ralli') { const z = p.deck.some(o => o.k === d.ral) ? p.deck : p.hand, x = z.findIndex(o => o.k === d.ral); if (x >= 0) { const [o] = z.splice(x, 1); G.ev.push({ t: 'ralli', i, k: c.k, k2: o.k, from: c.u, to2: o.u }); E.put(G, i, o); } }
     if (d.ab === 'trio') { const L = RS.flatMap(r => p.rows[r]).map(o => o.k); if (L.includes('722') && L.includes('723') && !L.includes('archeduc')) { const o = { u: G.uid++, k: 'archeduc', b: 0, st: [] }; G.ev.push({ t: 'trio', i, k: o.k, u: o.u }); E.put(G, i, o); } }
     if (d.ab === 'horde' && !quiet) {
       let n = 0;
