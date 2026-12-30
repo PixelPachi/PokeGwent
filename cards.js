@@ -298,8 +298,8 @@ const RAW = `
 828|Roublenard|6|d|tenebres|827|racket||1
 197|Noctali|6|d|tenebres|133|embuscade||1
 359|Absol|7|c|tenebres||embuscade||1
-246|Embrylex|3|c|tenebres|||2|2
-247|Ymphect|5|c|tenebres|246|rempart||1
+246|Embrylex|3|c|roche|||2|2
+247|Ymphect|5|c|roche|246|rempart||0
 248|Tyranocif|9|c|tenebres|247|tempete||0
 551|Mascaïman|3|d|tenebres||embuscade|2|2
 552|Escroco|5|d|tenebres|551|||1
@@ -312,9 +312,9 @@ const RAW = `
 629|Vostourno|3|s|tenebres||vengeur|2|1
 630|Vaututrice|6|s|tenebres|629|vengeur||0
 1003|Dinglu|10|c|tenebres||heros||0
-95|Onix|4|c|acier|||2|2
+95|Onix|4|c|roche|||2|1
 208|Steelix|10|c|acier|95|armure||0
-123|Insécateur|5|c|acier||pillage||1
+123|Insécateur|5|c|insecte||pillage||1
 212|Cizayox|9|c|acier|123|tir||0
 227|Airmure|7|d|acier||armure||1
 304|Galekid|3|c|acier||armure|2|2
@@ -333,7 +333,7 @@ const RAW = `
 410|Dinoclier|4|c|acier||forge|1|1
 411|Bastiodon|8|c|acier|410|rempart||0
 968|Ferdeter|7|d|acier||royal||1
-999|Mordudor|2|s|acier||tresor||1
+999|Mordudor|2|s|spectre||tresor||1
 1000|Gromago|9|s|acier|999|pillage||0
 823|Corvaillus|9|d|acier|822|armure||0
 385|Jirachi|10|s|acier||heros||0
@@ -698,6 +698,7 @@ const T = {
 };
 // Doubles types officiels : la carte va aussi dans ces decks. Les types pas encore dans le jeu sont déjà prévus :
 // dès qu'ils sont ajoutés à T, leurs cartes les rejoignent toutes seules (en attendant, ils sont dans c.prevu)
+// Un Pokémon ne va que dans les decks de ses types officiels, même si son évolution a un autre type (Onix n'est pas Acier)
 const DOUBLE = {
   elek: '940 941',
   feu: '322 323',
@@ -706,7 +707,7 @@ const DOUBLE = {
   plante: '597 598 898 345 346',
   eau: '400 79 80 278 279 138 139 140 141',
   fee: '39 40',
-  spectre: '999 1000 292',
+  spectre: '1000 292',
   tenebres: '275 302 559 560 658 962 452',
   acier: '303 395 624 625 679 680 681 707 777 884 957 958 959 983 1018 530 205',
   dragon: '10007 10023',
@@ -714,8 +715,8 @@ const DOUBLE = {
   vol: '177 178 6 123 130 146 149 176 189 198 227 334 357 373 425 426 430 468 587 629 630 701 714 715 823 41 42 169 207 12 165 166 193 469 291 415 416',
   poison: '1 2 3 43 44 45 69 70 71 72 73 92 93 94 315 407 453 848 849 1025 13 14 15 167 168',
   sol: '95 208 220 221 246 247 329 330 389 443 444 445 473 551 552 553 622 623 1003 34 290 74 75 76',
-  roche: '95 219 246 247 248 304 305 306 410 411 703 142 213',
-  insecte: '123 212 214 742 743 451'
+  roche: '219 248 304 305 306 410 411 703 142 213',
+  insecte: '212 214 742 743 451'
 };
 for (const t of BIENTOT) delete T[t];
 for (const t in DOUBLE) for (const k of DOUBLE[t].split(' ')) { const c = C[k]; if (!c) continue; if (t === 'n') c.t.unshift('n'); else if (T[t]) c.t.push(t); else (c.prevu ||= []).push(t); }

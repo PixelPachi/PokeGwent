@@ -51,6 +51,10 @@ function migre(o) {
     const v = c.v8 ? 6 : c.v7 ? 5 : c.v6 ? 4 : c.v5 ? 3 : c.v4 ? 2 : c.v3 ? 1 : c.v2 ? 0 : -1, L = DUOS.flatMap((d, i) => (v < 0 ? d.v0 != null : (d.neuf || 0) <= v) ? i : []);
     c.step = c.step > 0 ? L[Math.min(L.length, c.step) - 1] + 1 : 0; c.v2 = c.v3 = c.v4 = c.v5 = c.v6 = c.v7 = c.v8 = 1; c.v9 = +!BIENTOT.length;
   }
+  // decks enregistrés : on retire les cartes qui n'ont plus le droit d'y être, et on complète avec les meilleures cartes disponibles
+  const range = (d, t, P) => { const X = Object.keys(d).filter(k => !C[k] || !inType(k, t)); if (!X.length) return; for (const k of X) delete d[k]; let n = 0; for (const k in d) if (!C[k].spe) n += d[k]; const A = autoDeck(t, P); for (const [L, K] of [[A, Object.keys(A)], [P, Object.keys(P)]]) for (const k of K) while (!C[k].spe && n < MIN_U && (d[k] || 0) < L[k]) { d[k] = (d[k] || 0) + 1; n++; } };
+  for (const z of [o, c]) for (const t in z?.decks || {}) if (T[t] && z.decks[t]) range(z.decks[t], t, Object.fromEntries(Object.entries(z.own || {}).filter(([k, n]) => n && C[k] && inType(k, t))));
+  for (const z of o.free || []) if (T[z.t] && z.cards) range(z.cards, z.t, pool(z.t, 3));
   return o;
 }
 migre(S);
@@ -621,7 +625,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 44;
+const VERSION = 45;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && cnt(d.cards).ok;
