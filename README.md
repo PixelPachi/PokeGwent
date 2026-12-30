@@ -12,6 +12,7 @@ Jouer : https://pixelpachi.github.io/PokeGwent/
 | `engine.js` | Règles du jeu, decks automatiques, récompenses et ordinateur |
 | `ui.js` | Écrans, plateau et commandes |
 | `fx.js` | Animations |
+| `icones.js` | Icônes des capacités et des rangées (game-icons.net, licence CC BY 3.0, voir `licences/`) |
 | `net.js` | Duel à deux (PeerJS) |
 | `style.css` | Apparence |
 | `img1.js` à `img17.js` | Illustrations |

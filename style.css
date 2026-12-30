@@ -415,3 +415,6 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .row.fertile{box-shadow:inset 0 0 0 2px #d8a05a,inset 0 0 30px 5px #9c5f2280}
 /* Roche et Insecte */
 .m-ec{background:#a58a2a;color:#fff}.m-ec b{font-size:.8em;line-height:1}
+
+/* icônes game-icons.net : pleines et détaillées, elles remplissent mieux leur pastille */
+.ic{padding:calc(var(--h)*.014)}.cards .ic{padding:calc(var(--h)*.02)}.bande .ic{padding:2px}.eff .ri,.box .eff .ri,.sheet .ri,.ri.a{padding:3px}.regs .ri{padding:6px}
