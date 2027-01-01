@@ -494,7 +494,8 @@ const duType = t => t === 'n' ? c => !c.spe && c.t.includes('n') && c.k !== '150
 // victoire : 3 cartes du type joué et 2 autres (ou 2 et 1 pour une défaite en ligne). rare : la première est au moins Épique
 function rewards(t, n = 5, rare = false) { const a = Math.ceil(n / 2), out = []; for (let i = 0; i < n; i++) out.push(i < a ? tire(duType(t), !i && rare ? 2 : 0) : tire(c => !duType(t)(c))); return out; }
 // paquet de la boutique : 5 cartes du type, dont au moins une Rare
-const paquet = t => Array.from({ length: 5 }, (_, i) => tire(duType(t), i === 4 ? 1 : 0));
+const dePaq = t => PAQS[t] ? c => c.paq === t : duType(t);
+const paquet = t => Array.from({ length: 5 }, (_, i) => tire(dePaq(t), i === 4 ? 1 : 0));
 
 // ---- Adversaire ordinateur ----
 // lv 1 à 3 : plus le niveau est bas, plus il se trompe.
@@ -610,4 +611,4 @@ function aiEssai(P) {   // un tour d'essais : chaque coup candidat, avec la mêm
 // le coup de départ garde un petit avantage : on n'en change que si un autre fait nettement mieux
 const aiChoix = P => { const m = P.s.map((x, k) => x / P.n + (k ? 0 : .02)); return P.M[m.indexOf(Math.max(...m))]; };
 function aiMaitre(G, n = 12) { const P = aiPlan(G); if (!P) return aiMove(G, 3); for (let x = 0; x < n; x++) aiEssai(P); return aiChoix(P); }
-if (typeof module !== 'undefined') module.exports = { poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
+if (typeof module !== 'undefined') module.exports = { dePaq, poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };

@@ -50,13 +50,13 @@ const secousse = (f, d) => FX.on && $('#ouv .scene')?.animate(Array.from({ lengt
 
 // ---- le sachet ----
 function ouvre(t) {
-  if (S.or < ECUS.paquet) return; S.or -= ECUS.paquet; const L = tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b)); save(); shut();
+  if (S.or < ECUS.paquet) return; if (!dispoB(t)) { finPaq(); shut(); shop(); return toast('Ce booster n’est plus en vente aujourd’hui'); } S.or -= ECUS.paquet; const L = tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b)); save(); shut();
   for (const r of L) if (r.sh) new Image().src = `shiny/${imSh(C[r.k])}.webp`;
   const best = L[4], coul = getComputedStyle(document.documentElement).getPropertyValue('--' + t).trim() || '#c8ad7a', i = im('sachet_' + t, 'webp'); O = { t, L, i: -1, p: 0, ph: 'sac', coul, lum: colR(best) };
   // ligne de déchirure irrégulière, la même pour les deux morceaux
   const Z = Array.from({ length: 27 }, (_, n) => [n / 26 * 100, 9 + (n % 2 ? .55 : -.55) + (Math.random() - .5) * .7]), ligne = Z.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(2)}%`);
   O.bas = `polygon(${ligne.join(',')},102% 102%,-2% 102%)`; O.haut = `polygon(-2% -2%,102% -2%,${[...ligne].reverse().join(',')})`;
-  $('#ouv')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="ouv" class="o2" role="dialog" aria-modal="true" aria-label="Ouverture du booster ${nomPaq(t)}" style="--c:var(--${t});--lum:${O.lum}"><canvas aria-hidden="true"></canvas><div class="scene"><div class="arrive"><div class="flotte"><div class="tilt">${sachet(t, 'grand')}</div></div></div><p class="guide"><i></i>Glisse de gauche à droite</p></div><div class="acts"><button class="btn lite" data-x="ouvrir">Ouvrir</button></div></div>`);
+  $('#ouv')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="ouv" class="o2" role="dialog" aria-modal="true" aria-label="Ouverture : ${titreB(t)}" style="--c:var(--${t});--lum:${O.lum}"><canvas aria-hidden="true"></canvas><div class="scene"><div class="arrive"><div class="flotte"><div class="tilt">${sachet(t, 'grand')}</div></div></div><p class="guide"><i></i>Glisse de gauche à droite</p></div><div class="acts"><button class="btn lite" data-x="ouvrir">Ouvrir</button></div></div>`);
   const s = $('#ouv .sachet'); s.insertAdjacentHTML('beforeend', `<div class="fuite"></div>${i ? `<i class="reflet" style="-webkit-mask-image:url(${i});mask-image:url(${i})"></i>` : ''}`);
   document.body.classList.add('fige'); PA.start(); souffle(.5, 900, 200, .12);
   setTimeout(() => { if (O?.ph !== 'sac') return; const [x, y, b] = milieu(s); PA.jet(x, y + b.height / 2, 26, { c: ['#fff', O.coul], v: 200, a: -1.57, ev: 2.8, l: .7 }); vibre(15); }, 480);
@@ -114,7 +114,7 @@ function suite() {
 }
 function bilanPaq() {
   const { L, t } = O, best = L[L.length - 1]; O.i = 99; O.ph = 'fin'; $('#ouv').dataset.ra = ''; notes([[523, 0, .14], [659, .1, .14], [784, .2, .3]]);
-  $$('#ouv > :not(canvas)').forEach(e => e.remove()); $('#ouv').insertAdjacentHTML('beforeend', `<div class="bilp"><h2>Booster ${nomPaq(t)}</h2><div class="grid">${[...L].reverse().map((r, i) => `<div class="finale ${r === best && grosse(r) ? 'star' : ''}" style="--i:${i}">${r.neuf ? '<em class="neuve">Nouveau</em>' : ''}${gainHtml(r, 0)}</div>`).join('')}</div><div id="rwi">Touche une carte pour lire son effet.</div>${gainsTxt(0, L)}<div class="acts"><button class="btn red" data-x="paqok:${t}" ${S.or < ECUS.paquet ? 'disabled' : ''}>Encore un ${nEcu(ECUS.paquet)}</button><button class="btn lite" data-x="finp">Terminé</button></div>${bourse()}</div>`);
+  $$('#ouv > :not(canvas)').forEach(e => e.remove()); $('#ouv').insertAdjacentHTML('beforeend', `<div class="bilp"><h2>${titreB(t)}</h2><div class="grid">${[...L].reverse().map((r, i) => `<div class="finale ${r === best && grosse(r) ? 'star' : ''}" style="--i:${i}">${r.neuf ? '<em class="neuve">Nouveau</em>' : ''}${gainHtml(r, 0)}</div>`).join('')}</div><div id="rwi">Touche une carte pour lire son effet.</div>${gainsTxt(0, L)}<div class="acts"><button class="btn red" data-x="paqok:${t}" ${S.or < ECUS.paquet ? 'disabled' : ''}>Encore un ${nEcu(ECUS.paquet)}</button><button class="btn lite" data-x="finp">Terminé</button></div>${bourse()}</div>`);
   if (grosse(best)) setTimeout(() => { const e = $('#ouv .star'); if (e) { const [x, y] = milieu(e); PA.jet(x, y, 50, { c: ['#fff', colR(best)], v: 320, l: 1.1 }); } }, 450);
 }
 function finPaq() { O = null; $('#ouv')?.remove(); document.body.classList.remove('fige'); if ($('.paqs')) reshop(); }

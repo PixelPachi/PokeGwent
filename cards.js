@@ -944,6 +944,21 @@ const DUOS = [
 // ---- rareté : Légendaire, Épique (dernière évolution), Rare (avec un pouvoir) ou Normal ----
 const RARES = ['normal', 'rare', 'epique', 'legendaire'], RNOM = { normal: 'Normal', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
 { const suite = new Set(Object.values(C).map(c => c.evo).filter(Boolean)); for (const c of Object.values(C)) c.rar = c.hero ? 'legendaire' : c.evo && !suite.has(c.k) ? 'epique' : c.ab || c.spe ? 'rare' : 'normal'; }
+// ---- les 5 boosters permanents : chaque carte du jeu est dans un seul d'entre eux, et une famille d'évolutions n'est jamais séparée ----
+const PAQS = {
+  forge: { nom: 'La Forge ardente', t: ['feu', 'acier', 'roche'], img: 6, spe: ['danse', 'explo'] },
+  terres: { nom: 'Terres lointaines', t: ['eau', 'glace', 'vol', 'sol'], img: 130, spe: ['grele', 'sable'] },
+  foret: { nom: 'Le Bois enchanté', t: ['plante', 'insecte', 'fee'], img: 3, spe: ['attrait', 'zenith'] },
+  minuit: { nom: 'La Nuit maudite', t: ['spectre', 'tenebres', 'psy', 'poison'], img: 94, spe: ['rite', 'brume', 'distorsion'] },
+  arene: { nom: 'L’Arène royale', t: ['combat', 'elek', 'dragon', 'n'], img: 149, spe: ['hydromel', 'rappel', 'main', 'verrou'] }
+};
+{ const V = Object.values(C), P = {}, r = k => P[k] === k ? k : (P[k] = r(P[k])), lie = (a, b) => { if (C[a] && C[b]) P[r(a)] = r(b); }; for (const c of V) P[c.k] = c.k;
+  for (const c of V) { if (c.evo) lie(c.k, c.evo); if (c.ral) lie(c.k, c.ral); if (c.grp) for (const x of V) if (x.grp === c.grp) lie(x.k, c.k); } lie('722', '723');
+  const F = {}, nb = Object.fromEntries(Object.keys(PAQS).map(k => [k, 0])), pose = (g, k) => { for (const c of g) c.paq = k; nb[k] += g.length; }, de = t => Object.keys(PAQS).find(k => PAQS[k].t.includes(t)), min = L => L.reduce((a, b) => nb[b] < nb[a] ? b : a), reste = [];
+  for (const k in PAQS) for (const s of PAQS[k].spe) pose([C[s]], k); for (const c of V) if (!c.spe) (F[r(c.k)] ??= []).push(c);
+  // une famille suit le type qu'elle a le plus ; Évoli et les siens vont à l'Arène, et les Normal complètent les boosters les moins remplis
+  for (const g of Object.values(F)) { const o = {}; for (const c of g) { const t = c.t.find(t => t !== 'n') || 'n'; o[t] = (o[t] || 0) + 1; } const t = Object.keys(o).sort((a, b) => o[b] - o[a] || (a < b ? -1 : 1))[0]; if (g.some(c => c.k === '133')) pose(g, 'arene'); else if (t === 'n') reste.push(g); else pose(g, de(t)); }
+  for (const g of reste.sort((a, b) => b.length - a.length || a[0].id - b[0].id)) pose(g, min(Object.keys(PAQS))); }
 // chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
 const TAUX = { normal: .62, rare: .28, epique: .09, legendaire: .01 }, TAUX_SHINY = 1 / 200;
 // éclats : ce que rend un exemplaire en trop, et ce que coûte une carte. Ce qui compte, c'est d'avoir un pouvoir
@@ -975,4 +990,4 @@ const STARTER = {
 // plateaux à acheter en plus de ceux des types : { cle: nom }, image plateau_<cle>
 const PLATEAUX = { trone: 'Salle du trône', biblio: 'Bibliothèque magique', armes: 'Salle d’armes', navire: 'Pont pirate', taverne: 'Taverne', camp: 'Camp de voyageurs', cerisiers: 'Jardin de cerisiers', automne: 'Forêt d’automne', oasis: 'Oasis du désert', etoiles: 'Ciel étoilé', antre: 'Antre du dragon', celeste: 'Ruines célestes' };
 const PLRARE = ['etoiles', 'antre', 'celeste'];
-if (typeof module !== 'undefined') module.exports = { STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
+if (typeof module !== 'undefined') module.exports = { PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
