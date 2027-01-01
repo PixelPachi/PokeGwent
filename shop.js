@@ -4,7 +4,8 @@ const ICM = {
   ecu: '<svg class="mo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#8a5a12"/><circle cx="12" cy="12" r="9" fill="#f2c14b"/><path d="M3 12h18" stroke="#8a5a12" stroke-width="2.4"/><circle cx="12" cy="12" r="3.4" fill="#fff3cf" stroke="#8a5a12" stroke-width="2.2"/></svg>',
   eclat: '<svg class="mo" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 20 9 12 23 4 9z" fill="#3aa8d8" stroke="#0d3a55" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 1 9 9l3 14 3-14zM4 9h16" fill="#a9ecff" stroke="#0d3a55" stroke-width="1.2" stroke-linejoin="round"/></svg>'
 };
-const nEcu = n => `<span class="mon">${ICM.ecu}<b>${n}</b></span>`, nEcl = n => `<span class="mon">${ICM.eclat}<b>${n}</b></span>`;
+const mil = n => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+const nEcu = n => `<span class="mon">${ICM.ecu}<b>${mil(n)}</b></span>`, nEcl = n => `<span class="mon">${ICM.eclat}<b>${mil(n)}</b></span>`;
 const bourse = () => `<div class="bourse"><span aria-label="${S.or} écus">${nEcu(S.or)} écus</span><span aria-label="${S.ec} éclats">${nEcl(S.ec)} éclats</span></div>`;
 // ---- collection ----
 const imSh = d => d.spe ? d.k : +d.id;   // clé de l'image shiny d'une carte ou d'une forme
