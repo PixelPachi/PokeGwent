@@ -9,7 +9,7 @@ const FX = {
   // photo du plateau avant le coup : position et image de chaque carte, total de chaque rangée
   snap() { const m = new Map(), s = {}; document.querySelectorAll('.board [data-u]').forEach(e => m.set(+e.dataset.u, { r: e.getBoundingClientRect(), h: e.outerHTML })); document.querySelectorAll('.row').forEach(e => s[e.dataset.side + e.dataset.row] = +e.querySelector('.rh b').textContent); return { m, s }; },
   async splash(p, vite = 1) {
-    const L = LEAD[p.lead], e = this.add(`<img src="${im(L.id, 'webp')}" alt=""><section><div>${L.pw}</div><p>${L.nom} : ${L.txt}</p></section>`, 'splash', `--c:var(--${p.type})`); snd('lead');
+    const L = LEAD[p.lead], e = this.add(`<img src="${imL(p.lead, p.ls)}" alt=""><section><div>${L.pw}</div><p>${L.nom} : ${L.txt}</p></section>`, 'splash', `--c:var(--${p.type})`); snd('lead');
     this.go(e, [{ opacity: 0, transform: 'translate(-60%,-50%) skewY(-3deg)' }, { opacity: 1, transform: 'translate(0,-50%) skewY(-3deg)', offset: .16 }, { opacity: 1, transform: 'translate(1%,-50%) skewY(-3deg)', offset: .86 }, { opacity: 0, transform: 'translate(60%,-50%) skewY(-3deg)' }], 2000 * vite); await wait(1850 * vite);
   },
   // l'adversaire montre sa carte en grand avant de la poser
