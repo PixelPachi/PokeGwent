@@ -945,7 +945,7 @@ const DUOS = [
 const RARES = ['normal', 'rare', 'epique', 'legendaire'], RNOM = { normal: 'Normal', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
 { const suite = new Set(Object.values(C).map(c => c.evo).filter(Boolean)); for (const c of Object.values(C)) c.rar = c.hero ? 'legendaire' : c.evo && !suite.has(c.k) ? 'epique' : c.ab || c.spe ? 'rare' : 'normal'; }
 // chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
-const TAUX = { normal: .5, rare: .33, epique: .14, legendaire: .03 }, TAUX_SHINY = 1 / 200;
+const TAUX = { normal: .62, rare: .28, epique: .09, legendaire: .01 }, TAUX_SHINY = 1 / 200;
 // éclats : ce que rend un exemplaire en trop, et ce que coûte une carte. Ce qui compte, c'est d'avoir un pouvoir
 const DOUBLON = c => c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => c.hero ? 50 : c.ab || c.spe ? 25 : 10;
 // images shiny existantes (shiny/numéro.webp, ou shiny/clé.webp pour les spéciales). Les formes de rage suivent leur carte
