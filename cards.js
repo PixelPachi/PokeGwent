@@ -604,7 +604,7 @@ const SPE = {
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
 
 // jetons : créés en jeu, jamais dans un deck ni dans la collection. Non énumérables, pour rester hors des listes de cartes
-for (const [k, nom, pow, t] of [['larve', 'Larve', 2, 'insecte'], ['rocher', 'Rocher', 3, 'roche']]) Object.defineProperty(C, k, { value: { k, id: k, nom, pow, row: 'c', t: [t], evo: '', ab: '', n: 0, s: 0, hero: false, jeton: true } });
+for (const [k, nom, pow, t] of [['larve', 'Larve', 2, 'insecte'], ['rocher', 'Rocher', 2, 'roche']]) Object.defineProperty(C, k, { value: { k, id: k, nom, pow, row: 'c', t: [t], evo: '', ab: '', n: 0, s: 0, hero: false, jeton: true } });
 
 // Archéduc archer : appelé par Brindibou et Efflèche réunis
 Object.defineProperty(C, 'archeduc', { value: { k: 'archeduc', id: 'archeduc', nom: 'Archéduc', pow: 8, row: 'd', t: ['plante', 'vol'], evo: '', ab: 'tir', n: 0, s: 0, hero: false, jeton: true } });
@@ -639,7 +639,7 @@ const AB = {
   alerte: ['Alerte Neige', 'En arrivant, il déclenche la Grêle. S’il grêle déjà, tu pioches 1 carte.'],
   chasse: ['Chasse-Neige', 'Tant qu’il grêle, il gagne +4, quelle que soit sa rangée.'],
   gel:    ['Gel', 'Gèle le Pokémon adverse le plus puissant de sa rangée (sauf un Légendaire) : jusqu’à la fin de la manche, il ne compte plus que pour sa puissance de base, sans aucun bonus.'],
-  hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +2 (sauf un Légendaire).'],
+  hantise:['Hantise', 'Tant qu’il est dans ta défausse, tes Pokémon de sa rangée gagnent +2, et +1 par Hantise de plus dans cette rangée (sauf un Légendaire).'],
   cortege:['Cortège', 'Sa puissance est multipliée par ses semblables dans ta défausse : ×2 avec un, ×3 avec deux.'],
   revenant:['Revenant', 'La première fois qu’il rejoint ta défausse, même depuis ton deck ou ta main, il revient aussitôt sur le terrain.'],
   appel:  ['Illusion', 'Quand il rejoint ta défausse, même en fin de manche, toutes ses copies de ton deck arrivent sur le terrain.'],
@@ -673,7 +673,7 @@ const AB = {
   tetegel:['Tête de Gel', 'La première fois qu’on l’attaque, en duel ou autrement, sa glace se brise : il ne subit rien et passe en Tête Dégel (10).'],
   ralli:  ['Ralliement', 'Appelle sur ton terrain le Pokémon indiqué sur sa carte, depuis ton deck ou sinon ta main.'],
   trio:   ['Archers réunis', 'Quand Brindibou et Efflèche sont tous les deux sur ton terrain, Archéduc (8) les rejoint et tire : 3 dégâts au Pokémon adverse le plus puissant. Un seul Archéduc à la fois.'],
-  rocher: ['Rocher', 'Dresse un Rocher (3) à côté de lui.'],
+  rocher: ['Rocher', 'Dresse un Rocher (2) à côté de lui.'],
   eboulement:['Éboulement', 'Inflige au plus puissant d’en face 1 dégât, et 1 de plus par Pokémon ou Rocher dans sa propre rangée.'],
   fossile:['Fossile', 'Une fois par duel, s’il est dans ta défausse au début d’une manche, il se réveille et revient sur ton terrain.'],
   fermete:['Fermeté', 'La première fois qu’il devrait être K.O., il tient bon avec 1 de puissance.'],
@@ -690,21 +690,21 @@ const abTxt = d => d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance
 const T = {
   feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },
-  plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain.' },
+  plante: { nom: 'Plante', col: '#2f9145', deep: '#175527', pas: 'À la fin de chaque manche, un de tes Pokémon au hasard reste sur le terrain (sauf un Légendaire).' },
   elek:   { nom: 'Électrik', col: '#c98f00', deep: '#6d4d00', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +5. Ce bonus n’est jamais doublé, mais il peut être affaibli.' },
-  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. À la 2e manche, ta rangée Contact commence en rage. En Contact, un Pokémon enragé ignore la météo.' },
+  combat: { nom: 'Combat', col: '#a02846', deep: '#5a1226', pas: 'Quand un de tes Pokémon est K.O., un berserker de sa rangée entre en rage. À partir de la 2e manche, ta rangée Contact commence en rage. En Contact, un Pokémon enragé ignore la météo.' },
   fee:    { nom: 'Fée', col: '#c2559b', deep: '#6b2152', pas: 'Quand un Pokémon adverse rejoint ton camp, il gagne +2.' },
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
-  psy:    { nom: 'Psy', col: '#c23580', deep: '#561138', pas: 'À chaque manche, le premier Pokémon posé par un adversaire arrive avec 5 de moins : tu l’avais vu venir.' },
+  psy:    { nom: 'Psy', col: '#c23580', deep: '#561138', pas: 'À chaque manche, les 2 premiers Pokémon posés par un adversaire arrivent avec 5 de moins : tu l’avais vu venir.' },
   tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 1 de moins chez l’adversaire, et tu vois une carte de sa main.' },
   acier:  { nom: 'Acier', col: '#7f8fa0', deep: '#3a4652', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +3 et un bouclier, qui annule la prochaine attaque qui le vise.' },
   vol:    { nom: 'Vol', col: '#7ba6bd', deep: '#2f4c5c', pas: 'Tes Pokémon Vol se posent dans la rangée de ton choix. Dans une rangée vide, ils gagnent +2.' },
   poison: { nom: 'Poison', col: '#7d35ad', deep: '#351149', pas: 'Chaque Pokémon Poison que tu poses donne 1 dose au Pokémon adverse le plus puissant. Un K.O. par poison donne 1 dose à toute sa rangée, et le premier de chaque manche te fait piocher 1 carte.' },
-  sol:    { nom: 'Sol', col: '#b5713a', deep: '#573213', pas: 'Au début des manches suivantes, le Pokémon Sol le plus faible de ton deck surgit sur ton terrain avec +2.' },
-  roche:  { nom: 'Roche', col: '#9a8459', deep: '#453a24', pas: 'Quand tu poses un Pokémon Roche dans une rangée sans Rocher, un Rocher (3) s’y dresse. Tes Rochers restent sur le terrain d’une manche à l’autre.' },
+  sol:    { nom: 'Sol', col: '#b5713a', deep: '#573213', pas: 'Au début des manches suivantes, le Pokémon Sol le plus faible de ton deck surgit sur ton terrain avec +4.' },
+  roche:  { nom: 'Roche', col: '#9a8459', deep: '#453a24', pas: 'Quand tu poses un Pokémon Roche dans une rangée sans Rocher, un Rocher (2) s’y dresse. Tes Rochers restent sur le terrain d’une manche à l’autre.' },
   insecte:{ nom: 'Insecte', col: '#8a9a1f', deep: '#3b430c', pas: 'Chaque Pokémon Insecte que tu poses fait éclore une Larve (2) à côté de lui.' },
-  dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
+  dragon: { nom: 'Dragon', col: '#5a4fc4', deep: '#312a7c', pas: 'Le premier Pokémon Dragon que tu poses à chaque manche gagne +3. Tu gagnes les égalités, et tes Pokémon ignorent la météo.' }
 };
 // Doubles types officiels : la carte va aussi dans ces decks. Les types pas encore dans le jeu sont déjà prévus :
 // dès qu'ils sont ajoutés à T, leurs cartes les rejoignent toutes seules (en attendant, ils sont dans c.prevu)
@@ -775,7 +775,7 @@ const LEAD = {
   groudon:  { id: 383, t: 'sol', nom: 'Groudon', pw: 'Lame Pangéenne', fx: 'pangee', txt: 'Inflige 2 dégâts à tous les Pokémon adverses, sauf ceux de type Vol.' },
   demeteros:{ id: 645, t: 'sol', nom: 'Démétéros', pw: 'Terre Fertile', fx: 'fertile', rang: 1, txt: 'Rend une de tes rangées fertile : jusqu’à la fin de la manche, tous ses Pokémon gagnent +1 à chaque carte que tu joues.' },
   zygarde:  { id: 718, t: 'sol', nom: 'Zygarde', pw: 'Rassemblement', fx: 'cellules', txt: 'Ton Pokémon le plus puissant gagne +2 par Pokémon de ton terrain, 14 au maximum.' },
-  regirock: { id: 377, t: 'roche', nom: 'Regirock', pw: 'Muraille', fx: 'muraille', txt: 'Dresse un Rocher (3) dans chacune de tes rangées, et tes Rochers gagnent +1.' },
+  regirock: { id: 377, t: 'roche', nom: 'Regirock', pw: 'Muraille', fx: 'muraille', txt: 'Dresse un Rocher (2) dans chacune de tes rangées, et tes Rochers gagnent +2.' },
   terrakium:{ id: 639, t: 'roche', nom: 'Terrakium', pw: 'Lame Sainte', fx: 'sainte', txt: 'Inflige 5 dégâts au Pokémon le plus puissant de chaque rangée adverse.' },
   amaama:   { id: 805, t: 'roche', nom: 'Ama-Ama', pw: 'Empilement', fx: 'pile', rang: 1, txt: 'Choisis une de tes rangées : chacun de ses Pokémon et Rochers gagne +1 par autre occupant de la rangée, 5 au maximum.' },
   genesect: { id: 649, t: 'insecte', nom: 'Genesect', pw: 'Couvée', fx: 'couvee', txt: 'Fait éclore 2 Larves (2) dans chacune de tes rangées.' },
