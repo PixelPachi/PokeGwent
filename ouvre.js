@@ -137,3 +137,5 @@ addEventListener('pointermove', e => {
   if (!gli || e.pointerId !== gli.id || O.ph !== 'sac') return; const p = Math.max(O.p, Math.min(1, (e.clientX - gli.x) / gli.w)); avance(p); if (p >= .95) { gli = null; rompt(); }
 });
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { if (!gli) return; gli = null; if (O?.ph === 'sac' && O.p > .6) dechire(); else if (O) O.p < .12 && O.ph === 'sac' && avance(0); });
+// sans cela, l'ordinateur prend l'image du sachet pour la déplacer et coupe le geste de déchirure
+addEventListener('dragstart', e => { if (e.target.closest?.('#ouv')) e.preventDefault(); });
