@@ -49,14 +49,15 @@ const onde = (x, y, c, n = 1) => { if (!FX.on) return; for (let i = 0; i < n; i+
 const secousse = (f, d) => FX.on && $('#ouv .scene')?.animate(Array.from({ length: 9 }, (_, i) => ({ transform: i === 8 ? 'none' : `translate(${(Math.random() - .5) * f}px,${(Math.random() - .5) * f}px) rotate(${(Math.random() - .5) * f * .12}deg)` })), { duration: d });
 
 // ---- le sachet ----
-function ouvre(t) {
-  if (S.or < ECUS.paquet) return; if (!dispoB(t)) { finPaq(); shut(); shop(); return toast('Ce booster n’est plus en vente aujourd’hui'); } S.or -= ECUS.paquet; const L = tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b)); save(); shut();
+// nb : boosters ouverts à la suite (1, 5 ou 10). O.L met leurs cartes bout à bout, 5 par booster
+function ouvre(t, nb = 1) {
+  if (![1, 5, 10].includes(nb) || S.or < ECUS.paquet * nb) return; if (!dispoB(t)) { finPaq(); shut(); shop(); return toast('Ce booster n’est plus en vente aujourd’hui'); } S.or -= ECUS.paquet * nb; const L = Array.from({ length: nb }, () => tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b))).flat(); save(); shut();
   for (const r of L) if (r.sh) new Image().src = `shiny/${imSh(C[r.k])}.webp`;
-  const best = L[4], coul = getComputedStyle(document.documentElement).getPropertyValue('--' + t).trim() || '#c8ad7a', i = im('sachet_' + t, 'webp'); O = { t, L, i: -1, p: 0, ph: 'sac', coul, lum: colR(best) };
+  const best = L.reduce((a, b) => rangC(b) > rangC(a) ? b : a), coul = getComputedStyle(document.documentElement).getPropertyValue('--' + t).trim() || '#c8ad7a', i = im('sachet_' + t, 'webp'); O = { t, nb, L, best, i: -1, p: 0, ph: 'sac', coul, lum: colR(best) };
   // ligne de déchirure irrégulière, la même pour les deux morceaux
   const Z = Array.from({ length: 27 }, (_, n) => [n / 26 * 100, 9 + (n % 2 ? .55 : -.55) + (Math.random() - .5) * .7]), ligne = Z.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(2)}%`);
   O.bas = `polygon(${ligne.join(',')},102% 102%,-2% 102%)`; O.haut = `polygon(-2% -2%,102% -2%,${[...ligne].reverse().join(',')})`;
-  $('#ouv')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="ouv" class="o2" role="dialog" aria-modal="true" aria-label="Ouverture : ${titreB(t)}" style="--c:var(--${t});--lum:${O.lum}"><canvas aria-hidden="true"></canvas><div class="scene"><div class="arrive"><div class="flotte"><div class="tilt">${sachet(t, 'grand')}</div></div></div><p class="guide"><i></i>Glisse de gauche à droite</p></div><div class="acts"><button class="btn lite" data-x="ouvrir">Ouvrir</button></div></div>`);
+  $('#ouv')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div id="ouv" class="o2" role="dialog" aria-modal="true" aria-label="Ouverture : ${titreB(t)}" style="--c:var(--${t});--lum:${O.lum}"><canvas aria-hidden="true"></canvas><div class="scene"><div class="arrive"><div class="flotte"><div class="tilt">${nb > 1 ? '<i class="pile p2"></i><i class="pile p1"></i>' : ''}${sachet(t, 'grand')}${nb > 1 ? `<b class="xn">×${nb}</b>` : ''}</div></div></div><p class="guide"><i></i>Glisse de gauche à droite</p></div><div class="acts"><button class="btn lite" data-x="ouvrir">Ouvrir</button></div></div>`);
   const s = $('#ouv .sachet'); s.insertAdjacentHTML('beforeend', `<div class="fuite"></div>${i ? `<i class="reflet" style="-webkit-mask-image:url(${i});mask-image:url(${i})"></i>` : ''}`);
   document.body.classList.add('fige'); PA.start(); souffle(.5, 900, 200, .12);
   setTimeout(() => { if (O?.ph !== 'sac') return; const [x, y, b] = milieu(s); PA.jet(x, y + b.height / 2, 26, { c: ['#fff', O.coul], v: 200, a: -1.57, ev: 2.8, l: .7 }); vibre(15); }, 480);
@@ -77,11 +78,11 @@ function rompt() {
 
 // ---- les cartes ----
 function table() {
-  $('#ouv .scene').innerHTML = '<div class="pose"></div>'; $('#ouv > .acts').outerHTML = `<div class="leg4" aria-live="polite"></div><div class="acts"><button class="btn red" data-x="suiv"></button><button class="btn lite" data-x="toutv">Tout voir</button></div><div class="rang5" aria-hidden="true">${O.L.map(() => '<i></i>').join('')}</div>`;
+  $('#ouv .scene').innerHTML = '<div class="pose"></div>'; $('#ouv > .acts').outerHTML = `<div class="leg4" aria-live="polite"></div><div class="acts"><button class="btn red" data-x="suiv"></button><button class="btn lite" data-x="toutv">Tout voir</button><span class="sauts"><button class="btn" data-x="sautep" aria-label="Passer à la prochaine carte Épique, Légendaire ou shiny">${sv('<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" fill="currentColor"/>')}Épique</button><button class="btn" data-x="sautsh" aria-label="Passer à la prochaine carte shiny">${sv('<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" fill="currentColor"/>')}Shiny</button></span></div><p class="nbo" ${O.nb > 1 ? '' : 'hidden'}></p><div class="rang5" aria-hidden="true"></div>`;
 }
 function montre() {
-  if (!O) return; if (O.i >= O.L.length) return bilanPaq(); const r = O.L[O.i], d = C[r.k], g = grosse(r), n = O.i; O.ph = 'dos';
-  $('#ouv').dataset.ra = g ? '' : d.rar; $('#ouv .pose').innerHTML = `<div class="tas">${O.L.slice(O.i + 1).map((_, i) => `<i style="--n:${i + 1}"></i>`).join('')}</div><button class="rv ra-${d.rar} ${r.sh ? 'gsh' : ''} ${g ? 'attend' : ''}" data-x="suiv" aria-label="Révéler la carte" style="--lu:${colR(r)}"><span class="ray"></span><span class="colonne"></span><span class="tilt"><span class="flip"><span class="fdos"></span><span class="fface">${card(r.k, { tag: 'span', sh: r.sh })}${g ? '<i class="holo"></i>' : ''}</span></span></span></button>`;
+  if (!O) return; if (O.i >= O.L.length) return bilanPaq(); const r = O.L[O.i], d = C[r.k], g = grosse(r), n = O.i; O.ph = 'dos'; rang();
+  $('#ouv').dataset.ra = g ? '' : d.rar; $('#ouv .pose').innerHTML = `<div class="tas">${O.L.slice(O.i + 1, O.i - O.i % 5 + 5).map((_, i) => `<i style="--n:${i + 1}"></i>`).join('')}</div><button class="rv ra-${d.rar} ${r.sh ? 'gsh' : ''} ${g ? 'attend' : ''}" data-x="suiv" aria-label="Révéler la carte" style="--lu:${colR(r)}"><span class="ray"></span><span class="colonne"></span><span class="tilt"><span class="flip"><span class="fdos"></span><span class="fface">${card(r.k, { tag: 'span', sh: r.sh })}${g ? '<i class="holo"></i>' : ''}</span></span></span></button>`;
   $('#ouv .leg4').innerHTML = g ? '<b class="myst">Quelque chose brille…</b><small>Touche la carte</small>' : ''; $('#ouv [data-x=suiv].btn').textContent = g ? 'Révéler' : '…'; souffle(.18, 700, 1800, .1);
   if (!g) setTimeout(() => O?.i === n && retourne(), FX.on ? 300 : 0); else vibre(20);
 }
@@ -102,19 +103,29 @@ function effet(r, e) {
   if (d.hero) { eclair('#ffd76a', 1); onde(x, y, '#ffe9a8', 3); secousse(18, 550); vibre([60, 40, 60, 40, 140]); PA.jet(x, y, 150, { c: ['#fff', '#ffc53d', '#ffe9a8', '#ff9d2e'], v: 680, l: 1.6, s: 3.6 }); PA.jet(x, y, 40, { c: ['#fff', '#ffe9a8'], v: 430, k: 'et', l: 2, s: 5, g: 90 }); setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(() => O?.L[O.i] === r && PA.jet(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .3), 46, { c: ['#ffc53d', '#fff', '#ff9d2e'], v: 300, l: 1.2 }), i * 260); }, 420); titreO('Légendaire !', '#ffc53d'); }
   if (r.sh) { eclair('#aef3ff', 1); onde(x, y, '#aef3ff', 3); PA.jet(x, y, 70, { c: ['#ff9bd2', '#ffe27a', '#9dffb0', '#8fd8ff', '#d3a6ff'], v: 480, k: 'et', l: 1.9, s: 5, g: 40 }); vibre([30, 30, 30, 30, 90]); titreO('Shiny !', '#aef3ff'); }
   const sous = r.ecl ? `En double : ${nEcl('+' + r.ecl)} éclats` : r.neuf ? '<em>Nouvelle carte !</em>' : `${r.n} sur ${d.n} dans ta collection`;
-  $('#ouv .leg4').innerHTML = `<b>${d.nom}</b><span class="ra-${d.rar}">${r.sh ? 'Shiny, ' : ''}${RNOM[d.rar]}</span><small>${sous}</small>`; $('#ouv [data-x=suiv].btn').textContent = O.i + 1 < O.L.length ? `Carte suivante (${O.i + 1} / ${O.L.length})` : 'Voir le résumé';
+  $('#ouv .leg4').innerHTML = `<b>${d.nom}</b><span class="ra-${d.rar}">${r.sh ? 'Shiny, ' : ''}${RNOM[d.rar]}</span><small>${sous}</small>`; $('#ouv [data-x=suiv].btn').textContent = O.i + 1 >= O.L.length ? 'Voir le résumé' : O.i % 5 < 4 ? `Carte suivante (${O.i % 5 + 1} / 5)` : 'Booster suivant';
 }
 function titreO(t, c) { if (!FX.on) return; const e = document.createElement('div'); e.className = 'titreo'; e.textContent = t; e.style.setProperty('--lu', c); $('#ouv').append(e); e.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .16 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.05)', offset: .75 }, { opacity: 0, transform: 'translate(-50%,-90%) scale(1.05)' }], { duration: 1700, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove(); }
+// les 5 emplacements du booster en cours : on n'y touche que si on change de booster, ou après un saut
+const caseO = (z, r) => { z.innerHTML = `<img src="${r.sh ? `shiny/${imSh(C[r.k])}.webp` : src(C[r.k])}" alt="">`; z.style.setProperty('--ra', colR(r)); z.className = 'plein'; };
+function rang(force) {
+  const p = Math.floor(O.i / 5), e = $('#ouv .rang5'); if (!force && O.pq === p) return; O.pq = p; e.innerHTML = '<i></i>'.repeat(5); [...e.children].slice(0, O.i % 5).forEach((z, i) => caseO(z, O.L[p * 5 + i])); $('#ouv .nbo').textContent = `Booster ${p + 1} sur ${O.nb}`;
+}
+// saute à la prochaine carte voulue, ou au résumé s'il n'y en a plus. Les cartes passées sont déjà dans la collection
+function saute(ok) {
+  if (!O || !['dos', 'flip', 'face', 'vol'].includes(O.ph)) return; const la = ['dos', 'flip'].includes(O.ph); if (la && ok(O.L[O.i])) return retourne();
+  const j = O.L.findIndex((r, i) => i > O.i && ok(r)); if (j < 0) return bilanPaq(); $$('#ouv .vole, #ouv .titreo').forEach(e => e.remove()); O.i = j; rang(true); souffle(.25, 600, 3000, .15); montre();
+}
 // bouton ou carte : révèle, ou passe à la suivante
 function suite() {
-  if (!O) return; if (O.ph === 'dos') return grosse(O.L[O.i]) ? retourne() : null; if (O.ph !== 'face') return; const r = O.L[O.i], e = $('#ouv .rv .fface .card'), z = $$('#ouv .rang5 i')[O.i]; O.ph = 'vol';
-  const pose = () => { z.innerHTML = `<img src="${r.sh ? `shiny/${imSh(C[r.k])}.webp` : src(C[r.k])}" alt="">`; z.style.setProperty('--ra', colR(r)); z.className = 'plein'; }, va = () => { if (!O || O.ph !== 'vol') return; O.i++; montre(); };
+  if (!O) return; if (O.ph === 'dos') return grosse(O.L[O.i]) ? retourne() : null; if (O.ph !== 'face') return; const r = O.L[O.i], e = $('#ouv .rv .fface .card'), z = $$('#ouv .rang5 i')[O.i % 5]; O.ph = 'vol';
+  const pose = () => caseO(z, r), va = () => { if (!O || O.ph !== 'vol') return; O.i++; montre(); };
   if (!FX.on) { pose(); return va(); } const a = e.getBoundingClientRect(), b = z.getBoundingClientRect(), f = document.createElement('img'); f.src = e.querySelector('img').src; f.className = 'vole'; f.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; $('#ouv').append(f); $('#ouv .rv').style.visibility = 'hidden'; souffle(.2, 1500, 500, .1);
   f.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width},${b.height / a.height})` }], { duration: 300, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => { f.remove(); if (O) pose(); }; setTimeout(va, 190);
 }
 function bilanPaq() {
-  const { L, t } = O, best = L[L.length - 1]; O.i = 99; O.ph = 'fin'; $('#ouv').dataset.ra = ''; notes([[523, 0, .14], [659, .1, .14], [784, .2, .3]]);
-  $$('#ouv > :not(canvas)').forEach(e => e.remove()); $('#ouv').insertAdjacentHTML('beforeend', `<div class="bilp"><h2>${titreB(t)}</h2><div class="grid">${[...L].reverse().map((r, i) => `<div class="finale ${r === best && grosse(r) ? 'star' : ''}" style="--i:${i}">${r.neuf ? '<em class="neuve">Nouveau</em>' : ''}${gainHtml(r, 0)}</div>`).join('')}</div><div id="rwi">Touche une carte pour lire son effet.</div>${gainsTxt(0, L)}<div class="acts"><button class="btn red" data-x="paqok:${t}" ${S.or < ECUS.paquet ? 'disabled' : ''}>Encore un ${nEcu(ECUS.paquet)}</button><button class="btn lite" data-x="finp">Terminé</button></div>${bourse()}</div>`);
+  const { L, t, nb, best } = O, V = [...L].sort((a, b) => rangC(b) - rangC(a)), neufs = L.filter(r => r.neuf).length, nR = RARES.map(q => [q, L.filter(r => C[r.k].rar === q).length]).reverse().filter(x => x[1]), nS = L.filter(r => r.sh).length; O.i = 99; O.ph = 'fin'; $('#ouv').dataset.ra = ''; notes([[523, 0, .14], [659, .1, .14], [784, .2, .3]]);
+  $$('#ouv > :not(canvas)').forEach(e => e.remove()); $('#ouv').insertAdjacentHTML('beforeend', `<div class="bilp ${nb > 1 ? 'lot' : ''}"><h2>${nb > 1 ? `${nb} boosters : ` : ''}${titreB(t)}</h2>${nb > 1 ? `<p class="taux">${nS ? `<span><i style="background:#aef3ff"></i>${nS} shiny</span>` : ''}${nR.map(([q, n]) => `<span class="ra-${q}"><i></i>${RNOM[q]} ${n}</span>`).join('')}<span>${neufs} nouvelle${neufs > 1 ? 's' : ''}</span></p>` : ''}<div class="grid">${V.map((r, i) => `<div class="finale ${r === best && grosse(r) ? 'star' : ''}" style="--i:${nb > 1 ? Math.min(i, 24) / 2.5 : i}">${r.neuf ? '<em class="neuve">Nouveau</em>' : ''}${gainHtml(r, 0)}</div>`).join('')}</div><div id="rwi">Touche une carte pour lire son effet.</div>${gainsTxt(0, L)}<div class="acts"><button class="btn red" data-x="paqok:${t}:${nb}" ${S.or < ECUS.paquet * nb ? 'disabled' : ''}>Encore ${nb > 1 ? nb : 'un'} ${nEcu(ECUS.paquet * nb)}</button><button class="btn lite" data-x="finp">Terminé</button></div>${bourse()}</div>`);
   if (grosse(best)) setTimeout(() => { const e = $('#ouv .star'); if (e) { const [x, y] = milieu(e); PA.jet(x, y, 50, { c: ['#fff', colR(best)], v: 320, l: 1.1 }); } }, 450);
 }
 function finPaq() { O = null; $('#ouv')?.remove(); document.body.classList.remove('fige'); if ($('.paqs')) reshop(); }

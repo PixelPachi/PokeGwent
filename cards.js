@@ -314,7 +314,7 @@ const RAW = `
 1003|Dinglu|10|c|tenebres||heros||0
 95|Onix|4|c|roche|||2|1
 208|Steelix|10|c|acier|95|armure||0
-123|Insécateur|5|c|insecte||pillage||1
+123|Insécateur|6|c|insecte||pillage||1
 212|Cizayox|9|c|acier|123|tir||0
 227|Airmure|7|d|acier||armure||1
 304|Galekid|3|c|acier||armure|2|2
@@ -403,15 +403,15 @@ const RAW = `
 14|Coconfort|3|d|insecte|13|cocon|2|1
 15|Dardargnan|9|d|insecte|14|nuee||0
 165|Coxy|2|s|insecte||horde|3|2
-166|Coxyclaque|6|s|insecte|165|moral||1
+166|Coxyclaque|7|s|insecte|165|moral||1
 167|Mimigal|3|s|insecte|||2|1
-168|Migalos|8|s|insecte|167|dard||0
-127|Scarabrute|8|c|insecte||duel||1
+168|Migalos|9|s|insecte|167|dard||0
+127|Scarabrute|9|c|insecte||duel||1
 193|Yanma|4|d|insecte||nuee|2|1
 469|Yanmega|9|d|insecte|193|tir||0
 204|Pomdepik|3|c|insecte||ponte|2|1
-205|Foretress|9|c|insecte|204|armure||0
-213|Caratroc|4|c|insecte||sediment||1
+205|Foretress|10|c|insecte|204|armure||0
+213|Caratroc|5|c|insecte||sediment||1
 290|Ningale|2|c|insecte||ponte|2|1
 291|Ninjask|6|d|insecte|290|nuee||1
 292|Munja|1|s|insecte|290|revenant||0
@@ -419,7 +419,7 @@ const RAW = `
 402|Mélokrik|7|s|insecte|401|ordre||1
 415|Apitrini|2|d|insecte||ponte|2|1
 416|Apireine|9|s|insecte|415|ordre||0
-588|Carabing|6|c|insecte||pillage||1
+588|Carabing|7|c|insecte||pillage||1
 74|Racaillou|3|c|roche|||3|3
 75|Gravalanch|6|c|roche|74|eboulement||0
 76|Grolem|11|c|roche|75|eboulement||0
@@ -501,7 +501,7 @@ const RAW = `
 360|Okéoké|2|c|psy||riposte||0
 199|Roigada|8|s|eau psy|79|vision||0
 472|Scorvol|9|s|sol vol|207|pillage||0
-589|Lançargot|9|c|insecte acier|588|duel||0
+589|Lançargot|10|c|insecte acier|588|duel||0
 900|Hachécateur|9|c|insecte roche|123|rocher||0
 438|Manzaï|3|s|roche||rocher||0
 338|Solaroc|5|s|roche psy||||0
@@ -514,7 +514,7 @@ const RAW = `
 774|Météno|5|d|roche vol||armure||0
 736|Larvibule|3|c|insecte||ponte|2|0
 737|Chrysapile|4|c|insecte elek|736|cocon||0
-738|Lucanon|9|d|insecte elek|737|tir||0
+738|Lucanon|10|d|insecte elek|737|tir||0
 595|Statitik|3|d|insecte elek||ponte|2|0
 596|Mygavolt|7|d|insecte elek|595|nuee||0
 238|Lippouti|2|s|glace psy||berceuse||0
@@ -669,7 +669,7 @@ const AB = {
   ponte:  ['Ponte', 'Pond une Larve (2) de plus dans sa rangée.'],
   cocon:  ['Cocon', 'À la 2e carte que tu joues ensuite, il éclot : son évolution arrive directement de ton deck. S’il n’y en a pas, il gagne +3.'],
   nuee:   ['Nuée', 'Gagne +1 pour 2 autres Pokémon sur ton terrain, Larves comprises.'],
-  ordre:  ['Appel d’Ordre', 'Tes autres Pokémon de puissance 4 ou moins gagnent +2, Larves comprises.'],
+  ordre:  ['Appel d’Ordre', 'Tes autres Pokémon de puissance 4 ou moins gagnent +2. Tes Larves et Rochers ne gagnent que +1.'],
   tetegel:['Tête de Gel', 'La première fois qu’on l’attaque, en duel ou autrement, sa glace se brise : il ne subit rien et passe en Tête Dégel (10).'],
   ralli:  ['Ralliement', 'Appelle sur ton terrain le Pokémon indiqué sur sa carte, depuis ton deck ou sinon ta main.'],
   trio:   ['Archers réunis', 'Quand Brindibou et Efflèche sont tous les deux sur ton terrain, Archéduc (8) les rejoint et tire : 3 dégâts au Pokémon adverse le plus puissant. Un seul Archéduc à la fois.'],
@@ -778,7 +778,7 @@ const LEAD = {
   regirock: { id: 377, t: 'roche', nom: 'Regirock', pw: 'Muraille', fx: 'muraille', txt: 'Dresse un Rocher (2) dans chacune de tes rangées, et tes Rochers gagnent +2.' },
   terrakium:{ id: 639, t: 'roche', nom: 'Terrakium', pw: 'Lame Sainte', fx: 'sainte', txt: 'Inflige 5 dégâts au Pokémon le plus puissant de chaque rangée adverse.' },
   amaama:   { id: 805, t: 'roche', nom: 'Ama-Ama', pw: 'Empilement', fx: 'pile', rang: 1, txt: 'Choisis une de tes rangées : chacun de ses Pokémon et Rochers gagne +1 par autre occupant de la rangée, 5 au maximum.' },
-  genesect: { id: 649, t: 'insecte', nom: 'Genesect', pw: 'Couvée', fx: 'couvee', txt: 'Fait éclore 2 Larves (2) dans chacune de tes rangées.' },
+  genesect: { id: 649, t: 'insecte', nom: 'Genesect', pw: 'Couvée', fx: 'couvee', txt: 'Fait éclore une Larve (2) dans chacune de tes rangées, et une de plus dans la plus remplie.' },
   mouscoto: { id: 794, t: 'insecte', nom: 'Mouscoto', pw: 'Coup de Masse', fx: 'masse', txt: 'Inflige au Pokémon adverse le plus puissant 1 dégât par Pokémon de ton terrain, Larves comprises, 14 au maximum.' },
   pyrax:    { id: 637, t: 'insecte', nom: 'Pyrax', pw: 'Papillodanse', fx: 'papillon', txt: 'Tous tes Pokémon de puissance 4 ou moins gagnent +2, Larves comprises.' },
   rayquaza: { id: 384, t: 'dragon', nom: 'Rayquaza', pw: 'Draco-Ascension', fx: 'ascension', clear: 1, txt: 'Dissipe les météos et double la puissance de ton Pokémon le plus puissant (+15 au maximum, sauf un Légendaire).' },
@@ -962,7 +962,7 @@ const PAQS = {
 // chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
 const TAUX = { normal: .62, rare: .28, epique: .09, legendaire: .01 }, TAUX_SHINY = 1 / 200;
 // éclats : ce que rend un exemplaire en trop, et ce que coûte une carte. Ce qui compte, c'est d'avoir un pouvoir
-const DOUBLON = c => c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => c.hero ? 50 : c.ab || c.spe ? 25 : 10;
+const DOUBLON = c => c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => ({ normal: 20, rare: 60, epique: 150, legendaire: 400 })[c.rar];
 // images shiny existantes (shiny/numéro.webp, ou shiny/clé.webp pour les spéciales). Les formes de rage suivent leur carte
 const SHINY = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,20,23,24,25,26,27,28,32,33,34,35,36,37,38,39,40,41,42,43,44,45,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,86,87,88,89,92,93,94,95,96,97,100,101,102,103,104,105,106,107,109,110,113,114,115,116,117,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,193,196,197,198,199,200,202,203,204,205,206,207,208,209,210,212,213,214,215,216,217,218,219,220,221,223,224,227,228,229,230,231,232,233,234,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,261,262,263,264,273,274,275,278,279,280,281,282,285,286,287,288,289,290,291,292,293,294,295,296,297,298,300,301,302,303,304,305,306,307,308,309,310,311,312,315,322,323,324,329,330,333,334,335,336,337,338,345,346,347,348,349,350,351,353,354,355,356,357,359,360,361,362,363,364,365,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,415,416,417,424,425,426,429,430,436,437,438,439,440,443,444,445,446,447,448,449,450,451,452,453,454,459,460,461,462,465,466,467,468,469,470,471,472,473,474,477,478,483,484,485,487,490,491,492,494,509,510,513,514,524,525,526,529,530,532,533,534,538,539,546,547,551,552,553,557,558,559,560,562,563,570,571,574,575,576,582,583,584,587,588,589,592,593,595,596,597,598,599,600,601,607,608,609,610,611,612,613,614,615,619,620,621,622,623,624,625,626,629,630,633,634,635,637,638,639,640,641,642,643,644,645,646,647,649,656,657,658,659,660,669,670,671,674,675,679,680,681,682,683,698,699,700,701,702,703,704,705,706,707,708,709,712,713,714,715,716,717,718,719,720,721,722,723,734,735,736,737,738,739,740,742,743,759,760,764,772,773,774,776,777,778,780,786,791,792,793,794,800,801,802,804,805,807,821,822,823,827,828,837,838,839,840,841,848,849,852,853,859,860,861,865,868,869,870,872,873,875,884,885,886,887,888,889,890,892,893,896,897,898,900,905,921,922,923,924,925,926,927,935,936,937,940,941,957,958,959,962,968,971,972,973,974,975,979,981,982,983,999,1000,1002,1003,1007,1017,1018,1025,10006,10007,10023,10086,10103,10104,10166,10185,10193,10238,10239,10272,"archeduc","attrait","brume","danse","distorsion","explo","grele","hydromel","larve","main","rappel","rite","rocher","sable","verrou","zenith"]);
 // écus : gains et prix

@@ -216,7 +216,7 @@ const E = {
     // passif Roche : le premier Pokémon Roche d'une rangée y dresse un Rocher
     else if (side === i && p.type === 'roche' && d.t.includes('roche') && !p.rows[R].some(o => o.k === 'rocher')) E.jeton(G, i, R, 'rocher');
     if (side === i) { const n = (p.type === 'insecte' && d.t.includes('insecte') && !d.hero ? 1 : 0) + (d.ab === 'ponte' ? 1 : 0); if (n) E.jeton(G, i, R, 'larve', n); }
-    if (d.ab === 'ordre') { const L = E.charmables(G, i).filter(t => t.c !== c && t.v <= 4); for (const t of L) t.c.b += 2; if (L.length) G.ev.push({ t: 'ordre', i, k: c.k, U: L.map(t => t.c.u), n: 2 }); }
+    if (d.ab === 'ordre') { const L = E.charmables(G, i).filter(t => t.c !== c && t.v <= 4); for (const n of [2, 1]) { const M = L.filter(t => !!C[t.c.k].jeton === (n < 2)); for (const t of M) t.c.b += n; if (M.length) G.ev.push({ t: 'ordre', i, k: c.k, U: M.map(t => t.c.u), n }); } }
     if (d.ab === 'bourrasque') { const n = Object.keys(G.weather).length; if (n) { for (const r in G.weather) delete G.weather[r]; c.b += 4 * n; G.ev.push({ t: 'bourrasque', i, k: c.k, u: c.u, n: 4 * n }); } }
     if (d.ab === 'pics') { const o = G.p[1 - i]; (o.pics ||= {})[R] = i; G.ev.push({ t: 'pics', i, k: c.k, rg: R }); if (G.vue) o.pics[R] = G.vue.i; }
     if (d.ab === 'fouille') { const x = p.disc.findLastIndex(o => C[o.k].spe && o.k !== 'rappel'); if (x >= 0) { const [o] = p.disc.splice(x, 1); p.hand.push(o); G.ev.push({ t: 'fouille', i, k: c.k, k2: o.k }); } }
@@ -350,7 +350,7 @@ const E = {
       if (L.fx === 'fertile') (p.fert ||= {})[a.row] = 1;
       if (L.fx === 'cellules') { const n = Math.min(14, 2 * RS.reduce((s, r) => s + p.rows[r].length, 0)), m = miens()[0]; m.c.b += n; G.ev.push({ t: 'ascension', i, to: m.c.u, n }); }
       if (L.fx === 'muraille') { for (const r of RS) E.jeton(G, i, r, 'rocher'); for (const r of RS) for (const c of p.rows[r]) if (c.k === 'rocher') c.b += 2; }
-      if (L.fx === 'couvee') for (const r of RS) E.jeton(G, i, r, 'larve', 2);
+      if (L.fx === 'couvee') { const g = RS.reduce((a, b) => p.rows[b].length > p.rows[a].length ? b : a); for (const r of RS) E.jeton(G, i, r, 'larve', r === g ? 2 : 1); }
       if (L.fx === 'sainte') for (const r of RS) { const t = E.best(G, 1 - i, [r]); if (t) touche(t, 5); }
       if (L.fx === 'masse') touche(siens()[0], Math.min(14, RS.reduce((s, r) => s + p.rows[r].length, 0)));
       if (L.fx === 'papillon') { const M = miens().filter(t => t.v <= 4); for (const t of M) t.c.b += 2; G.ev.push({ t: 'ordre', i, U: M.map(t => t.c.u), n: 2 }); }
