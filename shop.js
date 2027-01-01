@@ -7,7 +7,8 @@ const ICM = {
 const nEcu = n => `<span class="mon">${ICM.ecu}<b>${n}</b></span>`, nEcl = n => `<span class="mon">${ICM.eclat}<b>${n}</b></span>`;
 const bourse = () => `<div class="bourse"><span aria-label="${S.or} écus">${nEcu(S.or)} écus</span><span aria-label="${S.ec} éclats">${nEcl(S.ec)} éclats</span></div>`;
 // ---- collection ----
-const aSh = k => C[k] && !C[k].spe && SHINY.has(+C[k].id);
+const imSh = d => d.spe ? d.k : +d.id;   // clé de l'image shiny d'une carte ou d'une forme
+const aSh = k => !!C[k] && SHINY.has(imSh(C[k]));
 // ajoute une carte gagnée ou achetée. Un exemplaire de trop devient des éclats ; un shiny prend la place d'un exemplaire normal
 function gagne(k, sh = false) {
   const m = C[k].n, a = S.own[k] || 0, s = S.sh[k] || 0, r = { k, sh: !!sh, ecl: 0, neuf: !a };
