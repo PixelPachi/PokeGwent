@@ -595,10 +595,10 @@ const SPE = {
   verrou:  { nom: 'Verrouillage', n: 1, s: 0, boost: 'd', txt: 'Double ta rangée Distance. Sans effet si elle est déjà doublée.' },
   main:    { nom: 'Coup d’Main', n: 1, s: 0, boost: 's', txt: 'Double ta rangée Soutien. Sans effet si elle est déjà doublée.' },
   explo:   { nom: 'Explosion', n: 2, s: 1, txt: 'Détruit le ou les Pokémon les plus puissants du terrain, les tiens compris.' },
-  hydromel:{ nom: 'Hydromel', t: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
-  attrait: { nom: 'Attraction', t: ['fee'], n: 2, s: 1, coeur: 1, txt: 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp.' },
-  rite:    { nom: 'Rite Funèbre', t: ['spectre'], n: 1, s: 1, txt: 'Choisis jusqu’à 2 cartes de ton deck : elles rejoignent ta défausse.' },
-  distorsion:{ nom: 'Distorsion', t: ['psy'], n: 2, s: 1, choix: 1, txt: 'Choisis une rangée : des deux côtés et jusqu’à la fin de la manche, les plus faibles deviennent les plus forts. Un Pokémon à 2 en vaut 9, un Pokémon à 9 en vaut 2 (sauf un Légendaire). Les bonus restent.' },
+  hydromel:{ nom: 'Hydromel', ami: ['combat'], n: 2, s: 2, choix: 1, txt: 'Met une de tes rangées en rage jusqu’à la fin de la manche : ses berserkers, déjà posés ou à venir, se transforment.' },
+  attrait: { nom: 'Attraction', ami: ['fee'], n: 2, s: 1, coeur: 1, txt: 'Donne un cœur au Pokémon adverse de ton choix (sauf un Légendaire). Au 2e cœur, il rejoint ton camp.' },
+  rite:    { nom: 'Rite Funèbre', ami: ['spectre'], n: 1, s: 1, txt: 'Choisis jusqu’à 2 cartes de ton deck : elles rejoignent ta défausse.' },
+  distorsion:{ nom: 'Distorsion', ami: ['psy'], n: 2, s: 1, choix: 1, txt: 'Choisis une rangée : des deux côtés et jusqu’à la fin de la manche, les plus faibles deviennent les plus forts. Un Pokémon à 2 en vaut 9, un Pokémon à 9 en vaut 2 (sauf un Légendaire). Les bonus restent.' },
   rappel:  { nom: 'Rappel', n: 3, s: 1, txt: 'Reprends en main un Pokémon posé de ton côté.' }
 };
 for (const k in SPE) C[k] = { k, spe: true, pow: 0, t: ['n'], ab: '', ...SPE[k] };
@@ -789,64 +789,64 @@ for (const k in LEAD) if (BIENTOT.includes(LEAD[k].t)) delete LEAD[k];
 const leadsOf = t => Object.keys(LEAD).filter(k => LEAD[k].t === t);
 // lv = habileté (1 à 3), dk = richesse du deck (0 à 3)
 const FOES = [
-  { nom: 'Gamin Léo', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 19, dit: 'Mes Rattata sont les meilleurs du monde !' },
+  { nom: 'Gamin Léo', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 19, norm: 1, dit: 'Mes Rattata sont les meilleurs du monde !', fort: ['19', '20'] },
   { nom: 'Pêcheur Paul', t: 'eau', lead: 'kyogre', lv: 1, dk: 0, img: 129, dit: 'Un jour, il deviendra énorme. Tu verras.' },
-  { nom: 'Ondine', t: 'eau', lead: 'manaphy', lv: 1, dk: 0, img: 121, boss: 1, dit: 'Prépare-toi à prendre l’eau !' },
+  { nom: 'Ondine', t: 'eau', lead: 'manaphy', lv: 1, dk: 0, img: 121, boss: 1, dit: 'Prépare-toi à prendre l’eau !', fort: ['121', '54'] },
   { nom: 'Flora', t: 'feu', lead: 'hooh', lv: 1, dk: 0, img: 257, dit: 'Braségali et moi, on ne recule jamais !' },
-  { nom: 'Lem', t: 'elek', lead: 'electhor', lv: 1, dk: 1, img: 81, dit: 'Grâce à la science, l’avenir est à nous !' },
-  { nom: 'Major Bob', t: 'elek', lead: 'electhor', lv: 2, dk: 1, img: 26, boss: 1, dit: 'Garde-à-vous ! Tu vas prendre le jus !' },
+  { nom: 'Lem', t: 'elek', lead: 'electhor', lv: 1, dk: 0, img: 81, dit: 'Grâce à la science, l’avenir est à nous !' },
+  { nom: 'Major Bob', t: 'elek', lead: 'electhor', lv: 2, dk: 0, img: 26, boss: 1, dit: 'Garde-à-vous ! Tu vas prendre le jus !' },
   { nom: 'Jardinière Rose', t: 'plante', lead: 'celebi', lv: 2, dk: 1, img: 45, dit: 'Ce qui est planté ici reste ici.' },
-  { nom: 'Erika', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 71, boss: 1, dit: 'Oh, je m’étais assoupie. On commence ?' },
+  { nom: 'Erika', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 45, boss: 1, dit: 'Oh, je m’étais assoupie. On commence ?', fort: ['45', '71'] },
   { nom: 'Blanche', d: 70, t: 'fee', norm: 1, plus: { 241: 3 }, lead: 'diancie', lv: 2, dk: 2, img: 241, boss: 1, dit: 'Écrémeuh est la plus mignonne ! Si je perds, je pleure…' },
   { nom: 'Max', t: 'feu', lead: 'heatran', lv: 2, dk: 1, img: 219, dit: 'La terre s’étendra. La lave, elle, est déjà là.' },
   { nom: 'Auguste', t: 'feu', lead: 'hooh', lv: 2, dk: 1, img: 59, boss: 1, dit: 'Une question : aimes-tu la chaleur ?' },
-  { nom: 'Inezia', t: 'elek', lead: 'fulguris', lv: 2, dk: 1, img: 405, dit: 'Attention les yeux : ça va éblouir.' },
+  { nom: 'Inezia', t: 'elek', lead: 'fulguris', lv: 2, dk: 1, img: 587, dit: 'Attention les yeux : ça va éblouir.' },
   { nom: 'Adriane', t: 'feu', lead: 'victini', lv: 3, dk: 2, img: 324, boss: 1, dit: 'Je débute, mais je brûle d’envie de gagner !' },
-  { nom: 'Flo', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 470, boss: 1, dit: 'La forêt est de mon côté.' },
+  { nom: 'Flo', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 407, boss: 1, dit: 'La forêt est de mon côté.' },
   { nom: 'Tanguy', t: 'elek', lead: 'zeraora', lv: 3, dk: 2, img: 466, boss: 1, dit: 'Réveille-moi avec un vrai duel.' },
   { nom: 'Iris', t: 'dragon', lead: 'rayquaza', lv: 2, dk: 2, img: 612, dit: 'Je sens le cœur des dragons. Le tien bat vite !' },
-  { nom: 'Sandra', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 230, boss: 1, dit: 'Tu oses te mesurer à mes dragons ?' },
-  { nom: 'Marc', t: 'eau', lead: 'keldeo', lv: 3, dk: 2, img: 130, boss: 1, dit: 'Un duel doit être beau, même quand on le perd.' },
-  { nom: 'Norman', d: 71, t: 'plante', norm: 1, plus: C[288] ? { 289: 3, 288: 2, 287: 2 } : { 289: 3, 287: 2 }, lead: 'ogerpon', lv: 3, dk: 3, img: 289, boss: 1, dit: 'Un vrai champion ne se presse jamais. Regarde bien.' },
-  { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 3, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
-  { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 3, dk: 3, img: 25, boss: 1, dit: '…' },
+  { nom: 'Sandra', t: 'dragon', lead: 'kyurem', lv: 4, dk: 2, img: 230, boss: 1, dit: 'Tu oses te mesurer à mes dragons ?' },
+  { nom: 'Marc', t: 'eau', lead: 'keldeo', lv: 4, dk: 2, img: 350, boss: 1, dit: 'Un duel doit être beau, même quand on le perd.' },
+  { nom: 'Norman', d: 71, t: 'plante', norm: 1, plus: C[288] ? { 289: 3, 288: 2, 287: 2 } : { 289: 3, 287: 2 }, lead: 'ogerpon', lv: 4, dk: 3, img: 289, boss: 1, dit: 'Un vrai champion ne se presse jamais. Regarde bien.' },
+  { nom: 'Peter', t: 'dragon', lead: 'giratina', lv: 4, dk: 3, img: 149, boss: 1, dit: 'Tu es allé loin. Voyons si c’était de la chance.' },
+  { nom: 'Red', t: 'elek', lead: 'zeraora', lv: 4, dk: 3, img: 25, boss: 1, dit: '…', fort: ['25', '143'] },
   { nom: 'Aldo', t: 'combat', lead: 'shifours', lv: 3, dk: 2, img: 68, dit: 'Mes Pokémon et moi, on s’entraîne à mains nues.' },
-  { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 3, dk: 3, img: 297, boss: 1, dit: 'Je vais te montrer la vraie force brute !', fort: ['296'] },
-  { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 3, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' },
+  { nom: 'Bastien', t: 'combat', lead: 'koraidon', lv: 4, dk: 3, img: 296, boss: 1, dit: 'Je vais te montrer la vraie force brute !' },
+  { nom: 'Faïza', t: 'combat', lead: 'marshadow', lv: 4, dk: 3, img: 865, boss: 1, dit: 'Reste concentré. La rage, c’est un art.' },
   { nom: 'Lilie', t: 'fee', lead: 'diancie', lv: 3, dk: 2, img: 36, dit: 'Je vais faire de mon mieux. Ne sois pas trop dur !' },
-  { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
-  { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 3, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' },
+  { nom: 'Valériane', t: 'fee', lead: 'xerneas', lv: 4, dk: 3, img: 700, boss: 1, dit: 'Tes Pokémon me regardent déjà avec des yeux doux.' },
+  { nom: 'Sally', t: 'fee', lead: 'magearna', lv: 4, dk: 3, img: 869, boss: 1, dit: 'Il te manque un peu de rose, mon petit.' },
   // norm : dresseur qui ne joue que des Pokémon Normal. t ne sert alors qu'à son leader et à son passif
   // plus : exemplaires de son deck, même au-delà de la limite des joueurs
   // d : numéro du portrait, quand il ne suit pas l'ordre du chemin
-  { nom: 'Alistair', d: 54, t: 'spectre', lead: 'hoopa', lv: 3, dk: 2, img: 353, boss: 1, dit: 'Euh… Tu ne les vois pas ? Ils sont juste derrière toi.' },
-  { nom: 'Agatha', d: 55, t: 'spectre', lead: 'lunala', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Encore un gamin qui se croit doué. Approche.' },
-  { nom: 'Kiméra', d: 56, t: 'spectre', lead: 'spectreval', lv: 3, dk: 3, img: 429, boss: 1, dit: 'Entrez, entrez ! Le bal ne finit jamais, ici.' },
-  { nom: 'Gladys', d: 58, t: 'glace', lead: 'artikodin', lv: 3, dk: 2, img: 124, boss: 1, dit: 'Même par ce froid, je suis à fond !' },
-  { nom: 'Frédo', d: 59, t: 'glace', lead: 'blizzeval', lv: 3, dk: 3, img: 221, boss: 1, dit: 'J’ai connu bien des hivers. Celui-ci est pour toi.' },
-  { nom: 'Mars', d: 65, t: 'tenebres', lead: 'dechaine', lv: 3, dk: 2, img: 510, boss: 1, dit: 'Vide tes poches. Avec le sourire, si possible.' },
-  { nom: 'Blue', d: 66, t: 'acier', lead: 'solgaleo', lv: 3, dk: 2, img: 212, boss: 1, dit: 'Tu arrives toujours après moi. À plus !' },
-  { nom: 'Giovanni', d: 62, t: 'tenebres', lead: 'yveltal', lv: 3, dk: 2, img: 53, boss: 1, dit: 'Tout s’achète. Le reste, je le prends.' },
-  { nom: 'Pierre Rochard', d: 64, t: 'acier', lead: 'registeel', lv: 3, dk: 3, img: 376, boss: 1, dit: 'La patience polit toutes les pierres.' },
-  { nom: 'Cynthia', d: 63, t: 'tenebres', lead: 'darkrai', lv: 3, dk: 3, img: 445, boss: 1, dit: 'Montre-moi ce que tes Pokémon t’ont appris.' },
-  { nom: 'Tarak', d: 68, t: 'acier', lead: 'dialga', lv: 3, dk: 3, img: 823, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' },
-  { nom: 'Clément', d: 72, t: 'psy', lead: 'deoxys', lv: 3, dk: 2, img: 178, boss: 1, dit: 'Sous le masque, je vois déjà ton prochain coup.' },
-  { nom: 'Morgane', d: 73, t: 'psy', lead: 'necrozma', lv: 3, dk: 3, img: 65, boss: 1, dit: 'J’ai rêvé de ce duel il y a trois ans. Tu perdais.' },
-  { nom: 'Albert', d: 74, t: 'vol', lead: 'boreas', lv: 3, dk: 2, img: 164, boss: 1, dit: 'Le ciel appartient à ceux qui osent sauter.' },
-  { nom: 'Strykna', d: 76, t: 'poison', lead: 'mandrillon', lv: 3, dk: 2, img: 110, boss: 1, dit: 'Ma musique est toxique. Mes Pokémon aussi !' },
-  { nom: 'Cayenn', d: 78, t: 'sol', lead: 'demeteros', lv: 3, dk: 2, img: 450, boss: 1, dit: 'Regarde où tu mets les pieds, chéri.' },
-  { nom: 'Alizée', d: 75, t: 'vol', lead: 'amovenus', lv: 3, dk: 3, img: 334, boss: 1, dit: 'Tu sens cette brise ? Elle t’annonce ta défaite.' },
-  { nom: 'Koga', d: 77, t: 'poison', lead: 'ethernatos', lv: 3, dk: 3, img: 169, boss: 1, dit: 'Le poison ne se voit pas. Il se compte.' },
-  { nom: 'Pierrick', d: 81, t: 'roche', lead: 'regirock', lv: 3, dk: 2, img: 526, boss: 1, dit: 'Tape dessus tant que tu veux, ça ne bougera pas !' },
-  { nom: 'Guzma', d: 80, t: 'insecte', lead: 'mouscoto', lv: 3, dk: 3, img: 127, boss: 1, dit: 'Tu en écrases un, il en sort dix. Alors ?!' }
+  { nom: 'Alistair', d: 54, t: 'spectre', lead: 'hoopa', lv: 4, dk: 2, img: 353, boss: 1, dit: 'Euh… Tu ne les vois pas ? Ils sont juste derrière toi.' },
+  { nom: 'Agatha', d: 55, t: 'spectre', lead: 'lunala', lv: 4, dk: 3, img: 94, boss: 1, dit: 'Encore un gamin qui se croit doué. Approche.' },
+  { nom: 'Kiméra', d: 56, t: 'spectre', lead: 'spectreval', lv: 4, dk: 3, img: 429, boss: 1, dit: 'Entrez, entrez ! Le bal ne finit jamais, ici.' },
+  { nom: 'Gladys', d: 58, t: 'glace', lead: 'artikodin', lv: 4, dk: 2, img: 478, boss: 1, dit: 'Même par ce froid, je suis à fond !' },
+  { nom: 'Frédo', d: 59, t: 'glace', lead: 'blizzeval', lv: 4, dk: 3, img: 473, boss: 1, dit: 'J’ai connu bien des hivers. Celui-ci est pour toi.' },
+  { nom: 'Marion', d: 82, t: 'tenebres', lead: 'dechaine', lv: 4, dk: 2, img: 197, boss: 1, dit: 'Je joue avec ceux que j’aime. Ce sont eux qui font gagner.' },
+  { nom: 'Blue', d: 66, t: 'eau', lead: 'keldeo', lv: 4, dk: 2, img: 9, boss: 1, dit: 'Tu arrives toujours après moi. À plus !' },
+  { nom: 'Giovanni', d: 62, t: 'sol', lead: 'groudon', lv: 4, dk: 2, img: 34, boss: 1, dit: 'Tout s’achète. Le reste, je le prends.', fort: ['34', '53'] },
+  { nom: 'Pierre Rochard', d: 64, t: 'acier', lead: 'registeel', lv: 4, dk: 3, img: 376, boss: 1, dit: 'La patience polit toutes les pierres.' },
+  { nom: 'Cynthia', d: 63, t: 'dragon', lead: 'giratina', lv: 4, dk: 3, img: 445, boss: 1, dit: 'Montre-moi ce que tes Pokémon t’ont appris.' },
+  { nom: 'Tarak', d: 68, t: 'feu', lead: 'hooh', lv: 4, dk: 3, img: 6, boss: 1, dit: 'Le public est là. Offrons-lui un vrai spectacle !' },
+  { nom: 'Clément', d: 72, t: 'psy', lead: 'deoxys', lv: 4, dk: 2, img: 178, boss: 1, dit: 'Sous le masque, je vois déjà ton prochain coup.' },
+  { nom: 'Morgane', d: 73, t: 'psy', lead: 'necrozma', lv: 4, dk: 3, img: 65, boss: 1, dit: 'J’ai rêvé de ce duel il y a trois ans. Tu perdais.' },
+  { nom: 'Albert', d: 74, t: 'vol', lead: 'boreas', lv: 4, dk: 2, img: 164, boss: 1, dit: 'Le ciel appartient à ceux qui osent sauter.' },
+  { nom: 'Strykna', d: 76, t: 'poison', lead: 'mandrillon', lv: 4, dk: 2, img: 110, boss: 1, dit: 'Ma musique est toxique. Mes Pokémon aussi !' },
+  { nom: 'Cayenn', d: 78, t: 'sol', lead: 'demeteros', lv: 4, dk: 2, img: 530, boss: 1, dit: 'Regarde où tu mets les pieds, chéri.' },
+  { nom: 'Alizée', d: 75, t: 'vol', lead: 'amovenus', lv: 4, dk: 3, img: 334, boss: 1, dit: 'Tu sens cette brise ? Elle t’annonce ta défaite.' },
+  { nom: 'Koga', d: 77, t: 'poison', lead: 'ethernatos', lv: 4, dk: 3, img: 169, boss: 1, dit: 'Le poison ne se voit pas. Il se compte.' },
+  { nom: 'Pierrick', d: 81, t: 'roche', lead: 'regirock', lv: 4, dk: 2, img: 409, boss: 1, dit: 'Tape dessus tant que tu veux, ça ne bougera pas !' },
+  { nom: 'Guzma', d: 80, t: 'insecte', lead: 'mouscoto', lv: 4, dk: 3, img: 127, boss: 1, dit: 'Tu en écrases un, il en sort dix. Alors ?!' }
 ].filter(f => !BIENTOT.includes(f.t));
 // dresseurs de l'histoire en coop. Le numéro dans DRS est aussi celui du portrait (dr0, dr1…)
 const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse' },
   { nom: 'Boulanger Firmin', t: 'feu', lead: 'hooh', lv: 1, dk: 0, img: 58 },
   { nom: 'Meunière Églantine', t: 'plante', lead: 'celebi', lv: 1, dk: 0, img: 189 },
   { nom: 'Arthur', t: 'eau', lead: 'kyogre', lv: 2, dk: 1, img: 73 },
-  { nom: 'Jasmine', t: 'elek', lead: 'electhor', lv: 2, dk: 1, img: 181 },
-  { nom: 'Jessie', t: 'tenebres', lead: 'dechaine', lv: 2, dk: 0, img: 510 },
+  { nom: 'Jasmine', t: 'acier', lead: 'registeel', lv: 2, dk: 1, img: 208, boss: 1 },
+  { nom: 'Jessie', t: 'poison', lead: 'mandrillon', lv: 2, dk: 0, img: 24, fort: ['24', '110'] },
   { nom: 'James', t: 'plante', lead: 'celebi', lv: 2, dk: 1, img: 71 },
   { nom: 'Charles', t: 'acier', lead: 'solgaleo', lv: 2, dk: 1, img: 411 },
   { nom: 'Cornélia', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 447, boss: 1 },
@@ -856,15 +856,15 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   { nom: 'Moine Barnabé', t: 'combat', lead: 'marshadow', lv: 3, dk: 1, img: 308 },
   { nom: 'Aurore', t: 'feu', lead: 'victini', lv: 3, dk: 2, img: 609 },
   { nom: 'Boréal', t: 'dragon', lead: 'kyurem', lv: 3, dk: 2, img: 334 },
-  { nom: 'Hélio', t: 'dragon', lead: 'giratina', lv: 3, dk: 2, img: 715 },
+  { nom: 'Hélio', t: 'tenebres', lead: 'darkrai', lv: 3, dk: 2, img: 461, fort: ['461', '430'] },
   { nom: 'Percila', t: 'psy', lead: 'lugia', lv: 3, dk: 2, img: 282 },
-  { nom: 'N', t: 'plante', lead: 'zarude', lv: 3, dk: 2, img: 709 },
+  { nom: 'N', t: 'tenebres', lead: 'dechaine', lv: 3, dk: 2, img: 571 },
   { nom: 'Roy', t: 'dragon', lead: 'rayquaza', lv: 3, dk: 2, img: 884 },
   { nom: 'Lysandre', t: 'feu', lead: 'hooh', lv: 3, dk: 3, img: 59, boss: 1 },
   { nom: 'Elsa-Mina', t: 'fee', lead: 'xerneas', lv: 3, dk: 3, img: 36, boss: 1 },
   { nom: 'Artificière Blandine', t: 'feu', lead: 'victini', lv: 2, dk: 1, img: 126 },
   { nom: 'Conteur Ambroise', t: 'fee', lead: 'diancie', lv: 2, dk: 1, img: 36 },
-  { nom: 'Nikolaï', t: 'elek', lead: 'electhor', lv: 3, dk: 2, img: 462 },
+  { nom: 'Nikolaï', t: 'acier', lead: 'solgaleo', lv: 3, dk: 2, img: 462, fort: ['462', '601'] },
   { nom: 'Danseuse Colombe', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282, boss: 1 },
   { nom: 'Bûcheron Grégoire', t: 'plante', lead: 'ogerpon', lv: 2, dk: 1, img: 389 },
   { nom: 'Lutteuse Berthe', t: 'combat', lead: 'shifours', lv: 2, dk: 1, img: 115 },
@@ -874,7 +874,9 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   ...FOES.filter(f => f.d > 57 && f.d < 62),
   { nom: 'Trappeur Igor', t: 'feu', lead: 'hooh', lv: 2, dk: 1, img: 58 },
   { nom: 'Watson', t: 'dragon', lead: 'kyurem', lv: 3, dk: 3, img: 612 },
-  ...[62, 63, 64, 65, 66].map(d => FOES.find(f => f.d === d)),
+  ...[62, 63, 64].map(d => FOES.find(f => f.d === d)),
+  { nom: 'Mars', t: 'poison', lead: 'zeroid', lv: 3, dk: 2, img: 42 },
+  FOES.find(f => f.d === 66),
   { nom: 'Dianthéa', t: 'fee', lead: 'xerneas', lv: 3, dk: 2, img: 282 },
   FOES.find(f => f.d === 68),
   { nom: 'Leaf', t: 'plante', lead: 'ogerpon', lv: 3, dk: 1, img: 3 },
@@ -885,7 +887,9 @@ const DRS = [...FOES.filter(f => !f.d), { nom: 'Aubergiste' }, { nom: 'Voyageuse
   ...[74, 75, 76, 77, 78].map(d => FOES.find(f => f.d === d)),
   { nom: 'Carolina', t: 'vol', lead: 'shayminc', lv: 3, dk: 2, img: 279 },
   FOES.find(f => f.d === 80),
-  FOES.find(f => f.d === 81)
+  FOES.find(f => f.d === 81),
+  FOES.find(f => f.d === 82),
+  { nom: 'Pieris', t: 'tenebres', lead: 'yveltal', lv: 3, dk: 1, img: 510, boss: 1 }
 ].filter(Boolean);
 // histoire en coop : à chaque étape, deux dresseurs (numéros dans DRS) contre deux joueurs
 // neuf : étape ajoutée avec un type (1 Spectre, 2 Glace, 3 Ténèbres et Acier) ou un duo (4 Blanche et Norman) ou un type (5 Psy ; 6 Vol, Poison et Sol ; 7 Roche et Insecte)
@@ -905,7 +909,7 @@ const DUOS = [
   { nom: 'Le théâtre des masques', f: [72, 48], dk: 1, neuf: 5, dit: 'Ambroise raconte la fin. Clément la connaît déjà.' },
   { nom: 'Le lac gelé', f: [58, 60], dk: 1, neuf: 2, dit: 'Igor allume le feu, Gladys refuse de s’en approcher.' },
   { nom: 'Le camp des bûcherons', f: [51, 52], dit: 'Grégoire abat les arbres. Berthe les porte.' },
-  { nom: 'Le relais des voleurs', f: [65, 69], dk: 1, neuf: 3, dit: 'Mars a pris vos bourses. Leaf jure qu’elle n’a rien vu.' },
+  { nom: 'Le relais des voleurs', f: [83, 69], dk: 1, neuf: 3, dit: 'Pieris a parié vos bourses. Leaf jure qu’elle n’a rien vu.' },
   { nom: 'La grande ruche', f: [80, 51], dk: 1, neuf: 7, dit: 'Grégoire a abattu le mauvais arbre. Guzma est très fâché.' },
   { nom: 'Le laboratoire ardent', f: [8, 9], v0: 4, dit: 'Max apporte la lave, Auguste pose les questions.' },
   { nom: 'La fosse aux serpents', f: [76, 52], dk: 1, neuf: 6, dit: 'Strykna chante. Berthe couvre le bruit avec ses poings.' },
@@ -937,4 +941,37 @@ const DUOS = [
   { nom: 'Le stade des champions', f: [68, 67], neuf: 3, dit: 'Tarak soulève la foule. Dianthéa la fait taire.' },
   { nom: 'Le sommet', f: [18, 17], v0: 12, dit: 'Red vous attend. Peter est revenu l’aider.' }
 ].filter(d => !BIENTOT.length || d.neuf !== 7);
-if (typeof module !== 'undefined') module.exports = { BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
+// ---- rareté : Légendaire, Épique (dernière évolution), Rare (avec un pouvoir) ou Normal ----
+const RARES = ['normal', 'rare', 'epique', 'legendaire'], RNOM = { normal: 'Normal', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
+{ const suite = new Set(Object.values(C).map(c => c.evo).filter(Boolean)); for (const c of Object.values(C)) c.rar = c.hero ? 'legendaire' : c.evo && !suite.has(c.k) ? 'epique' : c.ab || c.spe ? 'rare' : 'normal'; }
+// chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
+const TAUX = { normal: .5, rare: .33, epique: .14, legendaire: .03 }, TAUX_SHINY = 1 / 200;
+// éclats : ce que rend un exemplaire en trop, et ce que coûte une carte. Ce qui compte, c'est d'avoir un pouvoir
+const DOUBLON = c => c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => c.hero ? 50 : c.ab || c.spe ? 25 : 10;
+// cartes dont la version shiny est dessinée (shiny/numéro.webp). Les formes de rage suivent leur carte
+const SHINY = new Set([]);
+// écus : gains et prix
+const ECUS = { debut: 300, victoire: 50, champion: 50, defaite: 20, paquet: 100, plateau: 300, vitrine: { normal: 25, rare: 60, epique: 120, legendaire: 500 }, shiny: 3 };
+// ---- decks de départ : réglés par simulation pour être de même force (dep2.js) ----
+const STARTER = {
+  feu: { 4: 3, 5: 2, 6: 1, 37: 3, 38: 1, 58: 2, 59: 1, 113: 1, 126: 2, 137: 1, 240: 1, 467: 1, 513: 1, 607: 2, 608: 1, 609: 1, 776: 1, danse: 1, main: 1, rappel: 1, explo: 1, zenith: 1 },
+  eau: { 7: 3, 8: 2, 9: 1, 52: 2, 86: 1, 87: 1, 113: 1, 131: 1, 158: 2, 159: 2, 170: 1, 223: 1, 224: 1, 363: 2, 656: 3, 657: 1, rappel: 1, explo: 1, zenith: 1, danse: 1 },
+  plante: { 1: 2, 2: 2, 3: 1, 43: 2, 44: 1, 45: 1, 69: 3, 113: 1, 114: 1, 137: 1, 182: 1, 187: 1, 287: 2, 315: 1, 406: 1, 465: 1, 546: 1, verrou: 1, main: 1, rappel: 1, explo: 1, zenith: 1, danse: 1 },
+  elek: { 25: 2, 26: 1, 113: 1, 125: 1, 133: 1, 137: 1, 170: 1, 171: 1, 172: 1, 179: 3, 239: 3, 263: 2, 417: 1, 777: 1, 921: 3, 922: 1, 923: 1, verrou: 1, rappel: 1, explo: 1, zenith: 1, danse: 1 },
+  combat: { 56: 3, 66: 2, 67: 2, 68: 1, 216: 1, 293: 1, 295: 1, 307: 2, 308: 1, 397: 1, 398: 1, 447: 2, 559: 1, 560: 1, 674: 2, 759: 2, hydromel: 1, danse: 1, verrou: 1, rappel: 1, explo: 1 },
+  fee: { 35: 2, 36: 1, 113: 1, 137: 1, 173: 3, 280: 2, 281: 2, 282: 1, 303: 2, 546: 1, 702: 1, 703: 1, 859: 2, 860: 1, 926: 2, 927: 1, attrait: 1, danse: 1, main: 1, rappel: 1, explo: 1, zenith: 1 },
+  spectre: { 92: 3, 93: 1, 94: 1, 200: 2, 302: 1, 355: 2, 356: 1, 425: 2, 429: 1, 562: 2, 607: 3, 971: 3, 999: 2, rite: 1, main: 1, rappel: 1, explo: 1, zenith: 1 },
+  glace: { 220: 2, 221: 2, 238: 1, 459: 2, 460: 1, 582: 2, 583: 1, 615: 1, 698: 2, 699: 1, 872: 2, 873: 1, 974: 2, 10103: 2, 10104: 1, grele: 1, verrou: 1, danse: 1, rappel: 1, explo: 1, zenith: 1 },
+  psy: { 63: 2, 64: 1, 65: 1, 79: 2, 96: 2, 97: 1, 137: 1, 177: 1, 203: 2, 307: 3, 308: 1, 337: 1, 374: 3, 436: 2, 437: 1, distorsion: 1, main: 1, verrou: 1, rappel: 1, explo: 1, zenith: 1 },
+  tenebres: { 53: 1, 113: 1, 137: 1, 198: 1, 228: 3, 229: 1, 261: 3, 262: 1, 302: 1, 359: 1, 397: 1, 398: 1, 509: 1, 510: 1, 570: 2, 571: 1, 629: 1, 827: 1, danse: 1, verrou: 1, rappel: 1, explo: 1, zenith: 1, main: 1 },
+  acier: { 81: 3, 82: 1, 113: 1, 137: 1, 304: 2, 305: 1, 306: 1, 597: 2, 599: 1, 600: 1, 601: 1, 624: 3, 679: 1, 680: 1, 707: 1, 772: 1, 884: 1, 957: 3, 1018: 1, danse: 1, rappel: 1, explo: 1, zenith: 1 },
+  vol: { 41: 2, 163: 2, 164: 1, 187: 3, 188: 1, 207: 2, 227: 1, 333: 2, 415: 2, 416: 1, 425: 1, 426: 1, 587: 1, 701: 1, 723: 2, verrou: 1, main: 1, rappel: 1, explo: 1, zenith: 1, danse: 1 },
+  poison: { 19: 3, 20: 1, 41: 3, 42: 1, 43: 3, 44: 1, 69: 2, 70: 1, 88: 1, 109: 1, 169: 1, 263: 2, 848: 2, rappel: 1, explo: 1, zenith: 1 },
+  sol: { 50: 2, 51: 1, 74: 1, 104: 2, 105: 1, 220: 2, 231: 1, 290: 2, 329: 3, 449: 2, 551: 2, 659: 2, 660: 1, danse: 1, verrou: 1, rappel: 1, explo: 1, zenith: 1 },
+  roche: { 19: 4, 20: 1, 52: 2, 74: 3, 75: 1, 133: 1, 206: 2, 263: 2, 287: 1, 304: 1, 333: 2, 703: 1, 837: 1, rappel: 1, brume: 1, zenith: 1 },
+  insecte: { 10: 3, 11: 2, 12: 1, 13: 3, 14: 2, 113: 1, 165: 3, 167: 2, 290: 2, 292: 1, 401: 1, 595: 2, 924: 3, rappel: 1, explo: 1, zenith: 1 },
+  dragon: { 53: 1, 113: 1, 137: 1, 143: 1, 147: 3, 148: 2, 149: 1, 333: 1, 334: 1, 371: 2, 372: 1, 373: 1, 397: 1, 398: 1, 714: 1, 885: 3, 886: 1, 887: 1, danse: 1, verrou: 1, rappel: 1, explo: 1, zenith: 1, main: 1 }
+};
+// plateaux à acheter en plus de ceux des types : { cle: nom }, image plateau_<cle>
+const PLATEAUX = {};
+if (typeof module !== 'undefined') module.exports = { STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };

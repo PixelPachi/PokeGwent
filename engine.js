@@ -464,13 +464,15 @@ function autoDeck(t, P, force = []) {
   // les deux boosts des rangées les plus fournies du deck
   const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
   const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
-  let s = 0; for (const k of ['hydromel', 'attrait', 'rite', 'distorsion', ...(t === 'glace' ? ['grele'] : []), ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && !D[k] && s < 6) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' || k === 'distorsion' ? 2 : 1, 6 - s); s += D[k]; }
+  const sert = k => ({ hydromel: Object.keys(D).filter(k => C[k].rage && C[k].ab === 'berserk').reduce((a, k) => a + D[k], 0) > 3, attrait: t === 'fee', rite: t === 'spectre', distorsion: t === 'psy' })[k] ?? true;
+  let s = 0; for (const k of ['hydromel', 'attrait', 'rite', 'distorsion', ...(t === 'glace' ? ['grele'] : []), ...bo, 'rappel', 'explo', 'zenith', 'grele', 'brume']) if (P[k] && !D[k] && s < 6 && sert(k)) { D[k] = Math.min(P[k], k === 'rappel' || k === 'attrait' || k === 'rite' || k === 'distorsion' ? 2 : 1, 6 - s); s += D[k]; }
   return D;
 }
 // deck d'un dresseur de l'histoire (norm : seulement des Pokémon et des cartes spéciales neutres, sans Légendaire)
 function deckDe(f, dk = f.dk) {
-  let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(P).filter(([k]) => C[k].t[0] === 'n' && !C[k].hero && !(C[k].id >= 10000) && k !== '151'));
-  const D = autoDeck(f.t, P, f.plus ? Object.keys(f.plus) : C[f.img] && inType(String(f.img), f.t) ? [String(f.img)] : f.fort || []);
+  let P = pool(f.t, dk); if (f.norm) P = Object.fromEntries(Object.entries(dk < 2 ? Object.fromEntries(Object.keys(C).filter(k => C[k].spe ? P[k] : C[k].pow <= (dk ? 5 : 4) && !['espion', 'soin', 'automate'].includes(C[k].ab)).map(k => [k, C[k].spe ? 1 : C[k].n])) : P).filter(([k]) => C[k].t[0] === 'n' && !C[k].hero && !(C[k].id >= 10000) && k !== '151'));
+  // ses Pokémon fétiches y sont toujours
+  const D = autoDeck(f.t, P, f.plus ? Object.keys(f.plus) : [...new Set([String(f.img), ...(f.fort || [])])].filter(k => C[k] && !C[k].hero && inType(k, f.t)));
   // les exemplaires en plus prennent la place des Pokémon les plus faibles
   for (const k in f.plus) for (let n = f.plus[k] - (D[k] || 0); n > 0; n--) {
     const L = Object.keys(D).filter(z => !C[z].spe && !f.plus[z] && !['horde', 'soin', 'charme'].includes(C[z].ab)).sort((a, b) => C[a].pow - C[b].pow || (a < b ? -1 : 1));
@@ -480,16 +482,17 @@ function deckDe(f, dk = f.dk) {
 }
 // liste triée : les deux joueurs d'un duel en ligne doivent obtenir exactement le même ordre
 const flat = D => Object.keys(D).sort().flatMap(k => Array(D[k]).fill(k));
-// 5 cartes gagnées : 3 du type t et 2 autres. On ne reçoit que des exemplaires manquants ;
-// si un côté est épuisé, l'autre complète. rare : la première est un gros Pokémon ou un Légendaire.
-function rewards(own, t, rare) {
-  const o = {}, out = [], left = k => C[k].n - (own[k] || 0) - (o[k] || 0);
-  const take = ok => { const L = Object.keys(C).filter(k => left(k) > 0 && ok(k)); if (!L.length) return false; const w = L.map(k => C[k].hero ? .35 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (i < L.length - 1 && (r -= w[i]) > 0) i++; o[L[i]] = (o[L[i]] || 0) + 1; out.push(L[i]); return true; };
-  const mien = k => C[k].t.includes(t), autre = k => !mien(k);
-  for (let n = 0; n < 3; n++) (!n && rare && take(k => mien(k) && (C[k].hero || C[k].pow >= 7))) || take(mien) || take(autre);
-  for (let n = 0; n < 2; n++) take(autre) || take(mien);
-  return out;
-}
+// ---- cartes gagnées ----
+// une carte au hasard parmi celles qui passent le filtre : d'abord sa rareté, puis la carte. On peut retomber sur une carte déjà possédée
+const tire = (ok, min = 0, rnd = Math.random) => {
+  const L = Object.values(C).filter(ok), N = RARES.map((r, i) => i >= min ? L.filter(c => c.rar === r) : []), w = RARES.map((r, i) => N[i].length ? TAUX[r] : 0); let x = rnd() * w.reduce((a, b) => a + b, 0), i = 0;
+  if (!L.length) return null; if (!w.some(Boolean)) return tire(ok, 0, rnd); while (i < 3 && (!w[i] || (x -= w[i]) > 0)) i++; while (!N[i].length) i--; return N[i][Math.floor(rnd() * N[i].length)].k;
+};
+const duType = t => t === 'n' ? c => !c.spe && c.t.includes('n') && c.k !== '150' && c.k !== '151' : c => !c.spe && c.t.includes(t);
+// victoire : 3 cartes du type joué et 2 autres (ou 2 et 1 pour une défaite en ligne). rare : la première est au moins Épique
+function rewards(t, n = 5, rare = false) { const a = Math.ceil(n / 2), out = []; for (let i = 0; i < n; i++) out.push(i < a ? tire(duType(t), !i && rare ? 2 : 0) : tire(c => !duType(t)(c))); return out; }
+// paquet de la boutique : 5 cartes du type, dont au moins une Rare
+const paquet = t => Array.from({ length: 5 }, (_, i) => tire(duType(t), i === 4 ? 1 : 0));
 
 // ---- Adversaire ordinateur ----
 // lv 1 à 3 : plus le niveau est bas, plus il se trompe.
@@ -501,10 +504,10 @@ const aiMull = (G, i) => E.mulligan(G, i, choixMull(G, i));
 // cartes cachées : l'ordinateur connaît les siennes, et compte 8 pour chacune de celles d'en face
 const cachees = (G, i, miennes) => RS.reduce((a, r) => a + G.p[i].rows[r].reduce((s, c) => s + (c.ca ? miennes ? E.base(c) + c.b + 4 : 8 : 0) + (c.fu ? 4 : 0), 0), 0);
 const estime = (G, i) => E.score(G, i) + cachees(G, i, true) - E.score(G, 1 - i) - cachees(G, 1 - i);
-function aiMove(G, lv) {
+function aiMove(G, lv, tout) {   // tout : renvoie les coups classés au lieu du meilleur
   const i = G.turn, p = G.p[i], o = G.p[1 - i], me = E.score(G, i) + cachees(G, i, true) + (G.bonus?.[i] || 0), op = E.score(G, 1 - i) + cachees(G, 1 - i) + (G.bonus?.[1 - i] || 0), lead = me - op, tie = p.type === 'dragon' && o.type !== 'dragon' ? 0 : 1;
   const dodo = RS.reduce((a, r) => a + p.rows[r].filter(c => C[c.k].ab === 'sommeil').reduce((s, c) => s + E.reveil(c), 0), 0);
-  if (o.passed && lead + dodo >= tie) return { t: 'pass' };
+  if (o.passed && lead + dodo >= tie) return tout ? [] : { t: 'pass' };
   const acts = [], proies = E.charmables(G, 1 - i).filter((z, x) => x < 4 || z.c.co);
   for (const c of p.hand) {
     if ((C[c.k].coeur || C[c.k].ab === 'charme') && proies.length) { for (const z of proies) acts.push({ t: 'play', u: c.u, target: z.c.u }); continue; }
@@ -554,10 +557,14 @@ function aiMove(G, lv) {
     else if (a.row && (d?.choix || !d && LEAD[p.lead].fx === 'rage')) v = gain - 3 + (p.rage?.[a.row] ? 0 : suite(a.row)) - (gain + suite(a.row) < 9 ? 12 : 0);
     if (d?.rage && !p.rage?.[d.row] && (p.hand.some(h => h.k === 'hydromel' || C[h.k].ab === 'cri') || LEAD[p.lead].fx === 'rage' && !p.used)) v += 4;
     if (d?.ab === 'cri' && gain - d.pow < 5 && p.hand.some(h => C[h.k].rage)) v -= 5;
-    best.push({ a, gain, v: v + (Math.random() - .5) * [0, 9, 3, .5][lv] });
+    // jamais un coup qui l'affaiblit lui-même (exploser son Pokémon, une météo contre lui…), sauf s'il prépare la suite
+    const mal = d ? c.k === 'rappel' ? !['espion', 'soin'].includes(C[RS.flatMap(r => p.rows[r]).find(x => x.u === a.target).k].ab) : (d.spe && c.k !== 'rite' || ['duel', 'explose'].includes(d.ab)) && gain <= 0 : gain < 0;
+    best.push({ a, gain, mal, v: v + (Math.random() - .5) * [0, 10, 4, .5, .5][lv] - (mal ? 60 : 0) });
   }
-  if (!best.length) return { t: 'pass' };
-  best.sort((a, b) => b.v - a.v);
+  if (!best.length) return tout ? best : { t: 'pass' };
+  best.sort((a, b) => b.v - a.v); if (tout) return best;
+  // il ne reste que de mauvais coups : mieux vaut passer, sauf si passer fait perdre le duel
+  if (best[0].mal && !(must && lead < tie && !o.passed)) return { t: 'pass' };
   if (o.passed) {                                   // il suffit de dépasser : la carte la moins chère qui gagne
     const need = -lead + tie, w = best.filter(b => b.gain >= need).sort((a, b) => a.gain - b.gain);
     if (w.length) return w[0].a;
@@ -573,6 +580,32 @@ function aiMove(G, lv) {
       if (o.gems === 1 && lead < -12) return { t: 'pass' };
     } 
   }
+  if (best[0].mal) return best.reduce((a, b) => b.gain > a.gain ? b : a).a;
   return best[0].v < -3 && !must ? { t: 'pass' } : best[0].a;
 }
-if (typeof module !== 'undefined') module.exports = { E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
+// ---- niveau Maître : il imagine plusieurs fois la suite de la manche avant de choisir ----
+// Il ne triche pas : la main adverse est tirée au sort parmi les cartes qu'il n'a pas vues.
+const clone = G => JSON.parse(JSON.stringify(G));
+function aiPlan(G) {
+  const i = G.turn, o = G.p[1 - i], base = aiMove(G, 3), L = aiMove(G, 3, true).filter(b => !b.mal), cle = a => JSON.stringify(a), M = [base];
+  if (o.passed) return null;
+  for (const b of L) { if (M.length >= 4) break; if (!M.some(a => cle(a) === cle(b.a))) M.push(b.a); }
+  if (base.t !== 'pass') M.push({ t: 'pass' });
+  return M.length < 2 ? null : { G, i, M, s: M.map(() => 0), n: 0, base };
+}
+// valeur d'une fin de manche pour le joueur i : la manche, puis les cartes qui restent
+function bilanManche(H, i) {
+  const s = E.score(H, i) - E.score(H, 1 - i), p = H.p[i], o = H.p[1 - i], w = s > 0 || !s && p.type === 'dragon' && o.type !== 'dragon' ? 1 : s < 0 || !s && o.type === 'dragon' && p.type !== 'dragon' ? 0 : .5;
+  const a = p.gems - (w < 1), b = o.gems - (w > 0), m = (p.hand.length - o.hand.length) * .075; if (b <= 0 && a > 0) return 1; if (a <= 0 && b > 0) return 0; if (a <= 0) return .5;
+  return Math.max(.04, Math.min(.96, .5 + (a - b) * .2 + m * (a === 1 && b === 1 ? 1.25 : 1)));
+}
+function aiEssai(P) {   // un tour d'essais : chaque coup candidat, avec la même main adverse imaginée
+  const { G, i } = P, z = clone(G), q = z.p[1 - i], U = [...q.hand, ...q.deck]; for (let x = U.length - 1; x > 0; x--) { const y = Math.floor(Math.random() * (x + 1)); [U[x], U[y]] = [U[y], U[x]]; }
+  const vu = (G.p[i].vu || []), H0 = U.filter(c => vu.includes(c.u) && q.hand.some(h => h.u === c.u)), R = U.filter(c => !H0.includes(c)); q.hand = [...H0, ...R.splice(0, q.hand.length - H0.length)]; q.deck = R; E.shuffle(z, z.p[i].deck); z.seed = Math.random() * 2 ** 31 | 0;
+  P.M.forEach((a, k) => { const H = clone(z); if (!E.act(H, a)) { P.s[k] -= 9; return; } let c = 0; while (!H.fin && !H.over && c++ < 40) { H.ev = []; E.act(H, aiMove(H, 3)); } P.s[k] += bilanManche(H, i); });
+  P.n++;
+}
+// le coup de départ garde un petit avantage : on n'en change que si un autre fait nettement mieux
+const aiChoix = P => { const m = P.s.map((x, k) => x / P.n + (k ? 0 : .02)); return P.M[m.indexOf(Math.max(...m))]; };
+function aiMaitre(G, n = 12) { const P = aiPlan(G); if (!P) return aiMove(G, 3); for (let x = 0; x < n; x++) aiEssai(P); return aiChoix(P); }
+if (typeof module !== 'undefined') module.exports = { tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
