@@ -2,6 +2,8 @@
 // numéro|nom|puissance|rangée (c contact, d distance, s soutien)|types de deck (n = neutre)|évolue de|capacité|exemplaires|exemplaires au départ
 // Les Brèches du temps : les cartes de ce booster, ses Ultra légendaires (Légendaires avec un pouvoir en plus) et ses Paradoxes épiques
 const TEMPS = '984 985 986 988 989 1005 990 991 992 994 995 1006 343 344 566 567 564 565 299 476 201 480 479 605 606 577 578 579 1009 1020 1021 1010 1022 1023 585 5852 5853 5854 586 5862 5863 5864'.split(' ');
+// Légendaires qui ont un pouvoir en plus de leur protection
+const LEGPV = ['146', '244', '245', '492', '243', '889', '385', '1025', '1004'];
 const ULTRA = ['1009', '1020', '1021', '1010', '1022', '1023'], PARADOXE = TEMPS.slice(0, 12);
 const RAW = `
 4|Salamèche|4|c|feu||||1
@@ -37,8 +39,8 @@ const RAW = `
 936|Carmadura|6|d|feu|935|tir||0
 937|Malvalame|6|c|feu spectre|935|duel||0
 721|Volcanion|10|c|feu eau||heros||0
-146|Sulfura|10|d|feu||heros||0
-244|Entei|10|c|feu||heros||0
+146|Sulfura|8|d|feu||explose||0
+244|Entei|7|c|feu||bourrasque||0
 643|Reshiram|10|d|feu dragon||heros||0
 7|Carapuce|4|c|eau||||1
 8|Carabaffe|5|c|eau|7|||1
@@ -72,7 +74,7 @@ const RAW = `
 186|Tarpaud|4|c|eau||berceuse||0
 349|Barpau|1|d|eau||||0
 350|Milobellus|7|s|eau|349|soin||0
-245|Suicune|10|s|eau||heros||0
+245|Suicune|7|s|eau||alerte||0
 484|Palkia|10|d|eau dragon||heros||0
 1|Bulbizarre|4|s|plante||||1
 2|Herbizarre|5|s|plante|1|||1
@@ -107,7 +109,7 @@ const RAW = `
 275|Tengalice|5|s|plante||pillage||0
 708|Brocélôme|3|c|plante spectre||||0
 709|Desséliande|5|c|plante spectre|708|vengeur||0
-492|Shaymin|10|s|plante||heros||0
+492|Shaymin|5|s|plante||soin||0
 640|Viridium|10|c|plante combat||heros||0
 172|Pichu|2|c|elek|||2|2
 25|Pikachu|4|c|elek|172|tir|2|2
@@ -139,7 +141,7 @@ const RAW = `
 777|Togedemaru|3|s|elek||rempart||0
 848|Toxizap|3|d|elek||||0
 849|Salarsen|6|d|elek|848|berceuse||0
-243|Raikou|10|c|elek||heros||0
+243|Raikou|7|c|elek||orage||0
 644|Zekrom|10|d|elek dragon||heros||0
 147|Minidraco|3|d|dragon||||1
 148|Draco|5|d|dragon|147|||1
@@ -205,7 +207,7 @@ const RAW = `
 852|Poulpaf|3|c|combat||||0
 853|Krakos|7|c|combat|852|triple||0
 638|Cobaltium|10|d|combat acier||heros||0
-889|Zamazenta|10|s|combat acier||heros||0
+889|Zamazenta|9|s|combat acier||armure||0
 173|Mélo|2|s|fee||||1
 35|Mélofée|3|s|fee|173|charme|2|2
 36|Mélodelfe|6|s|fee|35|soin||0
@@ -315,6 +317,7 @@ const RAW = `
 629|Vostourno|3|s|tenebres||vengeur|2|1
 630|Vaututrice|6|s|tenebres|629|vengeur||0
 1003|Dinglu|10|c|tenebres||heros||0
+1004|Yuyu|4|d|tenebres feu||espion||0
 95|Onix|4|c|roche|||2|1
 208|Steelix|10|c|acier|95|armure||0
 123|Insécateur|6|c|insecte||pillage||1
@@ -339,7 +342,7 @@ const RAW = `
 999|Mordudor|2|s|spectre||tresor||1
 1000|Gromago|9|s|acier|999|pillage||0
 823|Corvaillus|9|d|acier|822|armure||0
-385|Jirachi|10|s|acier||heros||0
+385|Jirachi|6|s|acier||tresor||0
 63|Abra|2|d|psy||teleport|2|2
 64|Kadabra|5|d|psy|63|telek||1
 65|Alakazam|8|d|psy|64|vision||0
@@ -456,7 +459,7 @@ const RAW = `
 302|Ténéfix|4|c|spectre||espion||1
 10007|Giratina Originel|10|c|spectre||heros||0
 898|Sylveroy|10|d|spectre||heros||0
-1025|Pêchaminus|10|s|spectre||heros||0
+1025|Pêchaminus|5|s|spectre||revenant||0
 220|Marcacrin|3|c|glace||tresor||1
 221|Cochignon|6|c|glace|220|||1
 473|Mammochon|9|c|glace|221|duel||0
@@ -600,13 +603,13 @@ const C = {};                       // toutes les cartes, par clé
 // types codés mais pas encore ouverts (il manque leurs illustrations) : rien d'eux n'apparaît dans le jeu. Vider la liste pour les ouvrir
 const BIENTOT = [];
 // cartes codées qui attendent leur illustration : invisibles partout dans le jeu. Vider la chaîne pour les ouvrir
-const ATTENTE = new Set();
+const ATTENTE = new Set(['1004']);   // Yuyu attend son illustration
 for (const l of RAW.trim().split('\n')) {
   if (ATTENTE.has(l.split('|')[0])) continue;
   if (BIENTOT.includes(l.split('|')[4])) continue;
   const [id, nom, pow, row, t, evo, ab, n, s] = l.split('|');
   C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
-            hero: ab === 'heros' || ULTRA.includes(id), grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
+            hero: ab === 'heros' || ULTRA.includes(id) || LEGPV.includes(id), grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
 }
 // Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
 const RAGE = {
@@ -740,7 +743,7 @@ const AB = {
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 // texte du pouvoir d'une carte : Posipi et Négapi comptent l'un pour l'autre
-const abTxt = d => d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance est multipliée par le nombre de Posipi et de Négapi dans la rangée, lui compris.' : d.ral ? `Appelle ${C[d.ral].nom} sur ton terrain, depuis ton deck ou sinon ta main.${C[d.ral].ab === 'horde' ? ' Sa Horde le suit.' : ''}` : AB[d.ab][1];
+const abTxt = d => d.k === '889' ? 'En arrivant, il donne 4 d’armure à ton autre Pokémon le plus puissant : les dégâts et le poison l’entament avant sa puissance.' : d.grp === 'pm' ? 'Posipi et Négapi sont liés : sa puissance est multipliée par le nombre de Posipi et de Négapi dans la rangée, lui compris.' : d.ral ? `Appelle ${C[d.ral].nom} sur ton terrain, depuis ton deck ou sinon ta main.${C[d.ral].ab === 'horde' ? ' Sa Horde le suit.' : ''}` : AB[d.ab][1];
 const T = {
   feu:    { nom: 'Feu', col: '#d9431e', deep: '#8f2410', pas: 'Quand tu perds une manche, le Pokémon le plus faible de la main adverse est défaussé.' },
   eau:    { nom: 'Eau', col: '#1f78d1', deep: '#0f4583', pas: 'Quand tu gagnes une manche, tu pioches 1 carte.' },

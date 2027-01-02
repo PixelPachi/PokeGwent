@@ -87,7 +87,7 @@ const E = {
   rowPow(G, i, r) {
     const p = G.p[i], L = p.rows[r], out = {}, abri = p.type === 'dragon' || !!p.abri?.[r] || L.some(c => C[c.k].ab === 'rempart'), orage = Object.keys(G.weather).length > 0, nh = p.disc.filter(o => C[o.k].ab === 'hantise' && C[o.k].row === r).length, hante = nh && nh + 1;
     for (const c of L) {
-      const d = C[c.k]; if (d.hero) { out[c.u] = d.pow + (c.ub || 0); continue; }
+      const d = C[c.k]; if (d.hero) { out[c.u] = d.pow + (c.ub || 0) + (d.ab === 'orage' && orage ? 4 : 0); continue; }
       if (c.ca) { out[c.u] = 0; continue; }   // face cachée : ne compte pas encore
       const ba = G.dist?.[r] ? Math.max(1, 11 - E.base(c)) : E.base(c), froid = G.weather[r] && r === 'c' && p.type === 'glace' && d.t.includes('glace'); let v = Math.max(0, ba + c.b);
       if (d.ab === 'sommeil' && p.passed) v += E.reveil(c);
@@ -197,7 +197,7 @@ const E = {
     p.first = false;
     if (d.ab === 'copie') { let m = 0; for (const z of G.vue?.tous || G.p) for (const r of RS) for (const x of z.rows[r]) if (!C[x.k].hero && !x.ca) m = Math.max(m, E.base(x) + x.b); if (m > d.pow + c.b) { c.b = m - d.pow; G.ev.push({ t: 'copie', i, from: c.u, k: c.k }); } }
     if (G.vue && side !== i) c.par = G.vue.i;
-    if (d.ab === 'armure') c.ar = 4;
+    if (d.ab === 'armure' && !d.hero) c.ar = 4;
     if (d.ab === 'embuscade' && E.rivaux(G, i).some(o => !o.passed)) { c.ca = 1; G.ev = G.ev.filter(e => e.from !== c.u && e.u !== c.u); G.ev.push({ t: 'cache', i, u: c.u }); }
     if (side === i) p.der = c.u;
     if (side === i && !d.hero && p.envol) c.b += 3;
@@ -215,6 +215,8 @@ const E = {
     if (d.ab === 'alerte') { const n = G.weather.c ? 1 : 0; if (n) E.draw(G, i, 1); G.weather.c = 1; G.ev.push({ t: 'alerte', i, k: c.k, n }); }
     if (d.ab === 'voile') { const n = G.weather.d ? 1 : 0; if (n) E.draw(G, i, 1); G.weather.d = 1; G.ev.push({ t: 'voile', i, k: c.k, n }); }
     if (d.ab === 'tempete') { const n = G.weather.s ? 1 : 0; if (n) E.draw(G, i, 1); G.weather.s = 1; G.ev.push({ t: 'tempete', i, k: c.k, n }); }
+    // un Légendaire ne craint rien : il donne son armure à un autre
+    if (d.ab === 'armure' && d.hero) { const t = E.charmables(G, i).find(t => t.c !== c); if (t) { t.c.ar = (t.c.ar || 0) + 4; G.ev.push({ t: 'garde', i, k: c.k, from: c.u, to: t.c.u, k2: t.c.k }); } }
     if (d.ab === 'forge') { const t = E.charmables(G, i).find(t => t.c !== c); if (t) { const n = t.c.bo || t.c.ar ? 5 : 3; t.c.b += n; G.ev.push({ t: 'forge', i, k: c.k, from: c.u, to: t.c.u, k2: t.c.k, n }); } }
     if (d.ab === 'racket') {
       const o = G.p[1 - i], M = p.hand.filter(x => !C[x.k].spe);
@@ -229,7 +231,7 @@ const E = {
     else if (side === i && p.type === 'roche' && d.t.includes('roche') && !p.rows[R].some(o => o.k === 'rocher')) E.jeton(G, i, R, 'rocher');
     if (side === i) { const n = (p.type === 'insecte' && d.t.includes('insecte') && !d.hero ? 1 : 0) + (d.ab === 'ponte' ? 1 : 0); if (n) E.jeton(G, i, R, 'larve', n); }
     if (d.ab === 'ordre') { const L = E.charmables(G, i).filter(t => t.c !== c && t.v <= 4); for (const n of [2, 1]) { const M = L.filter(t => !!C[t.c.k].jeton === (n < 2)); for (const t of M) t.c.b += n; if (M.length) G.ev.push({ t: 'ordre', i, k: c.k, U: M.map(t => t.c.u), n }); } }
-    if (d.ab === 'bourrasque') { const n = Object.keys(G.weather).length; if (n) { for (const r in G.weather) delete G.weather[r]; c.b += 4 * n; G.ev.push({ t: 'bourrasque', i, k: c.k, u: c.u, n: 4 * n }); } }
+    if (d.ab === 'bourrasque') { const n = Object.keys(G.weather).length; if (n) { for (const r in G.weather) delete G.weather[r]; if (d.hero) c.ub = (c.ub || 0) + 4 * n; else c.b += 4 * n; G.ev.push({ t: 'bourrasque', i, k: c.k, u: c.u, n: 4 * n }); } }
     if (d.ab === 'pics') { const o = G.p[1 - i]; (o.pics ||= {})[R] = i; G.ev.push({ t: 'pics', i, k: c.k, rg: R }); if (G.vue) o.pics[R] = G.vue.i; }
     if (d.ab === 'fouille') { const x = p.disc.findLastIndex(o => C[o.k].spe && o.k !== 'rappel'); if (x >= 0) { const [o] = p.disc.splice(x, 1); p.hand.push(o); G.ev.push({ t: 'fouille', i, k: c.k, k2: o.k }); } }
     if (side === i && !d.hero && p.pics?.[R] != null) { const z = (G.vue?.tous || G.p)[p.pics[R]]; delete p.pics[R]; G.ev.push({ t: 'piege', i, k: c.k, u: c.u }); E.dose(G, i, c, 2, z); }

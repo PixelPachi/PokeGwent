@@ -504,6 +504,7 @@ function say(ev) {
     if (e.t === 'voile') out.push(e.n ? `${n} : le brouillard est déjà là, 1 carte piochée` : `${n} fait tomber le Brouillard !`);
     if (['elan', 'revanche', 'ancien', 'avenir', 'patience'].includes(e.t)) out.push(`${AB[e.t][0]} : ${n} gagne +${e.n}`);
     if (e.t === 'terrier') { out.push(`${n} creuse et ressort sur le terrain !`); snd('evo'); }
+    if (e.t === 'garde') out.push(`${n} protège ${C[e.k2].nom} : 4 d’armure`);
     if (e.t === 'alerte') out.push(e.n ? `${n} : il grêle déjà, 1 carte piochée` : `${n} déclenche la Grêle !`);
     if (e.t === 'berceuse') out.push(`${C[e.k2].nom} s’endort…`);
     if (e.t === 'pillage') out.push(`${n} pille ${C[e.k2].nom}${perte(e)}`);
@@ -679,7 +680,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 69;
+const VERSION = 70;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && (f?.plus ? { ...cnt(d.cards, d.type), ok: cnt(d.cards, d.type).u >= MIN_U && cnt(d.cards, d.type).s <= MAX_S } : cnt(d.cards, d.type)).ok;
