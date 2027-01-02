@@ -580,3 +580,4 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .card.ultra{box-shadow:0 0 0 2px #ff9a4d,0 0 14px #ff8a3dcc,0 0 22px #8f6bffcc}
 @media(prefers-reduced-motion:reduce){.vue.ra-ultra .ray{animation:none}}
 :root{--temps:#8f6bff}.titreo.long{font-size:min(11vw,84px);white-space:nowrap}
+@media(min-width:761px){.paqs.six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 12px}.six .paq{width:auto}.six .sachet{--w:min(158px,13vw)}}
