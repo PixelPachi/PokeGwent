@@ -495,7 +495,7 @@ const duType = t => t === 'n' ? c => !c.spe && c.t.includes('n') && c.k !== '150
 // victoire : 3 cartes du type joué et 2 autres (ou 2 et 1 pour une défaite en ligne). rare : la première est au moins Épique
 function rewards(t, n = 5, rare = false) { const a = Math.ceil(n / 2), out = []; for (let i = 0; i < n; i++) out.push(i < a ? tire(duType(t), !i && rare ? 2 : 0) : tire(c => !duType(t)(c))); return out; }
 // paquet de la boutique : 5 cartes du type, dont au moins une Rare
-const dePaq = t => PAQS[t] ? c => c.paq === t : duType(t);
+const dePaq = t => t === 'tout' ? () => true : PAQS[t] ? c => c.paq === t : duType(t);
 const paquet = t => Array.from({ length: 5 }, (_, i) => tire(dePaq(t), i === 4 ? 1 : 0));
 
 // ---- Adversaire ordinateur ----
