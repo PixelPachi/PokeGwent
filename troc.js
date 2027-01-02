@@ -5,7 +5,7 @@
 let Tr = null;
 function finTroc() { Tr = null; Net.close(); }
 const offTxt = o => o ? o.k + (o.sh ? '*' : '') : '', accord = (h, i) => offTxt(h) + '|' + offTxt(i), monAccord = () => Tr.hote ? accord(Tr.moi, Tr.lui) : accord(Tr.lui, Tr.moi);
-const libre = (own, sh, o) => o.sh ? (sh[o.k] || 0) > 0 : (own[o.k] || 0) - (sh[o.k] || 0) > 0;
+const libre = (own, sh, o) => !C[o.k].sai && (o.sh ? (sh[o.k] || 0) > 0 : (own[o.k] || 0) - (sh[o.k] || 0) > 0);
 // un joueur a-t-il besoin de cette carte ?
 const utile = (own, sh, o) => (own[o.k] || 0) < C[o.k].n || !!o.sh && (sh[o.k] || 0) < C[o.k].n;
 const dansDeck = k => [...S.types.map(t => S.decks[t]), ...S.free.map(z => z.cards)].some(d => (d[k] || 0) >= (S.own[k] || 0) && d[k] > 0);

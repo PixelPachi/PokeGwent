@@ -18,15 +18,27 @@ function rkS() {
   const r = S.rk ||= { p: 0, w: 0, l: 0, L: [] }, s = saisonNow(); r.H ||= []; r.s ||= s; r.m = Math.max(r.m || 0, r.p);
   if (s > r.s) {
     const b = { s: r.s, m: r.m, p: r.p, w: r.w, l: r.l }, joue = r.w + r.l > 0; if (joue) r.H = [b, ...r.H].slice(0, 12);
-    r.p = r.m = departS(r.p); r.w = r.l = 0; r.s = s; if (joue || b.p) r.nv = b; save();
+    r.p = r.m = departS(r.p); r.w = r.l = 0; r.s = s; if (joue && SAISONS[b.s]) b.g = donneS(b); if (joue || b.p) r.nv = b; save();
   }
   return r;
+}
+// fin de saison : ses cartes rejoignent la collection, dans la couleur de la meilleure ligue. Renvoie false s'il manque des matchs
+function donneS(b) {
+  if (b.w + b.l < SMIN) return false; S.rs ||= {};
+  for (const [k, n] of Object.entries(SAISONS[b.s].L)) { S.own[k] = S.sh[k] = S.shu[k] = n; S.rs[k] = ligue(b.m); } return true;
+}
+const lotS = z => Object.entries(z.L).sort((a, b) => a[1] - b[1]);   // la carte vedette d'abord
+// les cartes à gagner ce mois-ci, dans la couleur déjà atteinte
+function panneauS(r) {
+  const z = SAISONS[r.s]; if (!z) return `<section class="rsai"><p>La récompense de cette saison arrive bientôt.</p></section>`;
+  const i = ligue(r.m), m = r.w + r.l, K = lotS(z).map(e => e[0]);
+  return `<section class="rsai" style="--l:${LIGUES[i][2]}"><h3>À gagner : ${z.nom}</h3><div class="rsac">${K.map(k => card(k, { sh: 10 + i, qt: '×' + z.L[k], at: `data-x="rgcarte:${k}:${i}"` })).join('')}<div><p>Ta meilleure ligue de la saison choisit la couleur. Pour l’instant : <b>${LIGUES[i][1]}</b>.</p><p>${m < SMIN ? `Joue encore ${SMIN - m} ${qPl(SMIN - m, 'match')} classé${SMIN - m > 1 ? 's' : ''} pour les gagner à la fin du mois.` : 'C’est gagné : tu les reçois à la fin du mois.'}</p></div></div><div class="rsal">${LIGUES.map((l, n) => `<button class="${n === i ? 'on' : ''}" style="--l:${l[2]}" data-x="rgcarte:${K[0]}:${n}"><img src="shiny/${K[0]}r${n}.webp" alt=""><small>${l[1]}</small></button>`).join('')}</div></section>`;
 }
 const saisonOk = (r, nb) => ({ s: nb(r.s, 99999), m: nb(r.m, 99999), H: (Array.isArray(r.H) ? r.H : []).slice(0, 12).filter(h => h && h.s >= SAI0).map(h => ({ s: nb(h.s, 99999), m: nb(h.m, 99999), p: nb(h.p, 99999), w: nb(h.w, 1e6), l: nb(h.l, 1e6) })) });
 const bilanS = h => `<div class="bils" style="--l:${LIGUES[ligue(h.m)][2]}"><i class="rkb"></i><div><b>${nomS(h.s)}</b><small>${moisS(h.s)}</small></div><p>Ligue ${LIGUES[ligue(h.m)][1]}<small>${h.m} points au mieux, ${h.w} ${qPl(h.w, 'victoire')}, ${h.l} ${qPl(h.l, 'défaite')}</small></p></div>`;
 function annonceS() {
   const r = S.rk, b = r?.nv; if (!b) return; delete r.nv; save();
-  popup(`<h2>${nomS(r.s)}</h2><p>Une nouvelle saison classée commence : ${moisS(r.s).toLowerCase()}.</p>${bilanS(b)}<p>${r.p < b.p ? `Tu finis la ${nomS(b.s).toLowerCase()} avec ${b.p} points, et tu repars à ${r.p} points, en ligue ${LIGUES[ligue(r.p)][1]}.` : `Tu repars à ${r.p} points.`}</p><button class="btn red" data-x="shut">C’est parti</button>`);
+  popup(`<h2>${nomS(r.s)}</h2><p>Une nouvelle saison classée commence : ${moisS(r.s).toLowerCase()}.</p>${bilanS(b)}<p>${r.p < b.p ? `Tu finis la ${nomS(b.s).toLowerCase()} avec ${b.p} points, et tu repars à ${r.p} points, en ligue ${LIGUES[ligue(r.p)][1]}.` : `Tu repars à ${r.p} points.`}</p>${b.g ? `<h3>Tu gagnes ${SAISONS[b.s].nom} !</h3><div class="grid">${lotS(SAISONS[b.s]).map(([k, n]) => card(k, { tag: 'div', sh: 10 + ligue(b.m), qt: '×' + n })).join('')}</div><p>Coloris ${LIGUES[ligue(b.m)][1]}. L’étoile sur la carte, dans tes decks, met ou retire ce skin.</p>` : b.g === false ? `<p>Il fallait ${SMIN} matchs classés pour gagner les cartes de la saison.</p>` : ''}<button class="btn red" data-x="shut">C’est parti</button>`);
 }
 
 // ---- les 5 decks ---- s : h = deck d'histoire, d = deck libre, a = deck de départ
@@ -52,6 +64,7 @@ function rang(msg = '') {
   app.innerHTML = `<div class="page">${head('Classé', Net.ok ? sousEnLigne(6) : '', 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
   <div class="sais"><b>${nomS(r.s)}</b><span>${moisS(r.s)}</span><em>${resteS() > 1 ? `Encore ${resteS()} jours` : 'Dernier jour'}</em></div>
   <section class="rkc" style="--l:${LIGUES[i][2]}"><i class="rkb"></i><div><h3>Ligue ${LIGUES[i][1]}</h3><i class="mqj"><i style="width:${suiv ? (r.p - LIGUES[i][0]) / (suiv[0] - LIGUES[i][0]) * 100 : 100}%"></i></i><p>${r.p} points${suiv ? `, encore ${suiv[0] - r.p} pour la ligue ${suiv[1]}` : ''}. ${r.w} ${qPl(r.w, 'victoire')}, ${r.l} ${qPl(r.l, 'défaite')} cette saison.${r.m > r.p ? ` Ton record : ${r.m} points.` : ''}</p></div></section>
+  ${panneauS(r)}
   <p class="intro">Amène 5 decks avec 5 leaders différents. Chacun en bannit 2 à l’autre, puis le premier qui gagne avec 2 decks différents remporte le match.</p>
   <h3 class="st3">Tes decks : ${L.length} / 5</h3><div class="cinqd">${Array.from({ length: 5 }, (_, n) => { const d = deckR(L[n]); return d ? caseR({ type: d.t, lead: d.lead, sh: mesSh(d.cards, d.lead), nom: d.nom }, { at: `data-x="rgote:${n}" title="Retirer"`, sous: 'Retirer' }) : '<div class="cdr vide"><i>+</i></div>'; }).join('')}</div>
   <div class="panneau">${grp('Mes decks d’histoire', S.types.map(t => tuile({ t, on: a('h', t), img: 1, src: imL(S.leads[t]), nom: T[t].nom, sous: cnt(S.decks[t]).ok ? LEAD[S.leads[t]].nom : 'À compléter', at: `data-x="rgaj:h:${t}" ${cnt(S.decks[t]).ok ? '' : 'disabled'}` })))}${grp('Mes decks libres', S.free.map((f, n) => tuile({ t: f.t, on: a('d', n), img: 1, src: imL(f.lead), nom: f.nom, sous: freeOk(f) ? LEAD[f.lead].nom : 'À compléter', at: `data-x="rgaj:d:${n}" ${freeOk(f) ? '' : 'disabled'}` })))}${grp('Decks de départ', Object.keys(T).map(t => { const n = L.filter(z => z.s === 'a' && z.k === t).length; return tuile({ t, on: n, img: 1, src: imL(leadsOf(t)[0]), nom: T[t].nom, sous: n ? `Pris${n > 1 ? ' ×' + n : ''}` : 'Départ', at: `data-x="rgaj:a:${t}"` }); }))}</div>
@@ -162,4 +175,4 @@ function revR(moi) { if (!R || R.ph !== 'fin') return; if (moi) { if (R.clas) re
 const quitR = () => popup(`<h3>Abandonner le match ?</h3><p>${entr() ? 'C’est un entraînement, tu ne perds rien.' : `Ton adversaire gagne le match, et tu perds ${RPERTE} points.`}</p><div class="acts"><button class="btn red" data-x="rgforf:1">Abandonner</button><button class="btn lite" data-x="shut">Continuer</button></div>`);
 // le message d'abandon doit partir avant qu'on coupe la connexion : finR la garde ouverte
 function forfR() { if (!R || R.ph === 'fin') return; if (!R.bot) Net.send({ t: 'forf' }); D = null; $('#toast').innerHTML = ''; finR(false, 'Tu as abandonné.'); }
-const RANGX = { rgmm: chercheR, rgaj: ajouteR, rgote: i => { equipe().splice(+i, 1); save(); const y = scrollY; rang(); scrollTo(0, y); }, rghost: () => matchR(true), rgjoin: () => matchR(false), rgbot: l => botR(+l), rgvu: vuR, rgban: banOk, rgpris: prisOk, rgsuite: suiteR, rgre: () => revR(true), rgquit: quitR, rgforf: forfR };
+const RANGX = { rgcarte: (k, n) => fiche(k, '', { sh: 10 + +n }), rgmm: chercheR, rgaj: ajouteR, rgote: i => { equipe().splice(+i, 1); save(); const y = scrollY; rang(); scrollTo(0, y); }, rghost: () => matchR(true), rgjoin: () => matchR(false), rgbot: l => botR(+l), rgvu: vuR, rgban: banOk, rgpris: prisOk, rgsuite: suiteR, rgre: () => revR(true), rgquit: quitR, rgforf: forfR };

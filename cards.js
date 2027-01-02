@@ -609,6 +609,12 @@ for (const [k, nom, pow, t] of [['larve', 'Larve', 2, 'insecte'], ['rocher', 'Ro
 // Archéduc archer : appelé par Brindibou et Efflèche réunis
 Object.defineProperty(C, 'archeduc', { value: { k: 'archeduc', id: 'archeduc', nom: 'Archéduc', pow: 8, row: 'd', t: ['plante', 'vol'], evo: '', ab: 'tir', n: 0, s: 0, hero: false, jeton: true } });
 
+// cartes de saison : gagnées à la fin d'une saison classée, jamais dans un booster, à créer ou à échanger. Non énumérables elles aussi.
+// Leur coloris de rang (shiny/<numéro>r<ligue>.webp) prend la place du shiny
+for (const [k, nom, pow, row, ab, n, ral] of [['352', 'Kecleon', 3, 'c', 'ralli', 2, '327'], ['327', 'Spinda', 3, 'c', 'horde', 3]]) Object.defineProperty(C, k, { value: { k, id: +k, nom, pow, row, t: ['n'], evo: '', ab, n, s: 0, hero: false, grp: '352', ral, rar: 'rare', sai: 1 } });
+// récompense de chaque saison, par numéro de mois (année × 12 + mois, janvier = 0) : { carte: exemplaires }. SMIN matchs classés au moins
+const SAISONS = { [2027 * 12]: { nom: 'La troupe de Kecleon', L: { 352: 2, 327: 3 } } }, SMIN = 3, SAIK = Object.values(SAISONS).flatMap(s => Object.keys(s.L));
+
 const ROW = { c: 'Contact', d: 'Distance', s: 'Soutien' };
 const AB = {
   espion: ['Espion', 'Se pose chez l’adversaire et compte pour lui, mais tu pioches 2 cartes.'],
@@ -1008,4 +1014,4 @@ const BOSS = [
   { f: [68, 9], dk: [1, 1], nom: 'La fournaise', loi: { double: 'c' }, txt: 'Sa rangée Contact est toujours doublée.', dit: 'Sens-tu la chaleur monter ?' },
   { f: [18, 66], dk: [1, 1], nom: 'Le défi du sommet', loi: { plus: 1, main: 1 }, txt: 'Tous ses Pokémon arrivent avec +1, et il commence avec 1 carte de plus.', dit: '…' }
 ];
-if (typeof module !== 'undefined') module.exports = { PLEX, DOS, BOSS, PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
+if (typeof module !== 'undefined') module.exports = { SAISONS, SAIK, PLEX, DOS, BOSS, PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };

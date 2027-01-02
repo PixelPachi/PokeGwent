@@ -9,7 +9,11 @@ const nEcu = n => `<span class="mon">${ICM.ecu}<b>${mil(n)}</b></span>`, nEcl = 
 const bourse = () => `<div class="bourse"><span aria-label="${S.or} écus">${nEcu(S.or)} écus</span><span aria-label="${S.ec} éclats">${nEcl(S.ec)} éclats</span></div>`;
 // ---- collection ----
 const imSh = d => d.spe ? d.k : +d.id;   // clé de l'image shiny d'une carte ou d'une forme
-const aSh = k => !!C[k] && SHINY.has(imSh(C[k]));
+const aSh = k => !!C[k] && (!!C[k].sai || SHINY.has(imSh(C[k])));
+// skin d'une carte de saison : sa ligue. sh vaut 10 + ligue dans un duel (celle de son propriétaire), sinon c'est la mienne
+const ligSk = (k, sh) => sh >= 10 ? sh - 10 : S.rs?.[k] || 0;
+const imSk = (d, f, sh) => d.sai ? `shiny/${d.id}r${ligSk(d.k, sh)}.webp` : SHINY.has(imSh(d.spe ? d : f)) ? `shiny/${imSh(d.spe ? d : f)}.webp` : '';
+const nomSk = k => C[k].sai ? 'skin de rang' : 'skin shiny';
 // ajoute une carte gagnée ou achetée. Un exemplaire de trop devient des éclats ; un shiny prend la place d'un exemplaire normal
 function gagne(k, sh = false) {
   const m = C[k].n, a = S.own[k] || 0, s = S.sh[k] || 0, r = { k, sh: !!sh, ecl: 0, neuf: !a };
@@ -21,13 +25,13 @@ const tirage = L => L.filter(Boolean).map(k => gagne(k, aSh(k) && Math.random() 
 // deck de départ d'un type : ses cartes rejoignent la collection
 function debloque(t) { let e = 0; for (const [k, n] of Object.entries(STARTER[t])) for (let i = 0; i < n; i++) e += gagne(k).ecl; return e; }
 // exemplaires shiny que le joueur met dans ses decks : { clé: nombre }
-const mesSh = (D, lead) => ({ ...Object.fromEntries(Object.entries(D).map(([k, n]) => [k, aSh(k) ? Math.min(n, S.shu[k] || 0, S.sh[k] || 0) : 0]).filter(e => e[1])), ...(lead && monL(lead) ? { L: 1 } : {}) });
-const okSh = (sh, D) => sh && typeof sh === 'object' ? Object.fromEntries(Object.entries(sh).filter(([k, n]) => k === 'L' ? n === 1 : Object.hasOwn(D, k) && aSh(k) && Number.isInteger(n) && n > 0 && n <= D[k])) : {};
+const mesSh = (D, lead) => ({ ...Object.fromEntries(Object.entries(D).map(([k, n]) => [k, aSh(k) ? Math.min(n, S.shu[k] || 0, S.sh[k] || 0) : 0]).filter(e => e[1])), ...(lead && monL(lead) ? { L: 1 } : {}), ...(SAIK.some(k => D[k]) ? { R: Object.fromEntries(SAIK.filter(k => D[k]).map(k => [k, ligSk(k)])) } : {}) });
+const okSh = (sh, D) => sh && typeof sh === 'object' ? Object.fromEntries(Object.entries(sh).filter(([k, n]) => k === 'L' ? n === 1 : k === 'R' ? n && typeof n === 'object' && Object.entries(n).every(([c, r]) => SAIK.includes(c) && LIGUES[r]) : Object.hasOwn(D, k) && aSh(k) && Number.isInteger(n) && n > 0 && n <= D[k])) : {};
 // leaders shiny achetés : S.lsh = { clé: 1 utilisé, 0 rangé }. En duel, l'information voyage dans sh.L
 const monL = k => S.lsh?.[k] === 1, imL = (k, sh = monL(k)) => sh && SHINY.has(+LEAD[k].id) ? `shiny/${LEAD[k].id}.webp` : im(LEAD[k].id, 'webp');
 // en duel, les premiers exemplaires de chaque carte portent le skin : G.sh = { numéro de la carte: 1 }
-function poseSh(G, L) { G.sh = {}; G.p.forEach((p, i) => { const r = { ...L[i] }; p.ls = r.L === 1; for (const c of [...p.hand, ...p.deck].sort((a, b) => a.u - b.u)) if (r[c.k] > 0) { r[c.k]--; G.sh[c.u] = 1; } }); }
-const estSh = c => !!(typeof D !== 'undefined' && (D || X)?.G?.sh?.[c?.u]);
+function poseSh(G, L) { G.sh = {}; G.p.forEach((p, i) => { const r = { ...L[i] }; p.ls = r.L === 1; for (const c of [...p.hand, ...p.deck].sort((a, b) => a.u - b.u)) if (r[c.k] > 0) { r[c.k]--; G.sh[c.u] = C[c.k].sai ? 10 + (r.R?.[c.k] || 0) : 1; } }); }
+const estSh = c => (typeof D !== 'undefined' && (D || X)?.G?.sh?.[c?.u]) || false;
 // ---- gains ----
 // une carte gagnée, retournée avec un effet selon sa rareté
 const gainHtml = (r, i) => `<div class="gain ra-${C[r.k].rar} ${r.sh ? 'gsh' : ''}" style="--i:${i}">${card(r.k, { at: `data-rw="${r.k}"`, qt: `${r.n}/${C[r.k].n}`, sh: r.sh })}<i></i><small>${r.sh ? 'Shiny !' : RNOM[C[r.k].rar]}</small>${r.ecl ? `<small class="dbl">En double : ${nEcl('+' + r.ecl)}</small>` : ''}</div>`;
@@ -43,10 +47,11 @@ function gainNet(w, t) { const or = w ? ECUS.victoire : ECUS.defaite, L = tirage
 
 // ---- créer une carte avec des éclats ----
 function creerCarte(k) {
+  if (C[k].sai) return;
   const p = CREER(C[k]), h = S.own[k] || 0, ok = S.ec >= p && h < C[k].n;
   popup(`<h3>Créer ${C[k].nom} ?</h3>${card(k, { tag: 'div', st: '--h:210px' })}<p>${RNOM[C[k].rar]}. Tu en as ${h} sur ${C[k].n}.</p><p>Prix : ${nEcl(p)} éclats. Il t’en reste ${nEcl(S.ec)}.</p>${S.ec < p ? '<p>Il te manque des éclats : tu en gagnes avec les cartes en double.</p>' : ''}<div class="acts"><button class="btn red" data-x="creerok:${k}" ${ok ? '' : 'disabled'}>Créer</button><button class="btn lite" data-x="shut">Annuler</button></div>`);
 }
-function creerOk(k) { const p = CREER(C[k]); if (S.ec < p || (S.own[k] || 0) >= C[k].n) return; S.ec -= p; S.own[k] = (S.own[k] || 0) + 1; save(); shut(); snd('evo'); if ($('#grille')) majNb(); toast(`${C[k].nom} rejoint ta collection`); }
+function creerOk(k) { if (C[k].sai) return; const p = CREER(C[k]); if (S.ec < p || (S.own[k] || 0) >= C[k].n) return; S.ec -= p; S.own[k] = (S.own[k] || 0) + 1; save(); shut(); snd('evo'); if ($('#grille')) majNb(); toast(`${C[k].nom} rejoint ta collection`); }
 
 // ---- boutique ----
 let Bq = 'paquets';
