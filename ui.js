@@ -504,6 +504,8 @@ function say(ev) {
     if (e.t === 'voile') out.push(e.n ? `${n} : le brouillard est déjà là, 1 carte piochée` : `${n} fait tomber le Brouillard !`);
     if (['elan', 'revanche', 'ancien', 'avenir', 'patience'].includes(e.t)) out.push(`${AB[e.t][0]} : ${n} gagne +${e.n}`);
     if (e.t === 'terrier') { out.push(`${n} creuse et ressort sur le terrain !`); snd('evo'); }
+    if (e.t === 'ultraboost') out.push(`Ultra-Boost : ${n} gagne +${e.n}`);
+    if (e.t === 'transfert') out.push(`${n} transfère ${e.n} dose${e.n > 1 ? 's' : ''} de poison`);
     if (e.t === 'garde') out.push(`${n} protège ${C[e.k2].nom} : 4 d’armure`);
     if (e.t === 'alerte') out.push(e.n ? `${n} : il grêle déjà, 1 carte piochée` : `${n} déclenche la Grêle !`);
     if (e.t === 'berceuse') out.push(`${C[e.k2].nom} s’endort…`);

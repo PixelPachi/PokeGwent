@@ -5,9 +5,9 @@ Modification : la couleur est donnée par le jeu.
 
 Icons made by caro-asercion : mole, sloth
 Icons made by darkzaitzev : death-juice
-Icons made by delapouite : archer, bear-head, card-exchange, card-random, check-mark, enrage, falling-rocks, fog, heart-shield, hole-ladder, meal, nest-eggs, night-sleep, robber, sandstorm, spy, stone-pile, stone-stack, stone-wall, upgrade
+Icons made by delapouite : archer, bear-head, card-exchange, card-random, check-mark, enrage, falling-rocks, fog, heart-shield, hole-ladder, meal, menhir, nest-eggs, night-sleep, robber, sandstorm, spy, stone-pile, stone-stack, stone-wall, upgrade
 Icons made by heavenly-dog : catapult
-Icons made by lorc : ammonite, anvil-impact, archery-target, bee, brain-freeze, breastplate, bugle-call, charm, cloak-dagger, coffin, crossed-swords, crowned-skull, crystal-ball, cut-diamond, dig-dug, dinosaur-rex, double-face-mask, earth-crack, explosion-rays, feathered-wing, flying-flag, gear-hammer, gears, ghost, haunting, high-shot, hourglass, hunting-horn, hydra, ice-cube, laurel-crown, lightning-storm, linked-rings, love-song, lyre, minions, mirror-mirror, poison-bottle, portal, psychic-waves, queen-crown, quicksand, root-tip, sacrificial-dagger, sands-of-time, scorpion-tail, scroll-unfurled, shield-reflect, shouting, snowflake-2, snowing, sprint, sword-clash, swords-emblem, teleport, tombstone, tornado, trophy, vortex
+Icons made by lorc : ammonite, anvil-impact, archery-target, beast-eye, bee, brain-freeze, breastplate, bugle-call, charm, cloak-dagger, coffin, crossed-swords, crowned-skull, crystal-ball, cut-diamond, dig-dug, dinosaur-rex, double-face-mask, earth-crack, explosion-rays, feathered-wing, flying-flag, gear-hammer, gears, ghost, haunting, high-shot, hourglass, hunting-horn, hydra, ice-cube, laurel-crown, lightning-storm, linked-rings, love-song, lyre, minions, mirror-mirror, poison-bottle, portal, psychic-waves, queen-crown, quicksand, root-tip, sacrificial-dagger, sands-of-time, scorpion-tail, scroll-unfurled, shield-reflect, shouting, snowflake-2, snowing, sprint, sword-clash, swords-emblem, teleport, tombstone, tornado, transfuse, trophy, vortex
 Icons made by quoting : card-play
 Icons made by sbed : egg-pod, health-normal, poison-cloud, shield, spikes
 Icons made by skoll : raise-skeleton

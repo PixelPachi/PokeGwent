@@ -2,8 +2,10 @@
 // numéro|nom|puissance|rangée (c contact, d distance, s soutien)|types de deck (n = neutre)|évolue de|capacité|exemplaires|exemplaires au départ
 // Les Brèches du temps : les cartes de ce booster, ses Ultra légendaires (Légendaires avec un pouvoir en plus) et ses Paradoxes épiques
 const TEMPS = '984 985 986 988 989 1005 990 991 992 994 995 1006 343 344 566 567 564 565 299 476 201 480 479 605 606 577 578 579 1009 1020 1021 1010 1022 1023 585 5852 5853 5854 586 5862 5863 5864'.split(' ');
-// Légendaires qui ont un pouvoir en plus de leur protection
-const LEGPV = ['146', '244', '245', '492', '243', '889', '385', '1025', '1004'];
+// Légendaires qui ont un pouvoir en plus de leur protection. Règle : toute Ultra-Chimère ajoutée reçoit ultraboost
+const LEGPV = ['146', '244', '245', '492', '243', '889', '385', '1025', '1004', '795', '10275', '10171', '10181', '1014', '1015', '1016'];
+// cartes ajoutées après la répartition des boosters : leur booster est choisi ici, pour ne pas déplacer les autres
+const AJOUT = { 1004: 'minuit', 795: 'foret', 10275: 'foret', 10171: 'minuit', 10181: 'terres', 1014: 'arene', 1015: 'minuit', 1016: 'foret', 493: 'foret', 10075: 'forge' };
 const ULTRA = ['1009', '1020', '1021', '1010', '1022', '1023'], PARADOXE = TEMPS.slice(0, 12);
 const RAW = `
 4|Salamèche|4|c|feu||||1
@@ -318,6 +320,15 @@ const RAW = `
 630|Vaututrice|6|s|tenebres|629|vengeur||0
 1003|Dinglu|10|c|tenebres||heros||0
 1004|Yuyu|4|d|tenebres feu||espion||0
+795|Cancrelove|6|c|insecte combat||ultraboost||0
+10275|Ogerpon Pierre|5|c|plante roche||gourdin||0
+10171|Sulfura de Galar|7|d|tenebres vol||racket||0
+10181|Zygarde 10 %|6|c|sol dragon||patience||0
+1014|Félicanis|8|c|poison combat||dard||0
+1015|Fortusimia|6|d|poison psy||transfert||0
+1016|Favianos|7|s|poison fee||charme||0
+493|Arceus Insecte|10|d|insecte||heros||0
+10075|Méga-Diancie|10|s|roche fee||heros||0
 95|Onix|4|c|roche|||2|1
 208|Steelix|10|c|acier|95|armure||0
 123|Insécateur|6|c|insecte||pillage||1
@@ -603,7 +614,7 @@ const C = {};                       // toutes les cartes, par clé
 // types codés mais pas encore ouverts (il manque leurs illustrations) : rien d'eux n'apparaît dans le jeu. Vider la liste pour les ouvrir
 const BIENTOT = [];
 // cartes codées qui attendent leur illustration : invisibles partout dans le jeu. Vider la chaîne pour les ouvrir
-const ATTENTE = new Set(['1004']);   // Yuyu attend son illustration
+const ATTENTE = new Set(['1004', '795', '10275', '10171', '10181', '1014', '1015', '1016', '493', '10075']);   // attendent leur illustration
 for (const l of RAW.trim().split('\n')) {
   if (ATTENTE.has(l.split('|')[0])) continue;
   if (BIENTOT.includes(l.split('|')[4])) continue;
@@ -737,6 +748,9 @@ const AB = {
   paresse:['Paresse', 'Avec le passif Plante, c’est toujours lui qui reste sur le terrain. À la manche suivante, il vaut 8 de plus.'],
   terrier:['Terrier', 'S’il est défaussé depuis ta main ou ton deck, il creuse et ressort aussitôt sur le terrain.'],
   voile:  ['Voile de brume', 'En arrivant, il déclenche le Brouillard. S’il y en a déjà, tu pioches 1 carte.'],
+  ultraboost: ['Ultra-Boost', 'Gagne +2 chaque fois qu’un Pokémon adverse est K.O.'],
+  gourdin: ['Gourdin Lierre', 'Dresse un Rocher (2) dans chacune de tes trois rangées.'],
+  transfert: ['Transfert', 'Retire toutes les doses de poison de tes Pokémon et les donne au Pokémon adverse le plus puissant, avec 1 dose de plus. À la 3e dose, il est K.O.'],
   ancien:   ['Passé', 'Gagne +4 en arrivant s’il te reste 4 cartes ou moins en main.'],
   avenir:   ['Futur', 'Gagne +4 en arrivant s’il te reste 7 cartes ou plus en main.'],
   patience: ['Patience', 'Gagne +3 en arrivant par manche déjà jouée.'],
@@ -1009,7 +1023,7 @@ const PAQS = {
   minuit: { nom: 'La Nuit maudite', t: ['spectre', 'tenebres', 'psy', 'poison'], img: 94, spe: ['rite', 'brume', 'distorsion'] },
   arene: { nom: 'L’Arène royale', t: ['combat', 'elek', 'dragon', 'n'], img: 149, spe: ['hydromel', 'rappel', 'main', 'verrou'] }
 };
-{ const V = Object.values(C).filter(c => !TEMPS.includes(c.k)), P = {}, r = k => P[k] === k ? k : (P[k] = r(P[k])), lie = (a, b) => { if (C[a] && C[b]) P[r(a)] = r(b); }; for (const c of V) P[c.k] = c.k;
+{ const V = Object.values(C).filter(c => !TEMPS.includes(c.k) && !AJOUT[c.k]), P = {}, r = k => P[k] === k ? k : (P[k] = r(P[k])), lie = (a, b) => { if (C[a] && C[b]) P[r(a)] = r(b); }; for (const c of V) P[c.k] = c.k;
   for (const c of V) { if (c.evo) lie(c.k, c.evo); if (c.ral) lie(c.k, c.ral); if (c.grp) for (const x of V) if (x.grp === c.grp) lie(x.k, c.k); } lie('722', '723');
   const F = {}, nb = Object.fromEntries(Object.keys(PAQS).map(k => [k, 0])), pose = (g, k) => { for (const c of g) c.paq = k; nb[k] += g.length; }, de = t => Object.keys(PAQS).find(k => PAQS[k].t.includes(t)), min = L => L.reduce((a, b) => nb[b] < nb[a] ? b : a), reste = [];
   for (const k in PAQS) for (const s of PAQS[k].spe) pose([C[s]], k); for (const c of V) if (!c.spe) (F[r(c.k)] ??= []).push(c);
@@ -1017,7 +1031,7 @@ const PAQS = {
   for (const g of Object.values(F)) { const o = {}; for (const c of g) { const t = c.t.find(t => t !== 'n') || 'n'; o[t] = (o[t] || 0) + 1; } const t = Object.keys(o).sort((a, b) => o[b] - o[a] || (a < b ? -1 : 1))[0]; if (g.some(c => c.k === '133')) pose(g, 'arene'); else if (t === 'n') reste.push(g); else pose(g, de(t)); }
   for (const g of reste.sort((a, b) => b.length - a.length || a[0].id - b[0].id)) pose(g, min(Object.keys(PAQS))); }
 // le booster qui contient tout : ajouté après la répartition, aucune carte ne lui appartient en propre
-PAQS.temps = { nom: 'Les Brèches du temps', t: [], img: 1009, spe: [] }; for (const k of TEMPS) C[k].paq = 'temps';
+PAQS.temps = { nom: 'Les Brèches du temps', t: [], img: 1009, spe: [] }; for (const k of TEMPS) C[k].paq = 'temps'; for (const k in AJOUT) if (C[k]) C[k].paq = AJOUT[k];
 PAQS.tout = { nom: 'Le Trésor du royaume', t: [], img: 150, spe: [] };
 // chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
 const TAUX = { normal: .615, rare: .28, epique: .09, legendaire: .01, ultra: .005 }, TAUX_SHINY = 1 / 200;
