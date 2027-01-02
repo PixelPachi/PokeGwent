@@ -56,7 +56,7 @@ function bossPick() {
 // première victoire de la semaine : des écus et un shiny du type du boss
 function gainBoss(i, t) {
   let h = ''; if (!bossBattu()) {
-    S.bw = { s: semaine() }; S.or += BPRIX; st('boss'); const b = DRS[BOSS[i].f[0]].t, L = Object.values(C).filter(c => !c.spe && c.t.includes(b) && aSh(c.k) && (S.sh[c.k] || 0) < c.n), N = L.filter(c => !S.sh[c.k]), c = pick(N.length ? N : L);
+    S.bw = { s: semaine() }; S.or += BPRIX; st('boss'); const b = DRS[BOSS[i].f[0]].t, L = Object.values(C).filter(c => !c.spe && c.rar !== 'ultra' && c.t.includes(b) && aSh(c.k) && (S.sh[c.k] || 0) < c.n), N = L.filter(c => !S.sh[c.k]), c = pick(N.length ? N : L);
     const r = c && gagne(c.k, true); save(); h = `<h3>Boss de la semaine vaincu !</h3><p class="gmon"><span>+ ${nEcu(BPRIX)} écus</span></p>${r ? `<div class="grid">${gainHtml(r, 0)}</div><p><b>${C[r.k].nom} shiny</b> rejoint ta collection.</p>` : ''}`;
   }
   return h + recompense(t, [], false);
@@ -81,13 +81,15 @@ const aDos = k => EXPL.some(e => e.dos === k && S.ex.includes(e.id)), monDos = (
 const metDos = () => document.documentElement.style.setProperty('--dos', `url("${dosIm(monDos())}")`);
 const dosSt = k => `--dos:url(${dosIm(Object.hasOwn(DOS, k || '') ? k : '')})`;
 const nbSh = () => Object.keys(S.sh).filter(k => S.sh[k] > 0).length, bCompl = t => { const b = bilanB(t); return b.tot - b.m; };
-const LEGS = Object.values(C).filter(c => c.hero), totB = t => Object.values(C).filter(dePaq(t)).length;
+const LEGS = Object.values(C).filter(c => c.rar === 'legendaire'), totB = t => Object.values(C).filter(dePaq(t)).length;
 const EXCOL = [
   ...[['forge', 'Maître de la Forge', 6], ['terres', 'Grand explorateur', 130], ['foret', 'Gardien du Bois', 3], ['minuit', 'Seigneur de la Nuit', 94], ['arene', 'Champion de l’Arène', 149]].map(([t, nom, img]) => ({ id: 'col_' + t, nom, img, txt: `Trouve toutes les cartes du booster ${PAQS[t].nom}.`, but: totB(t), v: () => bCompl(t), dos: t })),
   { id: 'sh10', nom: 'Chasseur d’étoiles', txt: 'Possède 10 cartes shiny différentes.', img: 'dr30', but: 10, v: nbSh, dos: 'etoile' },
   { id: 'sh50', nom: 'Constellation', txt: 'Possède 50 cartes shiny différentes.', img: 385, but: 50, v: nbSh, pl: 'constellation' },
   { id: 'leg', nom: 'Gardien des légendes', txt: 'Possède toutes les Légendaires.', img: 150, but: LEGS.length, v: () => LEGS.filter(c => S.own[c.k]).length, pl: 'legendes' },
-  { id: 'dex', nom: 'Roi des cartes', txt: 'Possède au moins un exemplaire de chaque carte.', img: 151, but: totB('tout'), v: () => bCompl('tout'), dos: 'couronne' },
+  { id: 'col_temps', nom: 'Maître du temps', img: 344, txt: 'Trouve toutes les cartes du booster Les Brèches du temps, sauf les Ultra légendaires.', but: TEMPS.length - ULTRA.length, v: () => TEMPS.filter(k => S.own[k] && !ULTRA.includes(k)).length },
+  { id: 'ultra', nom: 'Hors du temps', img: 1009, txt: 'Trouve une carte Ultra légendaire.', but: 1, v: () => ULTRA.some(k => S.own[k]) ? 1 : 0 },
+  { id: 'dex', nom: 'Roi des cartes', txt: 'Possède au moins un exemplaire de chaque carte, sauf les Ultra légendaires.', img: 151, but: totB('tout'), v: () => bCompl('tout'), dos: 'couronne' },
   { id: 'boss4', nom: 'Tueur de géants', txt: 'Bats 4 boss de la semaine.', img: 445, but: 4, v: () => S.st.boss || 0, dos: 'trophee' },
   { id: 'q30', nom: 'Toujours prêt', txt: 'Termine 30 quêtes du jour.', img: 25, but: 30, v: () => S.st.quete || 0, pl: 'fete' }
 ];

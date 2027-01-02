@@ -1,5 +1,8 @@
 // Données : cartes, types, dresseurs. Format d'une ligne :
 // numéro|nom|puissance|rangée (c contact, d distance, s soutien)|types de deck (n = neutre)|évolue de|capacité|exemplaires|exemplaires au départ
+// Les Brèches du temps : les cartes de ce booster, ses Ultra légendaires (Légendaires avec un pouvoir en plus) et ses Paradoxes épiques
+const TEMPS = '984 985 986 988 989 1005 990 991 992 994 995 1006 343 344 566 567 564 565 299 476 201 480 479 605 606 577 578 579 1009 1020 1021 1010 1022 1023 585 5852 5853 5854 586 5862 5863 5864'.split(' ');
+const ULTRA = ['1009', '1020', '1021', '1010', '1022', '1023'], PARADOXE = TEMPS.slice(0, 12);
 const RAW = `
 4|Salamèche|4|c|feu||||1
 5|Reptincel|5|c|feu|4|||1
@@ -549,6 +552,48 @@ const RAW = `
 837|Charbi|3|c|roche||rocher|2|0
 838|Wagomine|6|d|roche feu|837|sediment||0
 839|Monthracite|10|d|roche feu|838|eboulement||0
+984|Fort-Ivoire|6|c|sol combat||ancien||0
+985|Hurle-Queue|6|s|fee psy||ancien||0
+986|Fongus-Furie|6|c|plante tenebres||ancien||0
+988|Rampe-Ailes|6|c|insecte combat||ancien||0
+989|Pelage-Sablé|6|d|elek sol||ancien||0
+1005|Rugit-Lune|6|d|dragon tenebres||ancien||0
+990|Roue-de-Fer|6|c|sol acier||avenir||0
+991|Hotte-de-Fer|6|s|glace eau||avenir||0
+992|Paume-de-Fer|6|c|combat elek||avenir||0
+994|Mite-de-Fer|6|d|feu poison||avenir||0
+995|Épine-de-Fer|6|c|roche elek||avenir||0
+1006|Garde-de-Fer|6|s|fee combat||avenir||0
+343|Balbuto|3|s|sol psy||patience|2|0
+344|Kaorine|6|s|sol psy|343|patience||0
+566|Arkéapti|3|d|roche vol||patience|2|0
+567|Aéroptéryx|6|d|roche vol|566|patience||0
+564|Carapagos|3|c|eau roche||patience|2|0
+565|Mégapagos|6|c|eau roche|564|patience||0
+299|Tarinor|3|c|roche||patience|2|0
+476|Tarinorme|6|c|roche acier|299|patience||0
+201|Zarbi|4|s|psy|||3|0
+480|Créhelf|10|s|psy||heros||0
+479|Motisma|7|d|elek spectre|||1|0
+605|Lewsor|4|s|psy|||2|0
+606|Neitram|9|s|psy|605||1|0
+577|Nucléos|3|d|psy|||3|0
+578|Méios|5|d|psy|577||2|0
+579|Symbios|9|d|psy|578||1|0
+1009|Serpente-Eau|8|s|eau dragon||ancien||0
+1020|Feu-Perçant|8|c|feu dragon||ancien||0
+1021|Ire-Foudre|8|d|elek dragon||ancien||0
+1010|Vert-de-Fer|8|c|plante psy||avenir||0
+1022|Roc-de-Fer|8|c|roche psy||avenir||0
+1023|Chef-de-Fer|8|s|acier psy||avenir||0
+585|Vivaldaim Printemps|4|c|plante|||2|0
+5852|Vivaldaim Été|4|d|plante feu|||2|0
+5853|Vivaldaim Automne|4|c|plante sol|||2|0
+5854|Vivaldaim Hiver|4|c|plante glace|||2|0
+586|Haydaim Printemps|6|c|plante|585|soin||0
+5862|Haydaim Été|6|d|plante feu|5852|tir||0
+5863|Haydaim Automne|6|c|plante sol|5853|enfoui||0
+5864|Haydaim Hiver|6|c|plante glace|5854|chasse||0
 `;
 
 const C = {};                       // toutes les cartes, par clé
@@ -561,7 +606,7 @@ for (const l of RAW.trim().split('\n')) {
   if (BIENTOT.includes(l.split('|')[4])) continue;
   const [id, nom, pow, row, t, evo, ab, n, s] = l.split('|');
   C[id] = { k: id, id: +id, nom, pow: +pow, row, t: t.split(' '), evo, ab, n: +n || 1, s: +s,
-            hero: ab === 'heros', grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
+            hero: ab === 'heros' || ULTRA.includes(id), grp: ab === 'lien' && (id === '311' || id === '312') ? 'pm' : id };
 }
 // Berserkers : à chaque rage, la carte devient la forme suivante (numéro, nom, puissance) sans quitter le terrain.
 const RAGE = {
@@ -689,6 +734,9 @@ const AB = {
   paresse:['Paresse', 'Avec le passif Plante, c’est toujours lui qui reste sur le terrain. À la manche suivante, il vaut 8 de plus.'],
   terrier:['Terrier', 'S’il est défaussé depuis ta main ou ton deck, il creuse et ressort aussitôt sur le terrain.'],
   voile:  ['Voile de brume', 'En arrivant, il déclenche le Brouillard. S’il y en a déjà, tu pioches 1 carte.'],
+  ancien:   ['Passé', 'Gagne +4 en arrivant s’il te reste 4 cartes ou moins en main.'],
+  avenir:   ['Futur', 'Gagne +4 en arrivant s’il te reste 7 cartes ou plus en main.'],
+  patience: ['Patience', 'Gagne +3 en arrivant par manche déjà jouée.'],
   heros:  ['Légendaire', 'Insensible à la météo, aux bonus, au charme et aux destructions.']
 };
 // texte du pouvoir d'une carte : Posipi et Négapi comptent l'un pour l'autre
@@ -948,8 +996,8 @@ const DUOS = [
   { nom: 'Le sommet', f: [18, 17], v0: 12, dit: 'Red vous attend. Peter est revenu l’aider.' }
 ].filter(d => !BIENTOT.length || d.neuf !== 7);
 // ---- rareté : Légendaire, Épique (dernière évolution), Rare (avec un pouvoir) ou Normal ----
-const RARES = ['normal', 'rare', 'epique', 'legendaire'], RNOM = { normal: 'Normal', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
-{ const suite = new Set(Object.values(C).map(c => c.evo).filter(Boolean)); for (const c of Object.values(C)) c.rar = c.hero ? 'legendaire' : c.evo && !suite.has(c.k) ? 'epique' : c.ab || c.spe ? 'rare' : 'normal'; }
+const RARES = ['normal', 'rare', 'epique', 'legendaire', 'ultra'], RNOM = { ultra: 'Ultra légendaire', normal: 'Normal', rare: 'Rare', epique: 'Épique', legendaire: 'Légendaire' };
+{ const suite = new Set(Object.values(C).map(c => c.evo).filter(Boolean)); for (const c of Object.values(C)) c.rar = ULTRA.includes(c.k) ? 'ultra' : PARADOXE.includes(c.k) ? 'epique' : c.hero ? 'legendaire' : c.evo && TEMPS.includes(c.k) ? 'rare' : c.evo && !suite.has(c.k) ? 'epique' : c.ab || c.spe ? 'rare' : 'normal'; }
 // ---- les 5 boosters permanents : chaque carte du jeu est dans un seul d'entre eux, et une famille d'évolutions n'est jamais séparée ----
 const PAQS = {
   forge: { nom: 'La Forge ardente', t: ['feu', 'acier', 'roche'], img: 6, spe: ['danse', 'explo'] },
@@ -958,7 +1006,7 @@ const PAQS = {
   minuit: { nom: 'La Nuit maudite', t: ['spectre', 'tenebres', 'psy', 'poison'], img: 94, spe: ['rite', 'brume', 'distorsion'] },
   arene: { nom: 'L’Arène royale', t: ['combat', 'elek', 'dragon', 'n'], img: 149, spe: ['hydromel', 'rappel', 'main', 'verrou'] }
 };
-{ const V = Object.values(C), P = {}, r = k => P[k] === k ? k : (P[k] = r(P[k])), lie = (a, b) => { if (C[a] && C[b]) P[r(a)] = r(b); }; for (const c of V) P[c.k] = c.k;
+{ const V = Object.values(C).filter(c => !TEMPS.includes(c.k)), P = {}, r = k => P[k] === k ? k : (P[k] = r(P[k])), lie = (a, b) => { if (C[a] && C[b]) P[r(a)] = r(b); }; for (const c of V) P[c.k] = c.k;
   for (const c of V) { if (c.evo) lie(c.k, c.evo); if (c.ral) lie(c.k, c.ral); if (c.grp) for (const x of V) if (x.grp === c.grp) lie(x.k, c.k); } lie('722', '723');
   const F = {}, nb = Object.fromEntries(Object.keys(PAQS).map(k => [k, 0])), pose = (g, k) => { for (const c of g) c.paq = k; nb[k] += g.length; }, de = t => Object.keys(PAQS).find(k => PAQS[k].t.includes(t)), min = L => L.reduce((a, b) => nb[b] < nb[a] ? b : a), reste = [];
   for (const k in PAQS) for (const s of PAQS[k].spe) pose([C[s]], k); for (const c of V) if (!c.spe) (F[r(c.k)] ??= []).push(c);
@@ -966,13 +1014,14 @@ const PAQS = {
   for (const g of Object.values(F)) { const o = {}; for (const c of g) { const t = c.t.find(t => t !== 'n') || 'n'; o[t] = (o[t] || 0) + 1; } const t = Object.keys(o).sort((a, b) => o[b] - o[a] || (a < b ? -1 : 1))[0]; if (g.some(c => c.k === '133')) pose(g, 'arene'); else if (t === 'n') reste.push(g); else pose(g, de(t)); }
   for (const g of reste.sort((a, b) => b.length - a.length || a[0].id - b[0].id)) pose(g, min(Object.keys(PAQS))); }
 // le booster qui contient tout : ajouté après la répartition, aucune carte ne lui appartient en propre
+PAQS.temps = { nom: 'Les Brèches du temps', t: [], img: 1009, spe: [] }; for (const k of TEMPS) C[k].paq = 'temps';
 PAQS.tout = { nom: 'Le Trésor du royaume', t: [], img: 150, spe: [] };
 // chance de chaque rareté quand on gagne une carte ; chance qu'elle soit shiny
-const TAUX = { normal: .62, rare: .28, epique: .09, legendaire: .01 }, TAUX_SHINY = 1 / 200;
+const TAUX = { normal: .615, rare: .28, epique: .09, legendaire: .01, ultra: .005 }, TAUX_SHINY = 1 / 200;
 // éclats : ce que rend un exemplaire en trop, et ce que coûte une carte. Ce qui compte, c'est d'avoir un pouvoir
-const DOUBLON = c => c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => ({ normal: 20, rare: 60, epique: 150, legendaire: 400 })[c.rar];
+const DOUBLON = c => c.rar === 'ultra' ? 50 : c.hero ? 25 : c.ab || c.spe ? 10 : 2, CREER = c => ({ normal: 20, rare: 60, epique: 150, legendaire: 400, ultra: 800 })[c.rar];
 // images shiny existantes (shiny/numéro.webp, ou shiny/clé.webp pour les spéciales). Les formes de rage suivent leur carte
-const SHINY = new Set([1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,20,23,24,25,26,27,28,32,33,34,35,36,37,38,39,40,41,42,43,44,45,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,86,87,88,89,92,93,94,95,96,97,100,101,102,103,104,105,106,107,109,110,113,114,115,116,117,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,193,196,197,198,199,200,202,203,204,205,206,207,208,209,210,212,213,214,215,216,217,218,219,220,221,223,224,227,228,229,230,231,232,233,234,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,261,262,263,264,273,274,275,278,279,280,281,282,285,286,287,288,289,290,291,292,293,294,295,296,297,298,300,301,302,303,304,305,306,307,308,309,310,311,312,315,322,323,324,329,330,333,334,335,336,337,338,345,346,347,348,349,350,351,353,354,355,356,357,359,360,361,362,363,364,365,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,415,416,417,424,425,426,429,430,436,437,438,439,440,443,444,445,446,447,448,449,450,451,452,453,454,459,460,461,462,465,466,467,468,469,470,471,472,473,474,477,478,483,484,485,487,490,491,492,494,509,510,513,514,524,525,526,529,530,532,533,534,538,539,546,547,551,552,553,557,558,559,560,562,563,570,571,574,575,576,582,583,584,587,588,589,592,593,595,596,597,598,599,600,601,607,608,609,610,611,612,613,614,615,619,620,621,622,623,624,625,626,629,630,633,634,635,637,638,639,640,641,642,643,644,645,646,647,649,656,657,658,659,660,669,670,671,674,675,679,680,681,682,683,698,699,700,701,702,703,704,705,706,707,708,709,712,713,714,715,716,717,718,719,720,721,722,723,734,735,736,737,738,739,740,742,743,759,760,764,772,773,774,776,777,778,780,786,791,792,793,794,800,801,802,804,805,807,821,822,823,827,828,837,838,839,840,841,848,849,852,853,859,860,861,865,868,869,870,872,873,875,884,885,886,887,888,889,890,892,893,896,897,898,900,905,921,922,923,924,925,926,927,935,936,937,940,941,957,958,959,962,968,971,972,973,974,975,979,981,982,983,999,1000,1002,1003,1007,1017,1018,1025,10006,10007,10023,10086,10103,10104,10166,10185,10193,10238,10239,10272,"archeduc","attrait","brume","danse","distorsion","explo","grele","hydromel","larve","main","rappel","rite","rocher","sable","verrou","zenith"]);
+const SHINY = new Set([984,985,986,988,989,1005,990,991,992,994,995,1006,343,344,566,567,564,565,299,476,201,480,479,605,606,577,578,579,1009,1020,1021,1010,1022,1023,585,5852,5853,5854,586,5862,5863,5864,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,19,20,23,24,25,26,27,28,32,33,34,35,36,37,38,39,40,41,42,43,44,45,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,86,87,88,89,92,93,94,95,96,97,100,101,102,103,104,105,106,107,109,110,113,114,115,116,117,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,193,196,197,198,199,200,202,203,204,205,206,207,208,209,210,212,213,214,215,216,217,218,219,220,221,223,224,227,228,229,230,231,232,233,234,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,261,262,263,264,273,274,275,278,279,280,281,282,285,286,287,288,289,290,291,292,293,294,295,296,297,298,300,301,302,303,304,305,306,307,308,309,310,311,312,315,322,323,324,329,330,333,334,335,336,337,338,345,346,347,348,349,350,351,353,354,355,356,357,359,360,361,362,363,364,365,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,393,394,395,396,397,398,399,400,401,402,403,404,405,406,407,408,409,410,411,415,416,417,424,425,426,429,430,436,437,438,439,440,443,444,445,446,447,448,449,450,451,452,453,454,459,460,461,462,465,466,467,468,469,470,471,472,473,474,477,478,483,484,485,487,490,491,492,494,509,510,513,514,524,525,526,529,530,532,533,534,538,539,546,547,551,552,553,557,558,559,560,562,563,570,571,574,575,576,582,583,584,587,588,589,592,593,595,596,597,598,599,600,601,607,608,609,610,611,612,613,614,615,619,620,621,622,623,624,625,626,629,630,633,634,635,637,638,639,640,641,642,643,644,645,646,647,649,656,657,658,659,660,669,670,671,674,675,679,680,681,682,683,698,699,700,701,702,703,704,705,706,707,708,709,712,713,714,715,716,717,718,719,720,721,722,723,734,735,736,737,738,739,740,742,743,759,760,764,772,773,774,776,777,778,780,786,791,792,793,794,800,801,802,804,805,807,821,822,823,827,828,837,838,839,840,841,848,849,852,853,859,860,861,865,868,869,870,872,873,875,884,885,886,887,888,889,890,892,893,896,897,898,900,905,921,922,923,924,925,926,927,935,936,937,940,941,957,958,959,962,968,971,972,973,974,975,979,981,982,983,999,1000,1002,1003,1007,1017,1018,1025,10006,10007,10023,10086,10103,10104,10166,10185,10193,10238,10239,10272,"archeduc","attrait","brume","danse","distorsion","explo","grele","hydromel","larve","main","rappel","rite","rocher","sable","verrou","zenith"]);
 // écus : gains et prix
 const ECUS = { debut: 300, victoire: 50, champion: 50, defaite: 20, paquetTout: 100, paquet: 150, paquetJour: 300, plateau: 300, plateauRare: 600, leader: 500, vitrine: { normal: 25, rare: 60, epique: 120, legendaire: 500 }, shiny: 3 };
 // ---- decks de départ : réglés par simulation pour être de même force (dep2.js) ----
@@ -1014,4 +1063,4 @@ const BOSS = [
   { f: [68, 9], dk: [1, 1], nom: 'La fournaise', loi: { double: 'c' }, txt: 'Sa rangée Contact est toujours doublée.', dit: 'Sens-tu la chaleur monter ?' },
   { f: [18, 66], dk: [1, 1], nom: 'Le défi du sommet', loi: { plus: 1, main: 1 }, txt: 'Tous ses Pokémon arrivent avec +1, et il commence avec 1 carte de plus.', dit: '…' }
 ];
-if (typeof module !== 'undefined') module.exports = { SAISONS, SAIK, PLEX, DOS, BOSS, PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
+if (typeof module !== 'undefined') module.exports = { TEMPS, ULTRA, SAISONS, SAIK, PLEX, DOS, BOSS, PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };

@@ -574,3 +574,9 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .rsai{background:#1b120ce6;border:2px solid var(--l,#6d5232);border-radius:14px;padding:12px 14px;margin-bottom:14px;color:var(--creme)}.rsai h3{margin:0 0 10px;color:#ffe6a6}.rsai p{margin:0 0 6px}
 .rsac{display:flex;gap:12px;align-items:center}.rsac .card{--h:150px}.rsac>div{flex:1}.rsal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px;max-width:520px}.rsal button{display:grid;gap:4px;justify-items:center;background:none;border:2px solid #0000;border-radius:10px;padding:5px 2px;color:inherit;font:inherit;cursor:pointer}.rsal button.on{border-color:var(--l);background:#ffffff14}.rsal img{width:100%;max-width:64px;border-radius:6px;outline:2px solid var(--l)}.rsal small{font-size:14px;text-align:center}
 @media(max-width:640px){.rsac{flex-wrap:wrap;justify-content:center}.rsac>div{flex-basis:100%}}
+/* Ultra légendaires */
+.ra-ultra{--ra:#ff4f86}.gain.ra-ultra .card{box-shadow:0 0 0 3px #ff4f86,0 0 26px #8f6bff}
+#ouv[data-ra=ultra]{--am:#8f2a6a}#ouv[data-ra=ultra]::before{opacity:1}.vue.ra-ultra .colonne{animation:colonne 1.4s ease-out}.vue.ra-ultra .ray{opacity:.9;scale:1;transition:opacity .5s,scale .7s cubic-bezier(.2,1.3,.4,1);background:repeating-conic-gradient(#ff8a3d55 0 8deg,#0000 8deg 16deg,#8f6bff66 16deg 24deg,#0000 24deg 32deg);mask:radial-gradient(circle,#000 20%,#0000 68%);animation:tourneu 26s linear infinite}@keyframes tourneu{to{rotate:1turn}}
+.card.ultra{box-shadow:0 0 0 2px #ff9a4d,0 0 14px #ff8a3dcc,0 0 22px #8f6bffcc}
+@media(prefers-reduced-motion:reduce){.vue.ra-ultra .ray{animation:none}}
+:root{--temps:#8f6bff}.titreo.long{font-size:min(11vw,84px);white-space:nowrap}

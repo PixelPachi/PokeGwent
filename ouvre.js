@@ -2,8 +2,8 @@
 // Ouverture d'un booster : sachet à déchirer, cartes révélées une à une avec des effets selon leur rareté.
 // O = { t, L, i, p, ph } ; ph : sac, rupture, dos (carte face cachée), flip, face, fin. Les cartes sont déjà dans la collection.
 let O = null;
-const COUL = { normal: '#d8cfbb', rare: '#4aa3ff', epique: '#c46bff', legendaire: '#ffc53d' };
-const grosse = r => r.sh || ['epique', 'legendaire'].includes(C[r.k].rar), rangC = r => RARES.indexOf(C[r.k].rar) + (r.sh ? 4 : 0);
+const COUL = { normal: '#d8cfbb', rare: '#4aa3ff', epique: '#c46bff', legendaire: '#ffc53d', ultra: '#ff4f86' };
+const grosse = r => r.sh || ['epique', 'legendaire', 'ultra'].includes(C[r.k].rar), rangC = r => RARES.indexOf(C[r.k].rar) + (r.sh ? 5 : 0);
 const colR = r => r.sh ? '#aef3ff' : COUL[C[r.k].rar];
 
 // ---- sons, fabriqués sur place ----
@@ -17,6 +17,7 @@ function notes(L, type = 'triangle', v = .11) {
 const SONS = {
   normal: () => notes([[392, 0, .12]]), rare: () => notes([[523, 0, .14], [784, .07, .22]]), epique: () => notes([[440, 0, .2], [554, .08, .2], [659, .16, .25], [880, .24, .5]]),
   legendaire: () => { notes([[262, 0, 1.4], [392, 0, 1.4], [523, .06, 1.4], [659, .12, 1.4], [784, .18, 1.4], [1047, .3, 1.6], [1319, .42, 1.6]]); souffle(.9, 300, 5000, .2, .7); },
+  ultra: () => { SONS.legendaire(); setTimeout(() => notes([[1568, 0, 1], [2093, .12, 1], [2637, .24, 1.4], [3136, .36, 1.6]], 'sine', .08), 500); },
   shiny: () => notes([[1047, 0, .2], [1319, .08, .2], [1568, .16, .2], [2093, .24, .5], [1568, .36, .2], [2093, .44, .6]], 'sine', .1)
 };
 const vibre = m => { try { navigator.vibrate?.(m); } catch {} };
@@ -81,12 +82,12 @@ function table() {
   $('#ouv .scene').innerHTML = '<div class="pose"></div>'; $('#ouv > .acts').outerHTML = `<div class="leg4" aria-live="polite"></div><div class="acts"><button class="btn red" data-x="suiv"></button><button class="btn lite" data-x="toutv">Tout voir</button><span class="sauts"><button class="btn" data-x="sautep" aria-label="Passer à la prochaine carte Épique, Légendaire ou shiny">${sv('<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" fill="currentColor"/>')}Épique</button><button class="btn" data-x="sautsh" aria-label="Passer à la prochaine carte shiny">${sv('<path d="M4 5l8 7-8 7zM13 5l8 7-8 7z" fill="currentColor"/>')}Shiny</button></span></div><p class="nbo" ${O.nb > 1 ? '' : 'hidden'}></p><div class="rang5" aria-hidden="true"></div>`;
 }
 function montre() {
-  if (!O) return; if (O.i >= O.L.length) return bilanPaq(); const r = O.L[O.i], d = C[r.k], g = grosse(r), n = O.i; O.ph = 'dos'; rang();
+  if (!O) return; if (O.i >= O.L.length) return bilanPaq(); const r = O.L[O.i], d = C[r.k], g = grosse(r), n = O.i; O.ph = 'dos'; rangee5();
   $('#ouv').dataset.ra = g ? '' : d.rar; $('#ouv .pose').innerHTML = `<div class="tas">${O.L.slice(O.i + 1, O.i - O.i % 5 + 5).map((_, i) => `<i style="--n:${i + 1}"></i>`).join('')}</div><button class="rv ra-${d.rar} ${r.sh ? 'gsh' : ''} ${g ? 'attend' : ''}" data-x="suiv" aria-label="Révéler la carte" style="--lu:${colR(r)}"><span class="ray"></span><span class="colonne"></span><span class="tilt"><span class="flip"><span class="fdos"></span><span class="fface">${card(r.k, { tag: 'span', sh: r.sh })}${g ? '<i class="holo"></i>' : ''}</span></span></span></button>`;
   $('#ouv .leg4').innerHTML = g ? '<b class="myst">Quelque chose brille…</b><small>Touche la carte</small>' : ''; $('#ouv [data-x=suiv].btn').textContent = g ? 'Révéler' : '…'; souffle(.18, 700, 1800, .1);
   if (!g) setTimeout(() => O?.i === n && retourne(), FX.on ? 300 : 0); else vibre(20);
 }
-const SUSP = { epique: 520, legendaire: 1350 };
+const SUSP = { epique: 520, legendaire: 1350, ultra: 2000 };
 function retourne() {
   if (!O || O.ph !== 'dos') return; O.ph = 'flip'; const n = O.i, r = O.L[n], d = C[r.k], e = $('#ouv .rv'), ok = () => O?.i === n && O.ph === 'flip', T0 = FX.on ? r.sh ? Math.max(900, SUSP[d.rar] || 0) : SUSP[d.rar] || 0 : 0; e.classList.remove('attend');
   if (T0) {   // montée en tension avant les grosses cartes
@@ -100,21 +101,21 @@ function effet(r, e) {
   if (d.rar === 'normal' && !r.sh) PA.jet(x, y, 12, { ...bord, c: '#fff6dd', v: 110, l: .6, s: 2 });
   if (d.rar === 'rare' && !r.sh) { PA.jet(x, y, 34, { ...bord, c: ['#fff', c], v: 240, l: .8 }); onde(x, y, c); }
   if (d.rar === 'epique' && !r.sh) { eclair(c, .7); PA.jet(x, y, 80, { ...bord, c: ['#fff', c, '#ff9bf0'], v: 420, l: 1.1 }); PA.jet(x, y, 16, { c: '#fff', v: 300, k: 'et', l: 1.3, s: 4, g: 60 }); onde(x, y, c, 2); secousse(8, 300); vibre([20, 30, 40]); }
-  if (d.hero) { eclair('#ffd76a', 1); onde(x, y, '#ffe9a8', 3); secousse(18, 550); vibre([60, 40, 60, 40, 140]); PA.jet(x, y, 150, { c: ['#fff', '#ffc53d', '#ffe9a8', '#ff9d2e'], v: 680, l: 1.6, s: 3.6 }); PA.jet(x, y, 40, { c: ['#fff', '#ffe9a8'], v: 430, k: 'et', l: 2, s: 5, g: 90 }); setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(() => O?.L[O.i] === r && PA.jet(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .3), 46, { c: ['#ffc53d', '#fff', '#ff9d2e'], v: 300, l: 1.2 }), i * 260); }, 420); titreO('Légendaire !', '#ffc53d'); }
+  if (d.hero) { eclair('#ffd76a', 1); onde(x, y, '#ffe9a8', 3); secousse(18, 550); vibre([60, 40, 60, 40, 140]); PA.jet(x, y, 150, { c: ['#fff', '#ffc53d', '#ffe9a8', '#ff9d2e'], v: 680, l: 1.6, s: 3.6 }); PA.jet(x, y, 40, { c: ['#fff', '#ffe9a8'], v: 430, k: 'et', l: 2, s: 5, g: 90 }); setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(() => O?.L[O.i] === r && PA.jet(innerWidth * (.15 + Math.random() * .7), innerHeight * (.12 + Math.random() * .3), 46, { c: ['#ffc53d', '#fff', '#ff9d2e'], v: 300, l: 1.2 }), i * 260); }, 420); titreO(d.rar === 'ultra' ? 'Ultra légendaire !' : 'Légendaire !', d.rar === 'ultra' ? '#ff4f86' : '#ffc53d'); if (d.rar === 'ultra') for (let i = 0; i < 4; i++) setTimeout(() => O?.L[O.i] === r && (onde(x, y, pick(['#ff8a3d', '#8f6bff', '#ff4f86']), 2), PA.jet(x, y, 70, { c: ['#ff8a3d', '#ffc53d', '#8f6bff', '#6fd3ff', '#ff4f86'], v: 620, k: 'et', l: 2, s: 5, g: 30 })), 300 + i * 380); }
   if (r.sh) { eclair('#aef3ff', 1); onde(x, y, '#aef3ff', 3); PA.jet(x, y, 70, { c: ['#ff9bd2', '#ffe27a', '#9dffb0', '#8fd8ff', '#d3a6ff'], v: 480, k: 'et', l: 1.9, s: 5, g: 40 }); vibre([30, 30, 30, 30, 90]); titreO('Shiny !', '#aef3ff'); }
   const sous = r.ecl ? `En double : ${nEcl('+' + r.ecl)} éclats` : r.neuf ? '<em>Nouvelle carte !</em>' : `${r.n} sur ${d.n} dans ta collection`;
   $('#ouv .leg4').innerHTML = `<b>${d.nom}</b><span class="ra-${d.rar}">${r.sh ? 'Shiny, ' : ''}${RNOM[d.rar]}</span><small>${sous}</small>`; $('#ouv [data-x=suiv].btn').textContent = O.i + 1 >= O.L.length ? 'Voir le résumé' : O.i % 5 < 4 ? `Carte suivante (${O.i % 5 + 1} / 5)` : 'Booster suivant';
 }
-function titreO(t, c) { if (!FX.on) return; const e = document.createElement('div'); e.className = 'titreo'; e.textContent = t; e.style.setProperty('--lu', c); $('#ouv').append(e); e.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .16 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.05)', offset: .75 }, { opacity: 0, transform: 'translate(-50%,-90%) scale(1.05)' }], { duration: 1700, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove(); }
+function titreO(t, c) { if (!FX.on) return; const e = document.createElement('div'); e.className = t.length > 13 ? 'titreo long' : 'titreo'; e.textContent = t; e.style.setProperty('--lu', c); $('#ouv').append(e); e.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .16 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.05)', offset: .75 }, { opacity: 0, transform: 'translate(-50%,-90%) scale(1.05)' }], { duration: 1700, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove(); }
 // les 5 emplacements du booster en cours : on n'y touche que si on change de booster, ou après un saut
 const caseO = (z, r) => { z.innerHTML = `<img src="${r.sh ? `shiny/${imSh(C[r.k])}.webp` : src(C[r.k])}" alt="">`; z.style.setProperty('--ra', colR(r)); z.className = 'plein'; };
-function rang(force) {
+function rangee5(force) {
   const p = Math.floor(O.i / 5), e = $('#ouv .rang5'); if (!force && O.pq === p) return; O.pq = p; e.innerHTML = '<i></i>'.repeat(5); [...e.children].slice(0, O.i % 5).forEach((z, i) => caseO(z, O.L[p * 5 + i])); $('#ouv .nbo').textContent = `Booster ${p + 1} sur ${O.nb}`;
 }
 // saute à la prochaine carte voulue, ou au résumé s'il n'y en a plus. Les cartes passées sont déjà dans la collection
 function saute(ok) {
   if (!O || !['dos', 'flip', 'face', 'vol'].includes(O.ph)) return; const la = ['dos', 'flip'].includes(O.ph); if (la && ok(O.L[O.i])) return retourne();
-  const j = O.L.findIndex((r, i) => i > O.i && ok(r)); if (j < 0) return bilanPaq(); $$('#ouv .vole, #ouv .titreo').forEach(e => e.remove()); O.i = j; rang(true); souffle(.25, 600, 3000, .15); montre();
+  const j = O.L.findIndex((r, i) => i > O.i && ok(r)); if (j < 0) return bilanPaq(); $$('#ouv .vole, #ouv .titreo').forEach(e => e.remove()); O.i = j; rangee5(true); souffle(.25, 600, 3000, .15); montre();
 }
 // bouton ou carte : révèle, ou passe à la suivante
 function suite() {

@@ -87,7 +87,7 @@ const E = {
   rowPow(G, i, r) {
     const p = G.p[i], L = p.rows[r], out = {}, abri = p.type === 'dragon' || !!p.abri?.[r] || L.some(c => C[c.k].ab === 'rempart'), orage = Object.keys(G.weather).length > 0, nh = p.disc.filter(o => C[o.k].ab === 'hantise' && C[o.k].row === r).length, hante = nh && nh + 1;
     for (const c of L) {
-      const d = C[c.k]; if (d.hero) { out[c.u] = d.pow; continue; }
+      const d = C[c.k]; if (d.hero) { out[c.u] = d.pow + (c.ub || 0); continue; }
       if (c.ca) { out[c.u] = 0; continue; }   // face cachée : ne compte pas encore
       const ba = G.dist?.[r] ? Math.max(1, 11 - E.base(c)) : E.base(c), froid = G.weather[r] && r === 'c' && p.type === 'glace' && d.t.includes('glace'); let v = Math.max(0, ba + c.b);
       if (d.ab === 'sommeil' && p.passed) v += E.reveil(c);
@@ -189,6 +189,8 @@ const E = {
     if (p.type === 'dragon' && side === i && !d.hero && d.t.includes('dragon') && !p.drac) { p.drac = 1; c.b += 3; G.ev.push({ t: 'fierte', i, k: c.k, u: c.u }); }
     if (p.type === 'acier' && p.first && !d.hero && side === i) { c.bo = 1; c.b += 3; G.ev.push({ t: 'blinde', i, k: c.k, u: c.u, n: 3 }); }
     if (side === i && (d.ab === 'elan' && p.first || d.ab === 'revanche' && G.hist.length && G.hist[G.hist.length - 1].w !== i)) { const n = 4; c.b += n; G.ev.push({ t: d.ab, i, k: c.k, u: c.u, n }); }
+    // Passé, Futur et Patience. Un Légendaire garde son bonus à part (ub), car il ignore tous les autres
+    { const n = side !== i ? 0 : d.ab === 'ancien' ? p.hand.length <= 4 ? 4 : 0 : d.ab === 'avenir' ? p.hand.length >= 7 ? 4 : 0 : d.ab === 'patience' ? 3 * (G.round - 1) : 0; if (n) { if (d.hero) c.ub = n; else c.b += n; G.ev.push({ t: d.ab, i, k: c.k, u: c.u, n }); } }
     // passif Psy : le premier Pokémon posé en face à chaque manche perd 5
     if (side === i && !d.hero) for (const q of E.rivaux(G, i)) if (q.type === 'psy' && (q.premo || 0) < 2) { q.premo = (q.premo || 0) + 1; c.b -= 5; G.ev.push({ t: 'premo', i, k: c.k, u: c.u }); }
     if (d.ab === 'futur') c.fu = 2;
@@ -460,9 +462,11 @@ const MIN_U = 22, MAX_S = 10;
 const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 // decks de départ : une carte à deux types n'est offerte qu'avec son premier type
 const premier = c => c.t.find(t => t !== 'n') || 'n';
-function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t)) { const c = C[k]; let n = lv < 2 ? c.spe || c.t.length < 2 || premier(c) === t ? c.s : 0 : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
+// les dresseurs gardent leurs decks d'origine : ils ne jouent pas les cartes des Brèches du temps
+let POOLT = false; const avecTemps = b => { POOLT = b; };
+function pool(t, lv) { const o = {}; for (const k in C) if (inType(k, t) && (POOLT || C[k].paq !== 'temps')) { const c = C[k]; let n = lv < 2 ? c.spe || c.t.length < 2 || premier(c) === t ? c.s : 0 : c.n; if (!lv && (c.pow >= 7 || ['espion', 'soin', 'explose'].includes(c.ab) || k === 'explo')) n = 0; if (lv === 2) n = c.hero ? 0 : Math.max(c.s, Math.ceil(c.n / 2)); if (n) o[k] = n; } return o; }
 function autoDeck(t, P, force = []) {
-  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && t === 'combat' ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7, telek: 4, futur: 4, vision: 3, teleport: 2, riposte: 3, formation: 5, altitude: 1, bourrasque: 1, dard: 3, gaz: 5, choc: 4, pics: 4, enfoui: 4, mouvant: 5, seisme: 4, fouille: 4, ponte: 7, cocon: 6, nuee: 5, ordre: 4, rocher: 5, eboulement: 4, fossile: 7, fermete: 3, tetegel: 6, sediment: 6, trio: P[722] && P[723] ? 7 : 0, ralli: P[c.ral] ? 1 + C[c.ral].pow * .8 : 0 }[c.ab] || 0; if (Object.keys(P).some(z => C[z].ral === k)) v += .4; if (ami) v += 3; if ((t === 'insecte' || t === 'roche') && c.t.includes(t) && !c.hero) v += 2;
+  const val = k => { const c = C[k]; const ami = c.ami?.includes(t); let v = c.rage && t === 'combat' ? c.rage[0].pow + (c.rage.length > 1 ? 4 : 0) + (c.row === 'c' ? 1 : -3) : c.pow; if (c.hero) v += 6; if (c.ab === 'espion') v = 12; v += { tir: 3, duel: 2, poison: 3, appetit: 4, sommeil: 5, copie: 6, berceuse: 4, automate: 6, tresor: 2, orage: 1, pillage: 4, vengeur: 3, rempart: 1, royal: 4, triple: 5, cri: 7, charme: 8, voix: 6, alerte: 6, chasse: 2, gel: 3, hantise: 8, cortege: 6, revenant: 8, appel: 6, offrande: 5, revanche: 2, elan: 2, paresse: 1, terrier: 1, voile: 2, embuscade: 4, racket: 4, tempete: 2, armure: 4, forge: 5, assemblage: 7, telek: 4, futur: 4, vision: 3, teleport: 2, riposte: 3, formation: 5, altitude: 1, bourrasque: 1, dard: 3, gaz: 5, choc: 4, pics: 4, enfoui: 4, mouvant: 5, seisme: 4, fouille: 4, ponte: 7, cocon: 6, nuee: 5, ordre: 4, rocher: 5, eboulement: 4, fossile: 7, fermete: 3, tetegel: 6, sediment: 6, ancien: 2, avenir: 2, patience: 3, trio: P[722] && P[723] ? 7 : 0, ralli: P[c.ral] ? 1 + C[c.ral].pow * .8 : 0 }[c.ab] || 0; if (Object.keys(P).some(z => C[z].ral === k)) v += .4; if (ami) v += 3; if ((t === 'insecte' || t === 'roche') && c.t.includes(t) && !c.hero) v += 2;
     // pouvoirs qui ne valent vraiment que dans leur type
     const chez = { charme: ['fee', 7], voix: ['fee', 4], cri: ['combat', 7], terrier: ['spectre', 2], paresse: ['plante', 2], hantise: ['spectre', 5], cortege: ['spectre', 4], revenant: ['spectre', 3], dard: ['poison', 1], choc: ['poison', 2], nuee: ['insecte', 4], ponte: ['insecte', 4] }[c.ab]; if (chez && chez[0] !== t) v -= chez[1]; if (t === 'fee' && c.ab === 'berceuse') v -= 5; if (c.ab === 'soin') v += 6; if (c.ab === 'horde') v += 5; if (c.ab === 'lien') v += P[k] > 1 || c.grp === 'pm' ? 3 : 0; if (c.ab === 'moral') v += 2; if (c.ab === 'explose') v += 3; if (c.evo && P[c.evo]) v += 1.5; if (Object.keys(P).some(z => C[z].evo === k)) v += 2.5; if (!c.t.includes('n')) v += .5; if (t === 'glace' && c.t.includes('glace') && c.row === 'c') v += .5; return v; };
   // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
@@ -501,11 +505,12 @@ const tire = (ok, min = 0, rnd = Math.random) => {
   const L = Object.values(C).filter(ok); if (!L.length) return null; let w = poidsR(L, min); if (!w.some(Boolean)) w = poidsR(L); let x = rnd(), i = RARES.findIndex((_, i) => w[i] && (x -= w[i]) <= 0); if (i < 0) i = w.findIndex(Boolean);
   const N = L.filter(c => c.rar === RARES[i]); return N[Math.floor(rnd() * N.length)].k;
 };
-const duType = t => t === 'n' ? c => !c.spe && c.t.includes('n') && c.k !== '150' && c.k !== '151' : c => !c.spe && c.t.includes(t);
+const duType = t => { const f = duType0(t); return c => c.rar !== 'ultra' && f(c); };
+const duType0 = t => t === 'n' ? c => !c.spe && c.t.includes('n') && c.k !== '150' && c.k !== '151' : c => !c.spe && c.t.includes(t);
 // victoire : 3 cartes du type joué et 2 autres (ou 2 et 1 pour une défaite en ligne). rare : la première est au moins Épique
-function rewards(t, n = 5, rare = false) { const a = Math.ceil(n / 2), out = []; for (let i = 0; i < n; i++) out.push(i < a ? tire(duType(t), !i && rare ? 2 : 0) : tire(c => !duType(t)(c))); return out; }
+function rewards(t, n = 5, rare = false) { const a = Math.ceil(n / 2), out = []; for (let i = 0; i < n; i++) out.push(i < a ? tire(duType(t), !i && rare ? 2 : 0) : tire(c => c.rar !== 'ultra' && !duType(t)(c))); return out; }
 // paquet de la boutique : 5 cartes du type, dont au moins une Rare
-const dePaq = t => t === 'tout' ? () => true : PAQS[t] ? c => c.paq === t : duType(t);
+const dePaq = t => t === 'tout' ? c => c.rar !== 'ultra' : PAQS[t] ? c => c.paq === t : duType(t);
 const paquet = t => Array.from({ length: 5 }, (_, i) => tire(dePaq(t), i === 4 ? 1 : 0));
 
 // ---- Adversaire ordinateur ----
@@ -545,7 +550,7 @@ function aiMove(G, lv, tout) {   // tout : renvoie les coups classés au lieu du
     if (d) {
       if (d.ab === 'espion') v = 12 + gain * .5;
       if (d.ab === 'soin' && !E.revivable(p).length) v -= 6;
-      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, alerte: G.weather.c ? 6 : 1, voile: G.weather.d ? 6 : 1, vision: p.deck.length ? 2 : 0, cocon: p.deck.some(h => C[h.k].evo === c.k) && p.hand.length > 2 ? 6 : 0, sediment: o.passed ? 0 : o.hand.length * .6, fossile: E.encore(G) ? 3 : 0, fermete: 1, tetegel: o.passed ? 0 : 3, nuee: 1, trio: p.hand.some(h => h !== c && C[h.k].ab === 'trio' && h.k !== c.k) ? 5 : 0, enfoui: E.encore(G) ? d.pow + (o.passed ? 0 : 3) : 0, mouvant: o.passed ? 0 : 4, pics: o.passed ? 0 : 5, fouille: p.disc.some(o => C[o.k].spe && o.k !== 'rappel') ? 5 : -2, formation: 1, telek: gain > d.pow ? 0 : -3, riposte: 2, teleport: 1, futur: E.best(G, 1 - i) ? 0 : -1, tempete: G.weather.s ? 6 : 1, racket: p.hand.length > 1 ? 3 : -1, embuscade: 1, forge: gain > d.pow ? 0 : -3, elan: p.first ? 2 : -1, paresse: p.type === 'plante' ? 3 : 0, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
+      v += { poison: d.row && E.best(G, 1 - i, [d.row]) ? 4 : -2, appetit: p.hand.length * .7, tresor: 3, automate: 4, sommeil: 4 + (RS.some(r => p.rows[r].some(o => o.k === d.evo)) ? 6 : 0), rempart: 1, pillage: gain > d.pow ? 0 : -2, tir: gain > d.pow ? 0 : -3, triple: gain > d.pow + 3 ? 0 : -3, royal: p.rows[d.row || 'c'].length ? 0 : 2, berceuse: gain > d.pow ? 0 : -3, offrande: Math.min(3, p.deck.length), revenant: 3, alerte: G.weather.c ? 6 : 1, voile: G.weather.d ? 6 : 1, vision: p.deck.length ? 2 : 0, cocon: p.deck.some(h => C[h.k].evo === c.k) && p.hand.length > 2 ? 6 : 0, sediment: o.passed ? 0 : o.hand.length * .6, fossile: E.encore(G) ? 3 : 0, fermete: 1, tetegel: o.passed ? 0 : 3, nuee: 1, trio: p.hand.some(h => h !== c && C[h.k].ab === 'trio' && h.k !== c.k) ? 5 : 0, enfoui: E.encore(G) ? d.pow + (o.passed ? 0 : 3) : 0, mouvant: o.passed ? 0 : 4, pics: o.passed ? 0 : 5, fouille: p.disc.some(o => C[o.k].spe && o.k !== 'rappel') ? 5 : -2, formation: 1, telek: gain > d.pow ? 0 : -3, riposte: 2, teleport: 1, futur: E.best(G, 1 - i) ? 0 : -1, tempete: G.weather.s ? 6 : 1, racket: p.hand.length > 1 ? 3 : -1, embuscade: 1, forge: gain > d.pow ? 0 : -3, ancien: p.hand.length <= 5 ? 1 : -3, avenir: p.hand.length >= 8 ? 2 : 0, patience: G.round < 2 ? -2 : 1, elan: p.first ? 2 : -1, paresse: p.type === 'plante' ? 3 : 0, appel: p.deck.some(h => h.k === c.k) ? 3 : 0, hantise: 1, cortege: p.hand.filter(h => h.k === c.k).length > 1 && gain <= d.pow ? 1 : 0 }[d.ab] || 0;
       if (d.ab === 'duel' && gain <= 0) v = -9;
       if (d.hero && !must) v -= 5;
       if (d.spe) v -= 5;
@@ -622,4 +627,4 @@ function aiEssai(P) {   // un tour d'essais : chaque coup candidat, avec la mêm
 // le coup de départ garde un petit avantage : on n'en change que si un autre fait nettement mieux
 const aiChoix = P => { const m = P.s.map((x, k) => x / P.n + (k ? 0 : .02)); return P.M[m.indexOf(Math.max(...m))]; };
 function aiMaitre(G, n = 12) { const P = aiPlan(G); if (!P) return aiMove(G, 3); for (let x = 0; x < n; x++) aiEssai(P); return aiChoix(P); }
-if (typeof module !== 'undefined') module.exports = { dePaq, poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
+if (typeof module !== 'undefined') module.exports = { avecTemps, dePaq, poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
