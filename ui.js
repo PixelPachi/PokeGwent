@@ -682,7 +682,7 @@ function connect(host) {
 }
 // le deck reçu vient d'un autre joueur : on vérifie tout avant de s'en servir
 // à augmenter à chaque changement de cartes ou de règles (avec ?v= dans index.html)
-const VERSION = 72;
+const VERSION = 73;
 const vieux = 'Vous n’avez pas la même version du jeu. Fermez et rouvrez la page tous les deux, puis réessayez.';
 // f : dresseur de l'histoire, qui peut avoir plus d'exemplaires que les joueurs
 const okDeck = (d, f) => d && Object.hasOwn(T, d.type) && Object.hasOwn(LEAD, d.lead) && LEAD[d.lead].t === d.type && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([k, n]) => Object.hasOwn(C, k) && inType(k, d.type) && Number.isInteger(n) && n > 0 && n <= (f?.plus?.[k] ?? C[k].n)) && (f?.plus ? { ...cnt(d.cards, d.type), ok: cnt(d.cards, d.type).u >= MIN_U && cnt(d.cards, d.type).s <= MAX_S } : cnt(d.cards, d.type)).ok;

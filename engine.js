@@ -204,7 +204,7 @@ const E = {
     if (d.ab === 'armure' && !d.hero) c.ar = 4;
     if (d.ab === 'embuscade' && E.rivaux(G, i).some(o => !o.passed)) { c.ca = 1; G.ev = G.ev.filter(e => e.from !== c.u && e.u !== c.u); G.ev.push({ t: 'cache', i, u: c.u }); }
     if (side === i) p.der = c.u;
-    if (side === i && !d.hero && p.envol) c.b += 3;
+    if (side === i && !d.hero && p.envol) c.b += 4;
     // passif Vol : +2 dans une rangée vide
     if (side === i && !d.hero && p.type === 'vol' && d.t.includes('vol') && !p.rows[R].length && d.ab !== 'enfoui') { c.b += 2; G.ev.push({ t: 'vent', i, k: c.k, u: c.u }); }
     // Enfoui : sous terre jusqu'à la manche suivante
@@ -367,13 +367,13 @@ const E = {
       if (L.fx === 'aspire') { let n = 0; for (const r of RS) for (const c of o.rows[r]) n += c.do || 0; const m = miens()[0]; m.c.b += 4 * n; G.ev.push({ t: 'aspire', i, to: m.c.u, n: 4 * n }); }
       if (L.fx === 'injecte') E.dose(G, 1 - i, siens().find(t => t.c.u === a.target).c, 2, p);
       if (L.fx === 'pangee') { G.ev.push({ t: 'seisme', i, o: 1 - i }); for (const t of siens()) if (!C[t.c.k].t.includes('vol') && !C[t.c.k].prevu?.includes('vol')) E.hit(G, 1 - i, t, 2); }
-      if (L.fx === 'fertile') (p.fert ||= {})[a.row] = 1;
+      if (L.fx === 'fertile') { (p.fert ||= {})[a.row] = 1; for (const t of miens()) if (t.r === a.row) t.c.b += 2; }
       if (L.fx === 'cellules') { const n = Math.min(14, 2 * RS.reduce((s, r) => s + p.rows[r].length, 0)), m = miens()[0]; m.c.b += n; G.ev.push({ t: 'ascension', i, to: m.c.u, n }); }
       if (L.fx === 'muraille') { for (const r of RS) E.jeton(G, i, r, 'rocher'); for (const r of RS) for (const c of p.rows[r]) if (c.k === 'rocher') c.b += 2; }
       if (L.fx === 'couvee') { const g = RS.reduce((a, b) => p.rows[b].length > p.rows[a].length ? b : a); for (const r of RS) E.jeton(G, i, r, 'larve', r === g ? 2 : 1); }
       if (L.fx === 'sainte') for (const r of RS) { const t = E.best(G, 1 - i, [r]); if (t) touche(t, 5); }
-      if (L.fx === 'masse') touche(siens()[0], Math.min(14, RS.reduce((s, r) => s + p.rows[r].length, 0)));
-      if (L.fx === 'papillon') { const M = miens().filter(t => t.v <= 4); for (const t of M) t.c.b += 2; G.ev.push({ t: 'ordre', i, U: M.map(t => t.c.u), n: 2 }); }
+      if (L.fx === 'masse') touche(siens()[0], Math.min(14, 3 + RS.reduce((s, r) => s + p.rows[r].length, 0)));
+      if (L.fx === 'papillon') { const M = miens().filter(t => t.v <= 4); for (const t of M) t.c.b += 3; G.ev.push({ t: 'ordre', i, U: M.map(t => t.c.u), n: 3 }); }
       if (L.fx === 'pile') { const n = Math.min(5, p.rows[a.row].length - 1); for (const t of miens()) if (t.r === a.row) t.c.b += n; }
       if (L.fx === 'cauchemar') for (const c of [...o.rows[a.row]]) if (!C[c.k].hero && !c.ca && !E.pare(G, 1 - i, c)) { c.slp = 1; G.ev.push({ t: 'cauchemar', i, to: c.u, rg: a.row }); }
       if (L.fx === 'absorbe') { const S = siens().slice(0, 3), m = miens()[0]; for (const t of S) touche(t, 2); m.c.b += S.length; }
