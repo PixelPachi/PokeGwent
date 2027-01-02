@@ -601,4 +601,5 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 /* noms longs, et Légendaires qui évoluent (trois pastilles sous l'orbe) */
 .card.nm2 .nm{font-size:calc(var(--h)*.075);line-height:1.96}.card.nm3 .nm{font-size:calc(var(--h)*.063);line-height:2.33}
 .card.hero.mega .ics{gap:calc(var(--h)*.008);top:calc(var(--h)*.315)}.card.hero.mega .ic{width:calc(var(--h)*.135);height:calc(var(--h)*.135)}.card.hero.mega .ics::before{bottom:calc(var(--h)*-.05)}
+.ic.e.h{background:radial-gradient(circle at 35% 30%,#fff,#ead9b4);color:#2a1a0e}
 .cards .card.hero.mega .ics{top:calc(var(--h)*.41)}.cards .card.hero.mega .ic{width:calc(var(--h)*.27);height:calc(var(--h)*.27)}.bande .card.hero.mega .ics{top:36px;gap:0}.bande .card.hero.mega .ic{width:21px;height:21px}
