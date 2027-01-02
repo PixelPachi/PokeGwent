@@ -543,3 +543,4 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 .mb.def{grid-column:1/-1;border-color:#a9813f}.mb.def .art{object-position:50% 18%!important}
 #trh .acts,.bosse .acts{display:flex;flex-wrap:wrap;gap:10px}.trf input{text-transform:none!important;letter-spacing:0!important;text-align:left!important;font:700 17px "Alegreya Sans",sans-serif!important;padding:8px 12px!important}.trf input,.trf select{min-height:46px;border-radius:10px;border:2px solid #8d6c3d;background:#241710!important;color:#fff!important}.trf select{font:700 17px "Alegreya Sans",sans-serif;padding:0 8px}
 @media(min-width:761px){.bosse{align-items:stretch}.bosse>img{height:100%!important;min-height:300px}}
+.gain .dbl{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}.gain .dbl::before{display:none!important}

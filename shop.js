@@ -10,23 +10,16 @@ const bourse = () => `<div class="bourse"><span aria-label="${S.or} écus">${nEc
 // ---- collection ----
 const imSh = d => d.spe ? d.k : +d.id;   // clé de l'image shiny d'une carte ou d'une forme
 const aSh = k => !!C[k] && SHINY.has(imSh(C[k]));
-// ajoute une carte gagnée ou achetée. Un exemplaire de trop devient des éclats, sauf en récompense de combat (sec) ; un shiny prend la place d'un exemplaire normal
-function gagne(k, sh = false, sec = false) {
+// ajoute une carte gagnée ou achetée. Un exemplaire de trop devient des éclats ; un shiny prend la place d'un exemplaire normal
+function gagne(k, sh = false) {
   const m = C[k].n, a = S.own[k] || 0, s = S.sh[k] || 0, r = { k, sh: !!sh, ecl: 0, neuf: !a };
   if (sh && s < m) { S.sh[k] = s + 1; S.shu[k] = (S.shu[k] || 0) + 1; }
-  if (a < m) S.own[k] = a + 1; else if (sec) r.max = !(sh && s < m); else { r.ecl = DOUBLON(C[k]); S.ec += r.ecl; }
+  if (a < m) S.own[k] = a + 1; else { r.ecl = DOUBLON(C[k]); S.ec += r.ecl; }
   r.n = S.own[k]; return r;
 }
 const tirage = L => L.filter(Boolean).map(k => gagne(k, aSh(k) && Math.random() < TAUX_SHINY));
-// récompenses de combat et d'exploit : jamais d'éclats. Une carte déjà au maximum est remplacée par une autre de même rareté, de préférence du même type
-function butin(L) {
-  return L.filter(Boolean).map(k => {
-    if ((S.own[k] || 0) >= C[k].n) { const c = C[k], P = Object.values(C).filter(x => x.rar === c.rar && !x.spe === !c.spe && (S.own[x.k] || 0) < x.n), M = P.filter(x => x.t[0] === c.t[0]); if (P.length) k = pick(M.length ? M : P).k; }
-    return gagne(k, aSh(k) && Math.random() < TAUX_SHINY, true);
-  });
-}
 // deck de départ d'un type : ses cartes rejoignent la collection
-function debloque(t) { let e = 0; for (const [k, n] of Object.entries(STARTER[t])) for (let i = 0; i < n; i++) e += gagne(k, false, true).ecl; return e; }
+function debloque(t) { let e = 0; for (const [k, n] of Object.entries(STARTER[t])) for (let i = 0; i < n; i++) e += gagne(k).ecl; return e; }
 // exemplaires shiny que le joueur met dans ses decks : { clé: nombre }
 const mesSh = (D, lead) => ({ ...Object.fromEntries(Object.entries(D).map(([k, n]) => [k, aSh(k) ? Math.min(n, S.shu[k] || 0, S.sh[k] || 0) : 0]).filter(e => e[1])), ...(lead && monL(lead) ? { L: 1 } : {}) });
 const okSh = (sh, D) => sh && typeof sh === 'object' ? Object.fromEntries(Object.entries(sh).filter(([k, n]) => k === 'L' ? n === 1 : Object.hasOwn(D, k) && aSh(k) && Number.isInteger(n) && n > 0 && n <= D[k])) : {};
@@ -37,20 +30,21 @@ function poseSh(G, L) { G.sh = {}; G.p.forEach((p, i) => { const r = { ...L[i] }
 const estSh = c => !!(typeof D !== 'undefined' && (D || X)?.G?.sh?.[c?.u]);
 // ---- gains ----
 // une carte gagnée, retournée avec un effet selon sa rareté
-const gainHtml = (r, i) => `<div class="gain ra-${C[r.k].rar} ${r.sh ? 'gsh' : ''}" style="--i:${i}">${card(r.k, { at: `data-rw="${r.k}"`, qt: r.ecl ? `${ICM.eclat}+${r.ecl}` : r.max ? 'Max' : `${r.n}/${C[r.k].n}`, sh: r.sh })}<i></i><small>${r.sh ? 'Shiny !' : RNOM[C[r.k].rar]}</small></div>`;
+const gainHtml = (r, i) => `<div class="gain ra-${C[r.k].rar} ${r.sh ? 'gsh' : ''}" style="--i:${i}">${card(r.k, { at: `data-rw="${r.k}"`, qt: `${r.n}/${C[r.k].n}`, sh: r.sh })}<i></i><small>${r.sh ? 'Shiny !' : RNOM[C[r.k].rar]}</small>${r.ecl ? `<small class="dbl">En double : ${nEcl('+' + r.ecl)}</small>` : ''}</div>`;
 const totEcl = L => L.reduce((a, r) => a + r.ecl, 0);
-const gainsTxt = (or, L) => { const e = totEcl(L); return `<p class="gmon">${or ? `<span>+ ${nEcu(or)} écus</span>` : ''}${e ? `<span>+ ${nEcl(e)} éclats de doublons</span>` : ''}</p>`; };
+// les éclats s'affichent seulement sous la carte en double : un total à côté des écus passait pour une prime de victoire
+const gainsTxt = or => or ? `<p class="gmon"><span>+ ${nEcu(or)} écus</span></p>` : '';
 function lots(L, t) {
   const a = L.filter(r => C[r.k].t.includes(t)), b = L.filter(r => !C[r.k].t.includes(t)), lot = (n, L, z) => L.length ? `<div><p><strong>${n}</strong></p><div class="grid" style="margin-top:8px">${L.map((r, i) => gainHtml(r, i + z)).join('')}</div></div>` : '';
   return `<h3>Tu gagnes ${L.length} cartes !</h3><div class="lots">${lot('Ton type : ' + T[t].nom, a, 0)}${lot('En plus', b, a.length)}</div><div id="rwi" style="max-width:480px">Touche une carte pour lire son effet.</div>`;
 }
 // fin d'un duel en ligne : 5 cartes pour le gagnant, 3 pour les autres
-function gainNet(w, t) { const or = w ? ECUS.victoire : ECUS.defaite, L = butin(rewards(t, w ? 5 : 3)); S.or += or; if (w) S.wins[t] = (S.wins[t] || 0) + 1; save(); return gainsTxt(or, L) + lots(L, t); }
+function gainNet(w, t) { const or = w ? ECUS.victoire : ECUS.defaite, L = tirage(rewards(t, w ? 5 : 3)); S.or += or; if (w) S.wins[t] = (S.wins[t] || 0) + 1; save(); return gainsTxt(or, L) + lots(L, t); }
 
 // ---- créer une carte avec des éclats ----
 function creerCarte(k) {
   const p = CREER(C[k]), h = S.own[k] || 0, ok = S.ec >= p && h < C[k].n;
-  popup(`<h3>Créer ${C[k].nom} ?</h3>${card(k, { tag: 'div', st: '--h:210px' })}<p>${RNOM[C[k].rar]}. Tu en as ${h} sur ${C[k].n}.</p><p>Prix : ${nEcl(p)} éclats. Il t’en reste ${nEcl(S.ec)}.</p>${S.ec < p ? '<p>Il te manque des éclats : tu en gagnes avec les cartes en double des boosters.</p>' : ''}<div class="acts"><button class="btn red" data-x="creerok:${k}" ${ok ? '' : 'disabled'}>Créer</button><button class="btn lite" data-x="shut">Annuler</button></div>`);
+  popup(`<h3>Créer ${C[k].nom} ?</h3>${card(k, { tag: 'div', st: '--h:210px' })}<p>${RNOM[C[k].rar]}. Tu en as ${h} sur ${C[k].n}.</p><p>Prix : ${nEcl(p)} éclats. Il t’en reste ${nEcl(S.ec)}.</p>${S.ec < p ? '<p>Il te manque des éclats : tu en gagnes avec les cartes en double.</p>' : ''}<div class="acts"><button class="btn red" data-x="creerok:${k}" ${ok ? '' : 'disabled'}>Créer</button><button class="btn lite" data-x="shut">Annuler</button></div>`);
 }
 function creerOk(k) { const p = CREER(C[k]); if (S.ec < p || (S.own[k] || 0) >= C[k].n) return; S.ec -= p; S.own[k] = (S.own[k] || 0) + 1; save(); shut(); snd('evo'); if ($('#grille')) majNb(); toast(`${C[k].nom} rejoint ta collection`); }
 
