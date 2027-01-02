@@ -598,3 +598,7 @@ textarea{width:100%;font:500 15px/1.3 ui-monospace,monospace;border:2px solid #8
 /* limites de deck */
 .limd{display:flex;gap:4px 12px;font-size:16px}.limd span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.limd i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f4ead2;color:#221a10}.limd svg{width:76%;height:76%}.limd i.legendaire{background:#ffc53d}.limd i.ultra{background:linear-gradient(135deg,#ff9a4d,#8f6bff)}.limd .plein{color:#ffe07a}.limd .trop{color:#ff8a7a}
 @media(max-width:1080px){.tete.tete{flex-wrap:wrap;row-gap:5px}.limd{order:9;flex:0 0 100%;justify-content:space-between;max-width:420px;font-size:15px}.limd i{width:20px;height:20px;flex:none}}
+/* noms longs, et Légendaires qui évoluent (trois pastilles sous l'orbe) */
+.card.nm2 .nm{font-size:calc(var(--h)*.075);line-height:1.96}.card.nm3 .nm{font-size:calc(var(--h)*.063);line-height:2.33}
+.card.hero.mega .ics{gap:calc(var(--h)*.008);top:calc(var(--h)*.315)}.card.hero.mega .ic{width:calc(var(--h)*.135);height:calc(var(--h)*.135)}.card.hero.mega .ics::before{bottom:calc(var(--h)*-.05)}
+.cards .card.hero.mega .ics{top:calc(var(--h)*.41)}.cards .card.hero.mega .ic{width:calc(var(--h)*.27);height:calc(var(--h)*.27)}.bande .card.hero.mega .ics{top:36px;gap:0}.bande .card.hero.mega .ic{width:21px;height:21px}
