@@ -13,6 +13,15 @@ const E = {
     G.turn = E.rnd(G) < .5 ? 0 : 1;
     return G;
   },
+  // boss de la semaine : sa règle spéciale. L : {ciel, plus, nid (ou), double, main, leader} ; I : les places du boss et de son allié
+  // ciel : météo qui ne s'arrête jamais ; les autres ne servent qu'au camp du boss
+  loi(G, L, I) { if (L.ciel) G.ciel = L.ciel; for (const i of I) { const p = G.p[i]; p.loi = { ...L }; if (L.main) E.draw(G, i, L.main); } E.tour(G); },
+  // début de chaque manche : la règle du boss se remet en place
+  tour(G) {
+    G.p.forEach((p, i) => { const L = p.loi; if (!L) return; if (L.double) p.horn[L.double] = 1; if (L.leader) p.used = false; if (L.nid) for (const r of RS) if (!L.ou || L.ou.includes(r)) E.jeton(G, i, r, L.nid); });
+    E.temps(G);
+  },
+  temps(G) { if (G.ciel) G.weather[G.ciel] = 1; },
   // Offrande : n Pokémon passent du deck à la défausse, sans Légendaire
   creuse(G, i, n, us) {
     const p = G.p[i], f = c => ({ revenant: 0, terrier: 0, appel: 1, hantise: 2, cortege: 3 })[C[c.k].ab] ?? 4, out = [];
@@ -175,6 +184,7 @@ const E = {
         espion: for (const w of G.vue ? G.vue.tous.filter(q => q !== p) : [G.p[1 - i]]) for (const z of RS) { const y = w.rows[z].findIndex(o => o.k === d.evo && (!G.vue || o.par === G.vue.i)); if (y >= 0) { const [o] = w.rows[z].splice(y, 1); c.b = EVO_BONUS; c.st = [{ u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u, esp: o.u }); break espion; } }
       }
     }
+    if (p.loi?.plus && side === i && !d.hero) c.b += p.loi.plus;
     if (p.type === 'elek' && (p.first || p.charge) && !d.hero && side === i) { const n = (p.first ? 5 : 0) + (p.charge ? 5 : 0), ch = !!p.charge; if (ch) p.charge--; c.e = (c.e || 0) + n; G.ev.push({ t: 'statik', i, k: c.k, u: c.u, n, ch }); }
     if (p.type === 'dragon' && side === i && !d.hero && d.t.includes('dragon') && !p.drac) { p.drac = 1; c.b += 3; G.ev.push({ t: 'fierte', i, k: c.k, u: c.u }); }
     if (p.type === 'acier' && p.first && !d.hero && side === i) { c.bo = 1; c.b += 3; G.ev.push({ t: 'blinde', i, k: c.k, u: c.u, n: 3 }); }
@@ -394,7 +404,7 @@ const E = {
         p.disc.push(c);
       }
     }
-    if (G.vue) return true;   // à quatre, la suite du tour est gérée par moteur4.js
+    E.temps(G); if (G.vue) return true;   // à quatre, la suite du tour est gérée par moteur4.js
     for (const q of [0, 1]) { const z = G.p[q]; if (!z.passed && !z.hand.length && !E.canLeader(G, q)) { E.futur(G, q, 1); z.passed = true; G.ev.push({ t: 'pass', i: q, vide: 1 }); E.revele(G, 1 - q); } }
     if (G.p[0].passed && G.p[1].passed) G.fin = true;   // l'interface montre le résultat puis appelle endRound
     else if (!G.p[1 - i].passed) G.turn = 1 - i;
@@ -438,7 +448,7 @@ const E = {
         if (L.length) { const c = L.reduce((a, b) => C[b.k].pow < C[a.k].pow ? b : a); o.hand.splice(o.hand.indexOf(c), 1); o.disc.push(c); e.pas.push({ i, k: c.k, t: 'feu' }); E.chute(G, 1 - i, c, x => e.pas.push(x)); }
       }
     });
-    G.weather = {}; G.dist = {}; G.round++; G.turn = w >= 0 ? w : 1 - G.turn;
+    G.weather = {}; G.dist = {}; G.round++; G.turn = w >= 0 ? w : 1 - G.turn; E.tour(G);
     for (const q of [0, 1]) if (!G.p[q].hand.length && !E.canLeader(G, q)) G.p[q].passed = true;
     if (G.p[0].passed && G.p[1].passed) G.fin = true; else if (G.p[G.turn].passed) G.turn = 1 - G.turn;
   }

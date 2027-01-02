@@ -992,4 +992,20 @@ const STARTER = {
 // plateaux à acheter en plus de ceux des types : { cle: nom }, image plateau_<cle>
 const PLATEAUX = { trone: 'Salle du trône', biblio: 'Bibliothèque magique', armes: 'Salle d’armes', navire: 'Pont pirate', taverne: 'Taverne', camp: 'Camp de voyageurs', cerisiers: 'Jardin de cerisiers', automne: 'Forêt d’automne', oasis: 'Oasis du désert', etoiles: 'Ciel étoilé', antre: 'Antre du dragon', celeste: 'Ruines célestes' };
 const PLRARE = ['etoiles', 'antre', 'celeste'];
-if (typeof module !== 'undefined') module.exports = { PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };
+// plateaux et dos de cartes qui ne s'achètent pas : ils se gagnent avec un exploit
+const PLEX = { tresor: 'Chambre du trésor', legendes: 'Salle des légendes', constellation: 'Lac des étoiles', fete: 'Fête du village' };
+const DOS = { forge: 'Dos de la Forge', terres: 'Dos des Terres lointaines', foret: 'Dos du Bois enchanté', minuit: 'Dos de la Nuit maudite', arene: 'Dos de l’Arène royale', etoile: 'Dos étoilé', trophee: 'Dos du chasseur de géants', couronne: 'Dos du roi des cartes' };
+// boss de la semaine : f = le boss et celui qui l'aide en coop (numéros dans DRS), loi = sa règle (voir E.loi), dk = niveau de son deck seul et en coop
+const BOSS = [
+  { f: [58, 59], dk: [1, 1], nom: 'L’hiver sans fin', loi: { ciel: 'c' }, txt: 'La Grêle ne s’arrête jamais, même avec un Zénith.', dit: 'Ici, le printemps ne vient plus.' },
+  { f: [62, 77], dk: [1, 1], nom: 'La garde d’élite', loi: { plus: 1 }, txt: 'Tous ses Pokémon arrivent avec +1, sauf les Légendaires.', dit: 'Je n’engage que les meilleurs.' },
+  { f: [80, 60], dk: [1, 1], nom: 'Le nid grouillant', loi: { nid: 'larve' }, txt: 'À chaque manche, une Larve l’attend déjà dans chaque rangée.', dit: 'Regarde bien où tu mets les pieds !' },
+  { f: [64, 30], dk: [2, 1], nom: 'L’artillerie royale', loi: { double: 's' }, txt: 'Sa rangée Siège est toujours doublée.', dit: 'Mes canons ne dorment jamais.' },
+  { f: [73, 72], dk: [1, 1], nom: 'Elle savait déjà', loi: { main: 1 }, txt: 'Elle commence le duel avec 1 carte de plus.', dit: 'J’ai vu ta défaite en rêve.' },
+  { f: [63, 17], dk: [2, 1], nom: 'La légende éveillée', loi: { leader: 1 }, txt: 'Elle peut utiliser son leader à chaque manche.', dit: 'Une légende ne se repose jamais.' },
+  { f: [55, 56], dk: [3, 3], nom: 'Le brouillard maudit', loi: { ciel: 'd' }, txt: 'La Brume ne se lève jamais, même avec un Zénith.', dit: 'Approche, mon enfant… si tu me vois.' },
+  { f: [81, 52], dk: [1, 1], nom: 'La forteresse de pierre', loi: { nid: 'rocher', ou: 'ds' }, txt: 'À chaque manche, un Rocher (2) se dresse dans ses rangées Distance et Siège.', dit: 'Ces murs ont mille ans.' },
+  { f: [68, 9], dk: [1, 1], nom: 'La fournaise', loi: { double: 'c' }, txt: 'Sa rangée Contact est toujours doublée.', dit: 'Sens-tu la chaleur monter ?' },
+  { f: [18, 66], dk: [1, 1], nom: 'Le défi du sommet', loi: { plus: 1, main: 1 }, txt: 'Tous ses Pokémon arrivent avec +1, et il commence avec 1 carte de plus.', dit: '…' }
+];
+if (typeof module !== 'undefined') module.exports = { PLEX, DOS, BOSS, PAQS, STARTER, RARES, RNOM, TAUX, TAUX_SHINY, DOUBLON, CREER, SHINY, ECUS, PLATEAUX, PLRARE, BIENTOT, C, T, DUOS, DRS, FOES, AB, ROW, LEAD, leadsOf };

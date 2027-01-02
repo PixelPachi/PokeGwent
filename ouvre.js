@@ -50,8 +50,8 @@ const secousse = (f, d) => FX.on && $('#ouv .scene')?.animate(Array.from({ lengt
 
 // ---- le sachet ----
 // nb : boosters ouverts à la suite (1, 5 ou 10). O.L met leurs cartes bout à bout, 5 par booster
-function ouvre(t, nb = 1) {
-  if (![1, 5, 10].includes(nb) || S.or < prixB(t) * nb) return; if (!dispoB(t)) { finPaq(); shut(); shop(); return toast('Ce booster n’est plus en vente aujourd’hui'); } S.or -= prixB(t) * nb; const L = Array.from({ length: nb }, () => tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b))).flat(); save(); shut();
+function ouvre(t, nb = 1, offert = false) {
+  if (![1, 5, 10].includes(nb) || !offert && S.or < prixB(t) * nb) return; if (!dispoB(t)) { finPaq(); shut(); shop(); return toast('Ce booster n’est plus en vente aujourd’hui'); } if (!offert) S.or -= prixB(t) * nb; const L = Array.from({ length: nb }, () => tirage(paquet(t)).sort((a, b) => rangC(a) - rangC(b))).flat(); save(); shut();
   for (const r of L) if (r.sh) new Image().src = `shiny/${imSh(C[r.k])}.webp`;
   const best = L.reduce((a, b) => rangC(b) > rangC(a) ? b : a), coul = getComputedStyle(document.documentElement).getPropertyValue('--' + t).trim() || '#c8ad7a', i = im('sachet_' + t, 'webp'); O = { t, nb, L, best, i: -1, p: 0, ph: 'sac', coul, lum: colR(best) };
   // ligne de déchirure irrégulière, la même pour les deux morceaux
