@@ -15,7 +15,7 @@ const DRBON = { espion: 7, soin: 6, tir: 3, duel: 2, poison: 3, appetit: 4, somm
 const valD = (k, D) => { const c = C[k]; if (c.spe) return { explo: 6, rappel: 7, danse: 6, verrou: 6, main: 6, zenith: 3, rite: 4, hydromel: 4, attrait: 5, distorsion: 4 }[k] ?? 3; let v = Object.entries(lotD(k)).reduce((a, [x, n]) => a + C[x].pow * n, 0) + (c.hero ? 5 : 0) + (DRBON[c.ab] || 0); if (c.evo && D[c.evo]) v += 4; if (Object.keys(D).some(z => C[z].evo === k)) v += 4; return v; };
 // trois cartes de la même rareté, pour que le choix soit serré. Une fois sur deux, l'une d'elles complète une lignée du deck
 function offreD(t, D, n, nb = 3) {
-  const libre = c => inType(c.k, t) && (D[c.k] || 0) < c.n;
+  const libre = c => inType(c.k, t) && (D[c.k] || 0) < c.n && resteG(D, c.k, t) > 0;
   if (DRSPE.includes(n)) return melange(Object.values(C).filter(c => c.spe && libre(c) && (!c.ami || c.ami.includes(t)) && (c.k !== 'grele' || t === 'glace'))).slice(0, nb).map(c => c.k);
   const P = Object.values(C).filter(c => !c.spe && libre(c)), rars = [['normal', .2], ['rare', .44], ['epique', .24], ['legendaire', .1], ['ultra', .02]]; let x = Math.random(), r = rars.find(([, p]) => (x -= p) <= 0)?.[0] || 'rare', L = P.filter(c => c.rar === r); if (L.length < nb) L = P.filter(c => c.rar === 'rare');
   // les cartes Normal sont nombreuses : elles prennent au plus une place sur trois

@@ -459,6 +459,14 @@ const E = {
 // ---- Decks automatiques ----
 // pool : {clé: nombre d'exemplaires}. Renvoie {clé: nombre} valable pour ce type.
 const MIN_U = 22, MAX_S = 10;
+// limites par deck : Soin, espions (un de plus en Ténèbres), Légendaires, Ultra légendaires. Chaque carte compte dans un seul groupe
+const LIMN = { soin: ['Soin', 'Soins'], espion: ['espion', 'espions'], legendaire: ['Légendaire', 'Légendaires'], ultra: ['Ultra légendaire', 'Ultra légendaires'] };
+const grpD = k => C[k].spe ? '' : C[k].rar === 'ultra' ? 'ultra' : C[k].hero ? 'legendaire' : ['soin', 'espion'].includes(C[k].ab) ? C[k].ab : '';
+const maxD = (g, t) => g === 'ultra' ? 1 : g === 'espion' && t === 'tenebres' ? 3 : 2;
+const nbG = (D, g) => Object.keys(D).reduce((a, k) => a + (grpD(k) === g ? D[k] : 0), 0);
+// place qu'il reste dans le deck pour cette carte, et groupes qui dépassent : [[groupe, nombre, maximum]]
+const resteG = (D, k, t) => { const g = grpD(k); return g ? Math.max(0, maxD(g, t) - nbG(D, g)) : 99; };
+const tropD = (D, t) => Object.keys(LIMN).map(g => [g, nbG(D, g), maxD(g, t)]).filter(x => x[1] > x[2]);
 const inType = (k, t) => C[k].t.includes('n') || C[k].t.includes(t);
 // decks de départ : une carte à deux types n'est offerte qu'avec son premier type
 const premier = c => c.t.find(t => t !== 'n') || 'n';
@@ -472,10 +480,10 @@ function autoDeck(t, P, force = []) {
   // un petit Pokémon sans capacité ne sert en plusieurs exemplaires que s'il a de quoi évoluer
   const utile = k => { const s = Object.keys(P).filter(z => C[z].evo === k); return C[k].ab || !s.length ? P[k] : Math.min(P[k], Math.max(1, s.reduce((a, z) => a + P[z], 0))); };
   const D = {}, U = Object.keys(P).filter(k => !C[k].spe).sort((a, b) => val(b) - val(a)); let n = 0;
-  for (const k of force) { D[k] = C[k].n; n += C[k].n; }
-  for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; D[k] = utile(k); n += D[k]; }
+  for (const k of force) { const q = Math.min(C[k].n, resteG(D, k, t)); if (q) { D[k] = q; n += q; } }
+  for (const k of U) { if (D[k]) continue; if (n >= MIN_U) break; const q = Math.min(utile(k), resteG(D, k, t)); if (q) { D[k] = q; n += q; } }
   // il manque du monde : on complète avec les exemplaires laissés de côté
-  for (const k of U) while (n < MIN_U && (D[k] || 0) < P[k]) { D[k] = (D[k] || 0) + 1; n++; }
+  for (const k of U) while (n < MIN_U && (D[k] || 0) < P[k] && resteG(D, k, t)) { D[k] = (D[k] || 0) + 1; n++; }
   // les deux boosts des rangées les plus fournies du deck
   const poids = r => Object.keys(D).reduce((a, k) => a + (C[k].row === r && !C[k].hero ? C[k].pow * D[k] : 0), 0);
   const bo = Object.keys(C).filter(k => C[k].boost).sort((a, b) => poids(C[b].boost) - poids(C[a].boost)).filter(k => P[k]).slice(0, 2);
@@ -627,4 +635,4 @@ function aiEssai(P) {   // un tour d'essais : chaque coup candidat, avec la mêm
 // le coup de départ garde un petit avantage : on n'en change que si un autre fait nettement mieux
 const aiChoix = P => { const m = P.s.map((x, k) => x / P.n + (k ? 0 : .02)); return P.M[m.indexOf(Math.max(...m))]; };
 function aiMaitre(G, n = 12) { const P = aiPlan(G); if (!P) return aiMove(G, 3); for (let x = 0; x < n; x++) aiEssai(P); return aiChoix(P); }
-if (typeof module !== 'undefined') module.exports = { avecTemps, dePaq, poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
+if (typeof module !== 'undefined') module.exports = { LIMN, grpD, maxD, nbG, resteG, tropD, avecTemps, dePaq, poidsR, tire, duType, paquet, inType, MIN_U, MAX_S, aiMaitre, aiPlan, aiEssai, aiChoix, E, rewards, deckDe, autoDeck, flat, pool, aiMove, aiMull, choixMull, RS };
