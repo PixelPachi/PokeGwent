@@ -88,6 +88,7 @@ const EXCOL = [
   { id: 'sh50', nom: 'Constellation', txt: 'Possède 50 cartes shiny différentes.', img: 385, but: 50, v: nbSh, pl: 'constellation' },
   { id: 'leg', nom: 'Gardien des légendes', txt: 'Possède toutes les Légendaires.', img: 150, but: LEGS.length, v: () => LEGS.filter(c => S.own[c.k]).length, pl: 'legendes' },
   { id: 'col_temps', nom: 'Maître du temps', img: 344, txt: 'Trouve toutes les cartes du booster Les Brèches du temps, sauf les Ultra légendaires.', but: TEMPS.length - ULTRA.length, v: () => TEMPS.filter(k => S.own[k] && !ULTRA.includes(k)).length },
+  { id: 'draft7', nom: 'Roi de la Draft', img: 1023, txt: 'Gagne 7 duels dans une même Draft.', but: 7, v: () => S.st.drmax || 0 },
   { id: 'ultra', nom: 'Hors du temps', img: 1009, txt: 'Trouve une carte Ultra légendaire.', but: 1, v: () => ULTRA.some(k => S.own[k]) ? 1 : 0 },
   { id: 'dex', nom: 'Roi des cartes', txt: 'Possède au moins un exemplaire de chaque carte, sauf les Ultra légendaires.', img: 151, but: totB('tout'), v: () => bCompl('tout'), dos: 'couronne' },
   { id: 'boss4', nom: 'Tueur de géants', txt: 'Bats 4 boss de la semaine.', img: 445, but: 4, v: () => S.st.boss || 0, dos: 'trophee' },

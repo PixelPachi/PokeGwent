@@ -751,7 +751,7 @@ const T = {
   spectre:{ nom: 'Spectre', col: '#23807d', deep: '#0f4243', pas: 'Les cartes que tu changes au début du combat rejoignent ta défausse, au lieu de retourner dans ton deck.' },
   glace:  { nom: 'Glace', col: '#4a9cc4', deep: '#1f4f69', pas: 'Sous la Grêle, tes Pokémon Glace en Contact gagnent +2 au lieu de tomber à 1. Les Pokémon neutres la subissent toujours.' },
   psy:    { nom: 'Psy', col: '#c23580', deep: '#561138', pas: 'À chaque manche, les 2 premiers Pokémon posés par un adversaire arrivent avec 5 de moins : tu l’avais vu venir.' },
-  tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, il compte 1 de moins chez l’adversaire, et tu vois une carte de sa main.' },
+  tenebres:{ nom: 'Ténèbres', col: '#6e5a86', deep: '#2a2036', pas: 'Quand tu poses un espion, tous les Pokémon de la rangée où il arrive perdent 2, lui compris (sauf un Légendaire). À 0, ils sont K.O.' },
   acier:  { nom: 'Acier', col: '#7f8fa0', deep: '#3a4652', pas: 'Le premier Pokémon que tu poses à chaque manche gagne +3 et un bouclier, qui annule la prochaine attaque qui le vise.' },
   vol:    { nom: 'Vol', col: '#7ba6bd', deep: '#2f4c5c', pas: 'Tes Pokémon Vol se posent dans la rangée de ton choix. Dans une rangée vide, ils gagnent +2.' },
   poison: { nom: 'Poison', col: '#7d35ad', deep: '#351149', pas: 'Chaque Pokémon Poison que tu poses donne 1 dose au Pokémon adverse le plus puissant. Un K.O. par poison donne 1 dose à toute sa rangée, et le premier de chaque manche te fait piocher 1 carte.' },

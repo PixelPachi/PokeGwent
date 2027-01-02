@@ -139,8 +139,8 @@ const E = {
   // inflige n dégâts ; K.O. à 0
   // et note dans l'événement la vraie perte à l'écran (vr) : un Pokémon doublé perd le double. pv : paré, ko : mis K.O.
   hit(G, i, t, n) {
-    const e = G.ev.findLast(e => e.to === t.c.u || e.t === 'seisme' && e.o === i), L = G.p[i].rows[t.r], v = E.rowPow(G, i, t.r)[t.c.u], P = E.frappe(G, i, t, n), ici = L.includes(t.c), vr = v - (ici ? E.rowPow(G, i, t.r)[t.c.u] : 0);
-    if (!e) return; if (e.t === 'seisme') return void (e.L ||= []).push([t.c.u, vr]); e.vr = vr; if (P) e.pv = 1; if (!ici) e.ko = 1;
+    const e = G.ev.findLast(e => e.to === t.c.u || ['seisme', 'ruse'].includes(e.t) && e.o === i), L = G.p[i].rows[t.r], v = E.rowPow(G, i, t.r)[t.c.u], P = E.frappe(G, i, t, n), ici = L.includes(t.c), vr = v - (ici ? E.rowPow(G, i, t.r)[t.c.u] : 0);
+    if (!e) return; if (e.t === 'seisme' || e.t === 'ruse') return void (e.L ||= []).push([t.c.u, vr]); e.vr = vr; if (P) e.pv = 1; if (!ici) e.ko = 1;
   },
   frappe(G, i, t, n) { if (E.pare(G, i, t.c)) return true; const ar = Math.min(n, t.c.ar || 0); if (ar) { t.c.ar -= ar; n -= ar; if (!n) return; } t.c.b -= n; if (E.base(t.c) + t.c.b + (t.c.e || 0) <= 0) E.kill(G, i, t.r, t.c.u); },
   // capacités qui visent l'adversaire dès la pose
@@ -236,8 +236,8 @@ const E = {
     if (d.ab === 'cri') for (const o of p.rows[R]) E.enrage(G, i, o);
     if (d.ab === 'espion') {
       E.draw(G, i, 2); G.ev.push({ t: 'espion', i, k: c.k });
-      // passif Ténèbres : l'espion compte moins, et rapporte une carte vue
-      if (p.type === 'tenebres') { c.b -= 1; const H = q.hand.filter(x => !(p.vu || []).includes(x.u)); if (H.length) { const x = H[Math.floor(E.rnd(G) * H.length)]; (p.vu ||= []).push(x.u); G.ev.push({ t: 'vu', i, o: 1 - i, k: x.k }); } }
+      // passif Ténèbres : l'espion fait 2 dégâts à toute la rangée où il arrive, lui compris
+      if (p.type === 'tenebres') { G.ev.push({ t: 'ruse', i, k: c.k, rg: R, o: 1 - i }); for (const x of q.rows[R].filter(x => !C[x.k].hero && !x.ca)) E.hit(G, 1 - i, { c: x, r: R }, 2); }
     }
     if (d.ab === 'offrande') { const L = E.creuse(G, i, 3); if (L.length) G.ev.push({ t: 'offrande', i, k: c.k, n: L.length, L: L.map(o => o.k) }); }
     if (d.ab === 'ralli') { const z = p.deck.some(o => o.k === d.ral) ? p.deck : p.hand, x = z.findIndex(o => o.k === d.ral); if (x >= 0) { const [o] = z.splice(x, 1); G.ev.push({ t: 'ralli', i, k: c.k, k2: o.k, from: c.u, to2: o.u }); E.put(G, i, o); } }
