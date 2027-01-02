@@ -20,6 +20,27 @@ const Net = {
     if (host) P.on('connection', c => { if (pris) return c.close(); pris = true; lie(c); }); else P.on('open', () => lie(P.connect(this.id(code), { reliable: true })));
     P.on('error', e => fini || on.fail(e.type === 'peer-unavailable' ? 'Aucune partie avec ce code. Vérifie-le avec ton ami.' : 'La connexion a échoué. Réessaie.'));
   },
+  // Recherche d'un inconnu, sans code : le premier arrivé prend un nom connu de tous (le hall) et attend, le suivant voit que le nom est pris et s'y connecte.
+  // Une fois la paire formée, l'hôte rend le nom pour les suivants. Trois halls, au cas où un nom resterait bloqué ; on revient toujours vers le premier.
+  // on = { open(hôte), msg, fail } ; Net.opt : réglages PeerJS, seulement pour les tests
+  async hall(nom, on) {
+    let stop = false, P = null, t = null, pris = false; const H = 3, lache = () => { clearTimeout(t); P?.destroy(); P = null; }, plus = (f, ms) => { clearTimeout(t); t = setTimeout(() => stop || pris || f(), ms); }, ici = i => this.id(nom + '-' + i), peer = id => id ? new Peer(id, this.opt) : new Peer(this.opt);
+    this.stop = () => { stop = true; lache(); };
+    try { await this.lib(); } catch { return; } if (stop) return;
+    const lie = (c, hote) => { pris = true; clearTimeout(t); this.send = m => c.send(m); c.on('close', () => stop || on.fail('Ton adversaire a quitté le match.')); on.open(hote); };
+    const attend = i => {
+      lache(); const p = P = peer(ici(i));
+      p.on('open', () => { if (i) plus(() => attend(0), 12000 + Math.random() * 8000); });
+      p.on('connection', c => c.on('open', () => { if (pris || stop) return c.close(); c.on('data', m => on.msg(m)); c.send({ t: '_ok' }); lie(c, true); p.disconnect(); }));
+      p.on('error', e => { if (stop || pris || P !== p) return; if (e.type === 'unavailable-id') rejoint(i); else plus(() => attend(0), 4000); });
+    };
+    const rejoint = i => {
+      lache(); const p = P = peer(), rate = () => { if (!stop && !pris && P === p) plus(() => attend((i + 1) % H), 200 + Math.random() * 900); };
+      p.on('open', () => { const c = p.connect(ici(i), { reliable: true }); let ok = false; c.on('data', m => { if (ok) return on.msg(m); if (m?.t === '_ok' && !stop && P === p) { ok = true; lie(c, false); } }); c.on('close', () => ok || rate()); });
+      p.on('error', () => P === p && !pris && plus(() => attend(i), 200 + Math.random() * 900)); plus(() => attend((i + 1) % H), 8000);
+    };
+    attend(0);
+  },
   // Table à quatre : l'hôte est relié à chaque invité. on = {pret, arrive(id), part(id), msg(m, id), fail, muet(id), revient(id)}
   // Net.send(m) : l'hôte écrit à tous, un invité écrit à l'hôte. Net.a(id, m) : l'hôte écrit à un seul.
   async salle(code, host, on) {
