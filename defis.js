@@ -57,7 +57,7 @@ function bossPick() {
 function gainBoss(i, t) {
   let h = ''; if (!bossBattu()) {
     S.bw = { s: semaine() }; S.or += BPRIX; st('boss'); const b = DRS[BOSS[i].f[0]].t, L = Object.values(C).filter(c => !c.spe && c.t.includes(b) && aSh(c.k) && (S.sh[c.k] || 0) < c.n), N = L.filter(c => !S.sh[c.k]), c = pick(N.length ? N : L);
-    const r = c && gagne(c.k, true); save(); h = `<h3>Boss de la semaine vaincu !</h3><p class="gmon"><span>+ ${nEcu(BPRIX)} écus</span></p>${r ? `<div class="grid">${gainHtml(r, 0)}</div><p><b>${C[r.k].nom} shiny</b> rejoint ta collection.</p>` : ''}`;
+    const r = c && gagne(c.k, true, true); save(); h = `<h3>Boss de la semaine vaincu !</h3><p class="gmon"><span>+ ${nEcu(BPRIX)} écus</span></p>${r ? `<div class="grid">${gainHtml(r, 0)}</div><p><b>${C[r.k].nom} shiny</b> rejoint ta collection.</p>` : ''}`;
   }
   return h + recompense(t, [], false);
 }
