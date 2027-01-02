@@ -5,7 +5,7 @@ const TEMPS = '984 985 986 988 989 1005 990 991 992 994 995 1006 343 344 566 567
 // Légendaires qui ont un pouvoir en plus de leur protection. Règle : toute Ultra-Chimère ajoutée reçoit ultraboost
 const LEGPV = ['146', '244', '245', '492', '243', '889', '385', '1025', '1004', '795', '10275', '10171', '10181', '1014', '1015', '1016'];
 // cartes ajoutées après la répartition des boosters : leur booster est choisi ici, pour ne pas déplacer les autres
-const AJOUT = { 1004: 'minuit', 795: 'foret', 10275: 'foret', 10171: 'minuit', 10181: 'terres', 1014: 'arene', 1015: 'minuit', 1016: 'foret', 493: 'foret', 10075: 'forge' };
+const AJOUT = { 1004: 'minuit', 795: 'foret', 10275: 'foret', 10171: 'minuit', 10181: 'terres', 1014: 'arene', 1015: 'minuit', 1016: 'foret', 10047: 'arene', 10042: 'terres' };
 const ULTRA = ['1009', '1020', '1021', '1010', '1022', '1023'], PARADOXE = TEMPS.slice(0, 12);
 const RAW = `
 4|Salamèche|4|c|feu||||1
@@ -327,8 +327,8 @@ const RAW = `
 1014|Félicanis|8|c|poison combat||dard||0
 1015|Fortusimia|6|d|poison psy||transfert||0
 1016|Favianos|7|s|poison fee||charme||0
-493|Arceus Insecte|10|d|insecte||heros||0
-10075|Méga-Diancie|10|s|roche fee||heros||0
+10047|Méga-Scarhino|10|c|insecte combat|214|heros||0
+10042|Méga-Ptéra|10|d|roche vol|142|heros||0
 95|Onix|4|c|roche|||2|1
 208|Steelix|10|c|acier|95|armure||0
 123|Insécateur|6|c|insecte||pillage||1
@@ -614,7 +614,7 @@ const C = {};                       // toutes les cartes, par clé
 // types codés mais pas encore ouverts (il manque leurs illustrations) : rien d'eux n'apparaît dans le jeu. Vider la liste pour les ouvrir
 const BIENTOT = [];
 // cartes codées qui attendent leur illustration : invisibles partout dans le jeu. Vider la chaîne pour les ouvrir
-const ATTENTE = new Set(['1004', '795', '10275', '10171', '10181', '1014', '1015', '1016', '493', '10075']);   // attendent leur illustration
+const ATTENTE = new Set(['1004', '795', '10275', '10171', '10181', '1014', '1015', '1016', '10047', '10042']);   // attendent leur illustration
 for (const l of RAW.trim().split('\n')) {
   if (ATTENTE.has(l.split('|')[0])) continue;
   if (BIENTOT.includes(l.split('|')[4])) continue;

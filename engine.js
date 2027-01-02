@@ -186,6 +186,8 @@ const E = {
         espion: for (const w of G.vue ? G.vue.tous.filter(q => q !== p) : [G.p[1 - i]]) for (const z of RS) { const y = w.rows[z].findIndex(o => o.k === d.evo && (!G.vue || o.par === G.vue.i)); if (y >= 0) { const [o] = w.rows[z].splice(y, 1); c.b = EVO_BONUS; c.st = [{ u: o.u, k: o.k }]; G.ev.push({ t: 'evo', i, k: c.k, de: o.k, from: c.u, esp: o.u }); break espion; } }
       }
     }
+    // un Légendaire qui évolue garde la puissance reçue à part (ub) : ensuite, plus rien ne la change
+    if (d.hero && d.evo && c.st?.length) { c.ub = Math.max(0, c.b + (c.e || 0)); c.b = c.e = 0; }
     if (p.loi?.plus && side === i && !d.hero) c.b += p.loi.plus;
     if (p.type === 'elek' && (p.first || p.charge) && !d.hero && side === i) { const n = (p.first ? 5 : 0) + (p.charge ? 5 : 0), ch = !!p.charge; if (ch) p.charge--; c.e = (c.e || 0) + n; G.ev.push({ t: 'statik', i, k: c.k, u: c.u, n, ch }); }
     if (p.type === 'dragon' && side === i && !d.hero && d.t.includes('dragon') && !p.drac) { p.drac = 1; c.b += 3; G.ev.push({ t: 'fierte', i, k: c.k, u: c.u }); }
