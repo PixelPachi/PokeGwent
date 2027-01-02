@@ -68,7 +68,7 @@ const nomT0 = t => t === 'n' ? 'Normal' : T[t].nom, nomPaq = t => PAQS[t]?.nom |
 // deux boosters de type par jour : les 18 passent une fois tous les 9 jours, dans un ordre mélangé, le même pour tout le monde
 function duJour() { const d = new Date(), n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), c = Math.floor(n / 9), L = [...Object.keys(T), 'n']; let g = c * 7919 + 13; for (let i = L.length - 1; i > 0; i--) { g = (g * 48271 + 11) % 2147483647; const j = g % (i + 1); [L[i], L[j]] = [L[j], L[i]]; } return L.slice(n % 9 * 2, n % 9 * 2 + 2); }
 // trois prix : le booster qui contient tout, les cinq classiques, et ceux du jour (un seul type)
-const prixB = t => t === 'tout' ? ECUS.paquetTout : PAQS[t] ? ECUS.paquet : ECUS.paquetJour;
+const prixB = t => t === 'tout' ? ECUS.paquetTout : t === 'temps' ? ECUS.paquetTemps : PAQS[t] ? ECUS.paquet : ECUS.paquetJour;
 const dispoB = t => !!PAQS[t] || duJour().includes(t);
 // ce qu'il manque au joueur dans un booster : d'abord les cartes jamais obtenues, puis les exemplaires
 function bilanB(t) { const L = Object.values(C).filter(dePaq(t)), m = L.filter(c => !S.own[c.k]).length, e = L.reduce((a, c) => a + Math.max(0, c.n - (S.own[c.k] || 0)), 0); return { tot: L.length, m, e, ok: !e, pc: (L.length - m) / L.length * 100, txt: m ? `${m} carte${m > 1 ? 's' : ''} à trouver` : e ? `${e} exemplaire${e > 1 ? 's' : ''} à trouver` : 'Complet !' }; }
