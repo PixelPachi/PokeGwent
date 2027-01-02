@@ -5,10 +5,29 @@
 // Messages : rici (profil et decks), rban, rpris (deck choisi), rgo (l'hôte lance, avec la graine), rre (revanche), forf (abandon).
 let R = null;
 const LIGUES = [[0, 'Poké Ball', '#d8443a'], [100, 'Super Ball', '#3d83d8'], [250, 'Hyper Ball', '#e0ab2c'], [450, 'Master Ball', '#9a55cf'], [700, 'Légende', '#e9e3d0']];
-const RGAIN = 30, RPERTE = 15, RPRIX = 100, ligue = p => LIGUES.findLastIndex(l => p >= l[0]), ptsR = () => S.rk?.p || 0;
+const RGAIN = 30, RPERTE = 15, RPRIX = 100, ligue = p => LIGUES.findLastIndex(l => p >= l[0]), ptsR = () => S.rk ? rkS().p : 0;
 const ecusson = (p, c = '') => { const i = ligue(p); return `<span class="ligue ${c}" style="--l:${LIGUES[i][2]}"><i></i>Ligue ${LIGUES[i][1]}</span>`; };
 const entr = () => R.bot && !R.clas;   // entraînement : ni points ni gains
-const rkS = () => S.rk ||= { p: 0, w: 0, l: 0, L: [] };
+
+// ---- saisons : une par mois ---- s : numéro du mois, m : record de points, H : bilans [{ s, m, p, w, l }], nv : bilan à annoncer
+const SAI0 = 2027 * 12, saisonNow = () => { const d = new Date(); return Math.max(SAI0, d.getFullYear() * 12 + d.getMonth()); };
+const moisS = s => { const t = new Date(Math.floor(s / 12), s % 12, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+const nomS = s => `Saison ${s - SAI0 + 1}`, resteS = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1; };
+const departS = p => LIGUES[Math.max(0, ligue(p) - 1)][0];
+function rkS() {
+  const r = S.rk ||= { p: 0, w: 0, l: 0, L: [] }, s = saisonNow(); r.H ||= []; r.s ||= s; r.m = Math.max(r.m || 0, r.p);
+  if (s > r.s) {
+    const b = { s: r.s, m: r.m, p: r.p, w: r.w, l: r.l }, joue = r.w + r.l > 0; if (joue) r.H = [b, ...r.H].slice(0, 12);
+    r.p = r.m = departS(r.p); r.w = r.l = 0; r.s = s; if (joue || b.p) r.nv = b; save();
+  }
+  return r;
+}
+const saisonOk = (r, nb) => ({ s: nb(r.s, 99999), m: nb(r.m, 99999), H: (Array.isArray(r.H) ? r.H : []).slice(0, 12).filter(h => h && h.s >= SAI0).map(h => ({ s: nb(h.s, 99999), m: nb(h.m, 99999), p: nb(h.p, 99999), w: nb(h.w, 1e6), l: nb(h.l, 1e6) })) });
+const bilanS = h => `<div class="bils" style="--l:${LIGUES[ligue(h.m)][2]}"><i class="rkb"></i><div><b>${nomS(h.s)}</b><small>${moisS(h.s)}</small></div><p>Ligue ${LIGUES[ligue(h.m)][1]}<small>${h.m} points au mieux, ${h.w} ${qPl(h.w, 'victoire')}, ${h.l} ${qPl(h.l, 'défaite')}</small></p></div>`;
+function annonceS() {
+  const r = S.rk, b = r?.nv; if (!b) return; delete r.nv; save();
+  popup(`<h2>${nomS(r.s)}</h2><p>Une nouvelle saison classée commence : ${moisS(r.s).toLowerCase()}.</p>${bilanS(b)}<p>${r.p < b.p ? `Tu finis la ${nomS(b.s).toLowerCase()} avec ${b.p} points, et tu repars à ${r.p} points, en ligue ${LIGUES[ligue(r.p)][1]}.` : `Tu repars à ${r.p} points.`}</p><button class="btn red" data-x="shut">C’est parti</button>`);
+}
 
 // ---- les 5 decks ---- s : h = deck d'histoire, d = deck libre, a = deck de départ
 function deckR(z) {
@@ -31,12 +50,14 @@ const plein = () => equipe().map(deckR).map(d => ({ type: d.t, lead: d.lead, car
 function rang(msg = '') {
   finRang(); surDeck = null; const r = rkS(), L = equipe(), i = ligue(r.p), suiv = LIGUES[i + 1], ok = L.length === 5, a = (s, k) => L.some(z => z.s === s && z.k === k), grp = (n, x) => x.length ? `<h4 class="grpd">${n}</h4><div class="tuiles">${x.join('')}</div>` : '';
   app.innerHTML = `<div class="page">${head('Classé', Net.ok ? sousEnLigne(6) : '', 'online')}${msg ? `<p class="bad" style="margin-bottom:14px">${esc(msg)}</p>` : ''}
-  <section class="rkc" style="--l:${LIGUES[i][2]}"><i class="rkb"></i><div><h3>Ligue ${LIGUES[i][1]}</h3><i class="mqj"><i style="width:${suiv ? (r.p - LIGUES[i][0]) / (suiv[0] - LIGUES[i][0]) * 100 : 100}%"></i></i><p>${r.p} points${suiv ? `, encore ${suiv[0] - r.p} pour la ligue ${suiv[1]}` : ''}. ${r.w} ${qPl(r.w, 'victoire')}, ${r.l} ${qPl(r.l, 'défaite')}.</p></div></section>
+  <div class="sais"><b>${nomS(r.s)}</b><span>${moisS(r.s)}</span><em>${resteS() > 1 ? `Encore ${resteS()} jours` : 'Dernier jour'}</em></div>
+  <section class="rkc" style="--l:${LIGUES[i][2]}"><i class="rkb"></i><div><h3>Ligue ${LIGUES[i][1]}</h3><i class="mqj"><i style="width:${suiv ? (r.p - LIGUES[i][0]) / (suiv[0] - LIGUES[i][0]) * 100 : 100}%"></i></i><p>${r.p} points${suiv ? `, encore ${suiv[0] - r.p} pour la ligue ${suiv[1]}` : ''}. ${r.w} ${qPl(r.w, 'victoire')}, ${r.l} ${qPl(r.l, 'défaite')} cette saison.${r.m > r.p ? ` Ton record : ${r.m} points.` : ''}</p></div></section>
   <p class="intro">Amène 5 decks avec 5 leaders différents. Chacun en bannit 2 à l’autre, puis le premier qui gagne avec 2 decks différents remporte le match.</p>
   <h3 class="st3">Tes decks : ${L.length} / 5</h3><div class="cinqd">${Array.from({ length: 5 }, (_, n) => { const d = deckR(L[n]); return d ? caseR({ type: d.t, lead: d.lead, sh: mesSh(d.cards, d.lead), nom: d.nom }, { at: `data-x="rgote:${n}" title="Retirer"`, sous: 'Retirer' }) : '<div class="cdr vide"><i>+</i></div>'; }).join('')}</div>
   <div class="panneau">${grp('Mes decks d’histoire', S.types.map(t => tuile({ t, on: a('h', t), img: 1, src: imL(S.leads[t]), nom: T[t].nom, sous: cnt(S.decks[t]).ok ? LEAD[S.leads[t]].nom : 'À compléter', at: `data-x="rgaj:h:${t}" ${cnt(S.decks[t]).ok ? '' : 'disabled'}` })))}${grp('Mes decks libres', S.free.map((f, n) => tuile({ t: f.t, on: a('d', n), img: 1, src: imL(f.lead), nom: f.nom, sous: freeOk(f) ? LEAD[f.lead].nom : 'À compléter', at: `data-x="rgaj:d:${n}" ${freeOk(f) ? '' : 'disabled'}` })))}${grp('Decks de départ', Object.keys(T).map(t => { const n = L.filter(z => z.s === 'a' && z.k === t).length; return tuile({ t, on: n, img: 1, src: imL(leadsOf(t)[0]), nom: T[t].nom, sous: n ? `Pris${n > 1 ? ' ×' + n : ''}` : 'Départ', at: `data-x="rgaj:a:${t}"` }); }))}</div>
   ${ok ? '' : `<p class="bad" style="margin:14px 0">Choisis encore ${5 - L.length} ${qPl(5 - L.length, 'deck')} pour jouer.</p>`}
-  <div class="two" style="margin-top:18px">${Net.ok ? `<div class="panneau parch cherche"><h3>Trouver un adversaire</h3><p>Le jeu cherche un autre joueur. Après 1 min 30, l’ordinateur le remplace, avec le niveau de ta ligue : <b>${RNIV[i][2]}</b>. Le gagnant prend ${RGAIN} points et ${RPRIX} écus, le perdant perd ${RPERTE} points.</p><button class="btn red" data-x="rgmm:1" ${ok ? '' : 'disabled'}>Chercher un match</button></div><div class="panneau parch"><h3>Inviter un ami</h3><p>Le match compte aussi pour la ligue.</p><button class="btn red" data-x="rghost:1" ${ok ? '' : 'disabled'}>Créer un match</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="coder" maxlength="5" autocomplete="off" aria-label="Code du match" placeholder="CODE"><button class="btn red" data-x="rgjoin:1" ${ok ? '' : 'disabled'}>Rejoindre</button></div></div>` : ''}<div class="panneau parch"><h3>S’entraîner</h3><p>Le même match contre l’ordinateur, sans points ni récompense.</p><div class="ligne"><button class="btn" data-x="rgbot:3" ${ok ? '' : 'disabled'}>Difficile</button><button class="btn" data-x="rgbot:4" ${ok ? '' : 'disabled'}>Maître</button></div></div></div></div>`;
+  <div class="two" style="margin-top:18px">${Net.ok ? `<div class="panneau parch cherche"><h3>Trouver un adversaire</h3><p>Le jeu cherche un autre joueur. Après 1 min 30, l’ordinateur le remplace, avec le niveau de ta ligue : <b>${RNIV[i][2]}</b>. Le gagnant prend ${RGAIN} points et ${RPRIX} écus, le perdant perd ${RPERTE} points.</p><button class="btn red" data-x="rgmm:1" ${ok ? '' : 'disabled'}>Chercher un match</button></div><div class="panneau parch"><h3>Inviter un ami</h3><p>Le match compte aussi pour la ligue.</p><button class="btn red" data-x="rghost:1" ${ok ? '' : 'disabled'}>Créer un match</button></div><div class="panneau parch"><h3>Rejoindre</h3><p>Entre le code de ton ami.</p><div class="ligne"><input id="coder" maxlength="5" autocomplete="off" aria-label="Code du match" placeholder="CODE"><button class="btn red" data-x="rgjoin:1" ${ok ? '' : 'disabled'}>Rejoindre</button></div></div>` : ''}<div class="panneau parch"><h3>S’entraîner</h3><p>Le même match contre l’ordinateur, sans points ni récompense.</p><div class="ligne"><button class="btn" data-x="rgbot:3" ${ok ? '' : 'disabled'}>Difficile</button><button class="btn" data-x="rgbot:4" ${ok ? '' : 'disabled'}>Maître</button></div></div></div>${r.H.length ? `<h3 class="st3">Mes saisons passées</h3><div class="bilss">${r.H.map(bilanS).join('')}</div>` : ''}</div>`;
+  annonceS();
 }
 // un deck vu par son leader. o : at, sous, c (classes)
 function caseR(d, o = {}) { return `<button class="cdr ${o.c || ''}" style="--c:var(--${d.type})" ${o.at || 'disabled'}><img src="${imL(d.lead, d.sh?.L === 1)}" alt=""><b>${LEAD[d.lead].nom}</b><small>${T[d.type].nom}</small>${o.sous ? `<em>${o.sous}</em>` : ''}</button>`; }
@@ -133,7 +154,7 @@ function rgDuel(w, t) {
 }
 function suiteR() { if (!R) return; D = null; shut(); scrollTo(0, 0); if (R.ph === 'bilan') return finR(R.gM.length > 1); if (R.ph === 'choix') pageR(); }
 function finR(w, pourquoi = '') {
-  const r = rkS(), a = r.p; if (!entr()) { r.p = Math.max(0, r.p + (w ? RGAIN : -RPERTE)); r[w ? 'w' : 'l']++; if (w) S.or += RPRIX; } R.ph = 'fin'; save(); snd(w ? 'win' : 'lose'); const monte = ligue(r.p) > ligue(a), tombe = ligue(r.p) < ligue(a); shut();
+  const r = rkS(), a = r.p; if (!entr()) { r.p = Math.max(0, r.p + (w ? RGAIN : -RPERTE)); r.m = Math.max(r.m, r.p); r[w ? 'w' : 'l']++; if (w) S.or += RPRIX; } R.ph = 'fin'; save(); snd(w ? 'win' : 'lose'); const monte = ligue(r.p) > ligue(a), tombe = ligue(r.p) < ligue(a); shut();
   app.innerHTML = `<div class="page rgp fin"><h2>${w ? 'Match gagné !' : 'Match perdu'}</h2>${pourquoi ? `<p>${esc(pourquoi)}</p>` : ''}<p class="gros">${R.gM.length} – ${R.gL.length}</p>${entr() ? '<p>Entraînement : ta ligue ne bouge pas.</p>' : `<div class="rkc" style="--l:${LIGUES[ligue(r.p)][2]}"><i class="rkb"></i><div><h3>Ligue ${LIGUES[ligue(r.p)][1]}</h3><p>${monte ? '<b>Tu montes de ligue !</b> ' : tombe ? 'Tu descends d’une ligue. ' : ''}${r.p} points (${r.p - a >= 0 ? '+' : '−'}${Math.abs(r.p - a)})</p></div></div>${w ? `<p class="gmon"><span>+ ${nEcu(RPRIX)} écus</span></p>` : ''}`}
   <div class="acts">${R.mm || R.clas ? '<button class="btn red" data-x="rgmm:1">Nouveau match</button>' : ''}${pourquoi || R.clas ? '' : `<button class="btn ${R.mm ? '' : 'red'}" data-x="rgre:1">Revanche</button>`}<button class="btn" data-go="rang">Changer mes decks</button><button class="btn lite" data-go="home">Accueil</button></div></div>`;
 }
